@@ -1,9 +1,28 @@
-/** Marco de teléfono para la vista previa en vivo (elemento firma de Nir). */
-export function Phone({ children, className = "", interactive = true }: { children: React.ReactNode; className?: string; interactive?: boolean }) {
+/**
+ * Marco de iPhone 18 Pro (bezel oficial de Apple Design Resources, uso en maquetas) para la vista previa
+ * en vivo y la landing. La pantalla ocupa el área transparente del bezel: 5.333 % a los lados y 2.5 % arriba y abajo.
+ */
+const RATIO = 2760 / 1350;
+
+export function Phone({
+  children,
+  className = "",
+  interactive = true,
+  width = 300,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  interactive?: boolean;
+  width?: number;
+}) {
+  const height = Math.round(width * RATIO);
+  const screenW = width * (1 - 0.10666);
   return (
-    <div className={`relative mx-auto w-[300px] rounded-[2.5rem] border border-line-2 bg-ink p-2.5 shadow-[0_24px_60px_-20px_rgba(18,18,20,0.45)] ${className}`}>
-      <div className="relative h-[600px] overflow-hidden rounded-[2rem] bg-white">
-        <div className="pointer-events-none absolute left-1/2 top-2 z-20 h-5 w-24 -translate-x-1/2 rounded-full bg-ink" aria-hidden />
+    <div className={`relative mx-auto shrink-0 drop-shadow-[0_30px_40px_rgba(20,18,16,0.28)] ${className}`} style={{ width, height }}>
+      <div
+        className="absolute overflow-hidden bg-white"
+        style={{ left: "5.333%", right: "5.333%", top: "2.5%", bottom: "2.5%", borderRadius: Math.round(screenW * 0.135) }}
+      >
         {/* Decorativo (landing): no se puede tocar ni desplazar, así el dedo siempre mueve la página. */}
         <div
           className={`phone-screen h-full [scrollbar-width:none] [&_.min-h-dvh]:min-h-full ${interactive ? "overflow-y-auto" : "pointer-events-none overflow-hidden"}`}
@@ -12,6 +31,13 @@ export function Phone({ children, className = "", interactive = true }: { childr
           {children}
         </div>
       </div>
+      <img
+        src="/devices/iphone-18-pro-black.webp"
+        alt=""
+        aria-hidden
+        draggable={false}
+        className="pointer-events-none absolute inset-0 z-20 h-full w-full select-none"
+      />
     </div>
   );
 }

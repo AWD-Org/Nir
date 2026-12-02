@@ -11,7 +11,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <div className="mt-8 space-y-5 text-[16px] leading-relaxed text-ink [&_h2]:mt-10 [&_h2]:text-[20px] [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">{children}</div>
       </main>
       <footer className="border-t border-line px-4 py-6 text-center text-sm text-ink-2">
-        <Link href="/" className="hover:text-ink">Nir</Link> · Desarrollado por AMOXTLI®
+        <Link href="/" className="hover:text-ink">Nir</Link> · Nir es un producto de AMOXTLI®
       </footer>
     </div>
   );

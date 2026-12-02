@@ -1,0 +1,192 @@
+"use client";
+
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { useEffect, useRef } from "react";
+
+/**
+ * Figuras de la marca (docs/sistema-de-diseno › Figuras): la ficha con su mordida, el punto, los anillos
+ * del campo, círculos, bloques y barras redondeadas. Siempre decorativas (aria-hidden) y detrás del texto.
+ */
+
+/** El campo: anillos que salen del punto como la señal de la tarjeta. Respiran solos y siguen al mouse. */
+export function Waves({
+  className = "",
+  color = "currentColor",
+  dot = "var(--color-jitomate)",
+  rings = 6,
+  follow = true,
+}: {
+  className?: string;
+  color?: string;
+  dot?: string | null;
+  rings?: number;
+  /** El centro se inclina hacia el puntero (solo con mouse y sin "reducir movimiento"). */
+  follow?: boolean;
+}) {
+  const reduce = useReducedMotion();
+  const ref = useRef<SVGSVGElement>(null);
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const x = useSpring(mx, { stiffness: 60, damping: 18 });
+  const y = useSpring(my, { stiffness: 60, damping: 18 });
+
+  useEffect(() => {
+    if (!follow || reduce || !window.matchMedia("(pointer: fine)").matches) return;
+    const onMove = (e: PointerEvent) => {
+      const r = ref.current?.getBoundingClientRect();
+      if (!r) return;
+      mx.set(((e.clientX - (r.left + r.width / 2)) / window.innerWidth) * 40);
+      my.set(((e.clientY - (r.top + r.height / 2)) / window.innerHeight) * 40);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [follow, reduce, mx, my]);
+
+  return (
+    <svg ref={ref} viewBox="0 0 400 400" className={`pointer-events-none ${className}`} aria-hidden>
+      {Array.from({ length: rings }, (_, i) => (
+        <motion.circle
+          key={i}
+          cx={200}
+          cy={200}
+          r={34 + i * 28}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.5}
+          style={{ x, y, transformOrigin: "200px 200px", opacity: 0.34 - i * 0.04 }}
+          animate={reduce ? undefined : { scale: [1, 1.06, 1] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut", delay: i * 0.22 }}
+        />
+      ))}
+      {/* Pulso que viaja hacia afuera, como la señal al acercar el celular */}
+      {!reduce && (
+        <motion.circle
+          cx={200}
+          cy={200}
+          r={34}
+          fill="none"
+          stroke={color}
+          strokeWidth={2}
+          style={{ x, y, transformOrigin: "200px 200px" }}
+          animate={{ scale: [1, 5.4], opacity: [0.55, 0] }}
+          transition={{ duration: 2.8, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
+        />
+      )}
+      {dot && <motion.circle cx={200} cy={200} r={18} fill={dot} style={{ x, y }} />}
+    </svg>
+  );
+}
+
+/** La ficha: la tarjeta NFC con la mordida y el punto. `cut` es el color del fondo que la rodea. */
+export function Ficha({
+  className = "",
+  color = "var(--color-brand)",
+  cut = "var(--color-surface)",
+  dot = "var(--color-jitomate)",
+  children,
+}: {
+  className?: string;
+  color?: string;
+  cut?: string;
+  dot?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={`relative aspect-[85.6/54] overflow-hidden rounded-[22px] ${className}`} style={{ background: color }} aria-hidden>
+      <span className="absolute -right-[14%] -top-[22%] aspect-square w-[46%] rounded-full" style={{ background: cut }} />
+      <span className="absolute right-[4%] top-[6%] aspect-square w-[18%] rounded-full" style={{ background: dot }} />
+      {children}
+    </div>
+  );
+}
+
+/** Barras redondeadas que crecen al entrar en pantalla (estadísticas, estados vacíos). */
+export function Bars({ className = "", color = "currentColor", values = [30, 52, 40, 80, 64, 104, 90] }: { className?: string; color?: string; values?: number[] }) {
+  const reduce = useReducedMotion();
+  const max = Math.max(...values);
+  return (
+    <svg viewBox={`0 0 ${values.length * 24} 120`} className={`pointer-events-none ${className}`} aria-hidden>
+      {values.map((v, i) => {
+        const h = (v / max) * 116;
+        return (
+          <motion.rect
+            key={i}
+            x={i * 24 + 4}
+            width={14}
+            rx={7}
+            fill={color}
+            initial={reduce ? false : { height: 0, y: 120 }}
+            whileInView={{ height: h, y: 120 - h }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 }}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Composición de bloques geométricos que flotan despacio (fondos de estados vacíos y pantallas de sistema). */
+export function Shapes({ className = "", colors = ["var(--color-brand)", "var(--color-jitomate)", "var(--color-maiz)"] }: { className?: string; colors?: string[] }) {
+  const reduce = useReducedMotion();
+  const float = (d: number) => (reduce ? undefined : { y: [0, -8, 0], rotate: [0, d, 0] });
+  return (
+    <svg viewBox="0 0 220 160" className={`pointer-events-none ${className}`} aria-hidden>
+      <motion.rect x="18" y="40" width="96" height="64" rx="14" fill={colors[0]} animate={float(-3)} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} />
+      <motion.circle cx="150" cy="58" r="30" fill={colors[1]} animate={float(0)} transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: 0.4 }} />
+      <motion.rect x="130" y="100" width="70" height="36" rx="18" fill={colors[2]} animate={float(4)} transition={{ duration: 4.6, repeat: Infinity, ease: "easeInOut", delay: 0.8 }} />
+    </svg>
+  );
+}
+
+/** Inclina un bloque hacia el puntero (hover en tarjetas de la landing). */
+export function Tilt({ children, className = "", max = 6 }: { children: React.ReactNode; className?: string; max?: number }) {
+  const reduce = useReducedMotion();
+  const px = useMotionValue(0.5);
+  const py = useMotionValue(0.5);
+  const rx = useSpring(useTransform(py, [0, 1], [max, -max]), { stiffness: 150, damping: 18 });
+  const ry = useSpring(useTransform(px, [0, 1], [-max, max]), { stiffness: 150, damping: 18 });
+  return (
+    <motion.div
+      className={className}
+      style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse") return;
+        const r = e.currentTarget.getBoundingClientRect();
+        px.set((e.clientX - r.left) / r.width);
+        py.set((e.clientY - r.top) / r.height);
+      }}
+      onPointerLeave={() => {
+        px.set(0.5);
+        py.set(0.5);
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Elemento que se acerca un poco al puntero (botones de marca). */
+export function Magnetic({ children, className = "", strength = 0.25 }: { children: React.ReactNode; className?: string; strength?: number }) {
+  const reduce = useReducedMotion();
+  const x = useSpring(0, { stiffness: 200, damping: 15 });
+  const y = useSpring(0, { stiffness: 200, damping: 15 });
+  return (
+    <motion.div
+      className={`inline-flex ${className}`}
+      style={reduce ? undefined : { x, y }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse") return;
+        const r = e.currentTarget.getBoundingClientRect();
+        x.set((e.clientX - (r.left + r.width / 2)) * strength);
+        y.set((e.clientY - (r.top + r.height / 2)) * strength);
+      }}
+      onPointerLeave={() => {
+        x.set(0);
+        y.set(0);
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}

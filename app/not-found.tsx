@@ -1,14 +1,13 @@
-import Link from "next/link";
+import { SystemScreen } from "@/components/ui/system-screen";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
-      <p className="num text-sm text-ink-2">404</p>
-      <h1 className="mt-2 text-2xl font-semibold">No encontramos esta página</h1>
-      <p className="mt-2 max-w-sm text-ink-2">Revisa la dirección o vuelve al inicio.</p>
-      <Link href="/" className="btn-secondary mt-6">
-        Ir al inicio
-      </Link>
-    </main>
+    <SystemScreen
+      code="404"
+      title="Esta página no está aquí."
+      body="Puede que la dirección tenga un error o que la página ya no exista. Desde el inicio encuentras todo lo demás."
+      primary={{ label: "Volver al inicio", href: "/" }}
+      secondary={{ label: "Entrar a mi negocio", href: "/entrar" }}
+    />
   );
 }

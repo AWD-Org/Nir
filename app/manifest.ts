@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AMOXTLI Nir",
+    name: "Nir",
     short_name: "Nir",
     description: "Administra tu carta, tus enlaces y tus tarjetas Nir.",
     start_url: "/admin",
     display: "standalone",
     background_color: "#F4F4F6",
-    theme_color: "#121214",
+    theme_color: "#141210",
     lang: "es-MX",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/space-grotesk";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 
 const site = process.env.NEXT_PUBLIC_PUBLIC_URL || "https://amoxtli-nir.netlify.app";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   },
   description:
     "Una tarjeta NFC en cada mesa abre tu carta, tus reseñas de Google, tus redes y el Wi-Fi. Tú cambias precios y agotados desde el celular. Un producto de AMOXTLI®.",
-  applicationName: "AMOXTLI Nir",
+  applicationName: "Nir",
   alternates: { canonical: "/", languages: { "es-MX": "/" } },
   robots: {
     index: true,
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "AMOXTLI Nir",
+    siteName: "Nir",
     locale: "es_MX",
     title: "Nir — Tu carta, tus reseñas y tu Wi-Fi a un toque",
     description: "Tarjetas NFC por mesa con carta digital editable para restaurantes, bares y cafeterías.",
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#121214",
+  themeColor: "#141210",
   width: "device-width",
   initialScale: 1,
 };
