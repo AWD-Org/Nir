@@ -19,7 +19,7 @@ export function HomeView({ d }: { d: HomeData }) {
   const pending = d.checklist.filter((c) => !c.done).length;
   const done = d.checklist.length - pending;
   return (
-    <Stagger className="mx-auto max-w-5xl space-y-2.5">
+    <Stagger className="max-w-5xl space-y-2.5">
       <StaggerItem>
         <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Hola, {d.name}</h1>
       </StaggerItem>

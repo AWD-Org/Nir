@@ -31,7 +31,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
     // La consola solo es de la cuenta de SUPERADMIN_EMAILS: una sesión vieja de otro correo con rol de
     // equipo no entra (aunque su cookie siga vigente).
     const supers = (process.env.SUPERADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-    const role: Role = d.role === "superadmin" && !!d.email && supers.includes(d.email.toLowerCase()) ? "superadmin" : "owner";
+    const isSuperEmail = !!d.email && supers.includes(d.email.toLowerCase());
+    // La cuenta de AMOXTLI® con una sesión de dueño (anterior a la verificación y al código) no sirve:
+    // tiene que volver a entrar para pasar por la verificación.
+    if (isSuperEmail && d.role !== "superadmin") return null;
+    const role: Role = d.role === "superadmin" && isSuperEmail ? "superadmin" : "owner";
     let tenantId = (d.tenantId as string | undefined) ?? null;
     if (!tenantId && role === "owner") {
       // La cookie se creó antes de que existiera el negocio: se lee del perfil (1 lectura).

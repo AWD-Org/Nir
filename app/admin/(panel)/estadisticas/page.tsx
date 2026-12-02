@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const peak = s.byHour.indexOf(Math.max(...s.byHour));
 
   return (
-    <Stagger className="mx-auto max-w-5xl space-y-2.5">
+    <Stagger className="max-w-5xl space-y-2.5">
       <StaggerItem className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Estadísticas</h1>

@@ -43,7 +43,7 @@ function IconLink({
   const ref = useRef<{ startAnimation: () => void; stopAnimation: () => void }>(null);
   return (
     <Link {...props} className={className} onMouseEnter={() => ref.current?.startAnimation()} onMouseLeave={() => ref.current?.stopAnimation()}>
-      <Icon ref={ref} size={size} className="relative flex shrink-0 items-center" />
+      <Icon ref={ref} size={size} className="relative z-10 flex shrink-0 items-center" />
       {children}
     </Link>
   );
@@ -93,14 +93,14 @@ export function AdminShell({
               href={href}
               icon={icon}
               aria-current={active(href) ? "page" : undefined}
-              className={`relative flex min-h-10 items-center gap-2.5 rounded-[10px] px-2.5 text-[15px] font-medium transition-colors ${
+              className={`relative flex min-h-10 items-center gap-2.5 rounded-[10px] px-2.5 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50 ${
                 active(href) ? "text-brand" : "text-ink-2 hover:bg-paper/70 hover:text-ink"
               }`}
             >
               {active(href) && (
-                <motion.span layoutId="nav-active" className="absolute inset-0 rounded-[10px] bg-brand-tint" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
+                <motion.span layoutId="nav-active" className="absolute inset-0 z-0 rounded-[10px] bg-brand-tint" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
               )}
-              <span className="relative">{label}</span>
+              <span className="relative z-10">{label}</span>
             </IconLink>
           ))}
         </nav>
@@ -164,7 +164,7 @@ export function AdminShell({
             className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-transform active:scale-95 ${active(href) ? "text-brand" : "text-ink-2"}`}
           >
             {active(href) && (
-              <motion.span layoutId="tab-active" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-brand" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
+              <motion.span layoutId="tab-active" className="absolute inset-x-5 top-0 z-0 h-[3px] rounded-b-full bg-brand" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
             )}
             {label}
           </IconLink>

@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebase/admin";
 import { TERMS_VERSION } from "@/lib/domain/constants";
 import type { Role } from "@/lib/domain/types";
-import { col, nowTs } from "@/lib/server/db";
+import { adminDb } from "@/lib/firebase/admin";
+import { logAudit } from "@/lib/server/audit";
+import { col, draftRef, nowTs, pageRef } from "@/lib/server/db";
 import { checkMfa } from "@/lib/server/mfa";
 import { SESSION_COOKIE, SESSION_DAYS, getSession } from "@/lib/server/session";
 
@@ -48,8 +50,13 @@ export async function POST(req: Request) {
       }
       if (!record.emailVerified) return NextResponse.json({ verifyEmail: true }, { status: 403 });
       if (claimed !== "superadmin") {
-        const hasBusiness = (await col.owners().doc(decoded.uid).get()).exists;
-        if (hasBusiness) return NextResponse.json({ error: "Esta cuenta tiene un negocio y no puede ser la de AMOXTLI®." }, { status: 403 });
+        const owner = await col.owners().doc(decoded.uid).get();
+        if (owner.exists) {
+          const released = await releaseTestBusiness(decoded.uid, owner.data()!.tenantId as string);
+          if (!released) {
+            return NextResponse.json({ error: "Esta cuenta tiene un negocio con tarjetas o pagos y no puede ser la de AMOXTLI®." }, { status: 403 });
+          }
+        }
         await auth.setCustomUserClaims(decoded.uid, { role: "superadmin" });
         await col.users().doc(decoded.uid).set({ email: record.email, role: "superadmin", tenantId: null }, { merge: true });
         return NextResponse.json({ refresh: true });
@@ -115,4 +122,28 @@ export async function DELETE() {
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
   return NextResponse.json({ ok: true });
+}
+
+/**
+ * Si la cuenta de AMOXTLI® quedó como dueña de un negocio de prueba (vista previa, sin tarjetas ni
+ * pagos), lo libera para que la cuenta pueda ser la de AMOXTLI®. Con tarjetas o pagos no toca nada.
+ */
+async function releaseTestBusiness(uid: string, tenantId: string): Promise<boolean> {
+  const t = await col.tenants().doc(tenantId).get();
+  const [cards, payments] = await Promise.all([
+    col.cards().where("tenantId", "==", tenantId).limit(1).get(),
+    col.payments().where("tenantId", "==", tenantId).limit(1).get(),
+  ]);
+  if (t.exists && (t.data()!.status !== "preview" || !cards.empty || !payments.empty)) return false;
+  const slug = t.exists ? (t.data()!.slug as string) : null;
+  const batch = adminDb().batch();
+  batch.delete(draftRef(tenantId));
+  batch.delete(pageRef(tenantId));
+  if (t.exists) batch.delete(t.ref);
+  if (slug) batch.delete(col.slugs().doc(slug));
+  batch.delete(col.owners().doc(uid));
+  batch.set(col.users().doc(uid), { tenantId: null }, { merge: true });
+  await batch.commit();
+  await logAudit({ uid, email: "", name: "", role: "superadmin", tenantId: null }, tenantId, "superadmin.release_test_business", { slug }, null).catch(() => {});
+  return true;
 }
