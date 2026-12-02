@@ -3,6 +3,7 @@
 import {
   createUserWithEmailAndPassword,
   getRedirectResult,
+  sendEmailVerification,
   GoogleAuthProvider,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -33,15 +34,42 @@ export function authMessage(e: unknown): string {
   return MESSAGES[code] ?? (e instanceof Error && e.message.startsWith("Nir:") ? e.message.slice(4) : "No pudimos completar el acceso. Intenta de nuevo.");
 }
 
+/** La cuenta de AMOXTLI® pide el código de su app de autenticación (o configurarla la primera vez). */
+export class MfaNeeded extends Error {
+  constructor(
+    public user: User,
+    public kind: "setup" | "required",
+    public uri?: string,
+    public secret?: string,
+  ) {
+    super("mfa");
+  }
+}
+
+/** La cuenta de AMOXTLI® debe verificar su correo antes de entrar; ya se mandó el enlace. */
+export class EmailNotVerified extends Error {
+  constructor(public email: string) {
+    super("verify");
+  }
+}
+
 /** Intercambia el ID token por la cookie de sesión del servidor. */
-export async function startSession(user: User, opts: { acceptTerms?: boolean; displayName?: string; force?: boolean; retried?: boolean } = {}) {
+export async function startSession(
+  user: User,
+  opts: { acceptTerms?: boolean; displayName?: string; force?: boolean; retried?: boolean; code?: string } = {},
+): Promise<string> {
   const idToken = await user.getIdToken(opts.force ?? true);
   const res = await fetch("/api/session", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ idToken, acceptTerms: opts.acceptTerms, displayName: opts.displayName }),
+    body: JSON.stringify({ idToken, acceptTerms: opts.acceptTerms, displayName: opts.displayName, code: opts.code }),
   });
-  const data = (await res.json()) as { next?: string; error?: string; refresh?: boolean };
+  const data = (await res.json()) as { next?: string; error?: string; refresh?: boolean; verifyEmail?: boolean; mfa?: "setup" | "required" | "invalid"; uri?: string; secret?: string };
+  if (data.verifyEmail) {
+    await sendEmailVerification(user, { url: `${location.origin}/entrar` }).catch(() => {});
+    throw new EmailNotVerified(user.email ?? "");
+  }
+  if (data.mfa === "setup" || data.mfa === "required") throw new MfaNeeded(user, data.mfa, data.uri, data.secret);
   if (!res.ok) throw new Error(`Nir:${data.error ?? "No pudimos iniciar tu sesión."}`);
   if (data.refresh && !opts.retried) return startSession(user, { ...opts, force: true, retried: true });
   return data.next ?? "/admin";

@@ -17,7 +17,7 @@ import { SITE_URL } from "@/lib/domain/links";
 
 /** La dirección de la tarjeta se arma con el dominio vigente, no con el que había al generarla. */
 const urlOf = (c: Card) => cardUrl(SITE_URL, c.slug, c.table, c.suffix);
-import { changeSlug, disableCard, generateCards, markCardWritten, recordDelivery, recordPayment, setStatus, viewAs } from "@/app/console/actions";
+import { changeSlug, disableCard, generateCards, markCardWritten, recordDelivery, recordPayment, setStatus } from "@/app/console/actions";
 
 type R = { ok: true; data?: unknown } | { ok: false; error: string };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
@@ -56,17 +56,6 @@ export function StatusActions({ tenant, isSuper }: { tenant: Tenant; isSuper: bo
       {isSuper && tenant.status !== "cancelled" && (
         <button className="btn-ghost text-bad" disabled={pending} onClick={() => setConfirm("cancelled")}>Cancelar cuenta</button>
       )}
-      <button
-        className="btn-secondary"
-        disabled={pending}
-        onClick={async () => {
-          const r = await viewAs(tenant.id);
-          if (!r.ok) return void toast.error(r.error);
-          router.push("/admin");
-        }}
-      >
-        <Eye className="h-4 w-4" /> Entrar como el cliente
-      </button>
       {!tenant.billing.setupPaidAt && canActivate && <p className="w-full text-sm text-ink-2">Para activar, registra primero el pago del alta (RN02).</p>}
       <Confirm
         open={!!confirm}

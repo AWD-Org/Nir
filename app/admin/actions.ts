@@ -114,7 +114,6 @@ export async function createBusiness(input: { name: string; slug: string; accept
 /* ---------- Utilidades ---------- */
 
 async function afterChange(ctx: OwnerContext, what: string, data?: Record<string, unknown>) {
-  if (ctx.viewingAs) await logAudit(ctx.session, ctx.tenant.id, `support.${what}`, null, data ?? null);
   await publishTenant(ctx.tenant.id);
 }
 

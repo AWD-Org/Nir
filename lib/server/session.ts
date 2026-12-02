@@ -8,7 +8,6 @@ import type { Role, Tenant } from "@/lib/domain/types";
 import { getTenant, getUser } from "./db";
 
 export const SESSION_COOKIE = "__session";
-export const VIEW_AS_COOKIE = "nir_view_as";
 export const SESSION_DAYS = 7;
 
 export interface Session {
@@ -19,7 +18,8 @@ export interface Session {
   tenantId: string | null;
 }
 
-export const isStaffRole = (r: Role) => r === "seller" || r === "superadmin";
+/** Solo existe una cuenta de equipo: la de AMOXTLI® (superadmin). */
+export const isStaffRole = (r: Role) => r === "superadmin";
 
 /** Sesión verificada en el servidor (cookie de sesión de Firebase, revocable). */
 export const getSession = cache(async (): Promise<Session | null> => {
@@ -28,7 +28,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (!raw) return null;
   try {
     const d = await adminAuth().verifySessionCookie(raw, true);
-    const role = (d.role as Role | undefined) ?? "owner";
+    const role: Role = d.role === "superadmin" ? "superadmin" : "owner";
     let tenantId = (d.tenantId as string | undefined) ?? null;
     if (!tenantId && role === "owner") {
       // La cookie se creó antes de que existiera el negocio: se lee del perfil (1 lectura).
@@ -64,43 +64,32 @@ export interface OwnerContext {
   tenant: Tenant;
   /** Cuenta suspendida o cancelada: el admin queda en solo lectura (RN09). */
   readOnly: boolean;
-  /** Personal de AMOXTLI® viendo la cuenta de un cliente (RF43). */
-  viewingAs: boolean;
 }
 
-/** Negocio sobre el que actúa la sesión: el propio del dueño, o el que el staff está viendo. */
-export async function resolveTenantId(s: Session): Promise<{ tenantId: string | null; viewingAs: boolean }> {
-  if (isStaffRole(s.role)) {
-    const jar = await cookies();
-    const viewAs = jar.get(VIEW_AS_COOKIE)?.value ?? null;
-    return { tenantId: viewAs, viewingAs: !!viewAs };
-  }
-  return { tenantId: s.tenantId, viewingAs: false };
-}
-
-/** Para páginas del admin: redirige si no hay sesión o negocio. */
+/**
+ * Para páginas del admin: solo el dueño entra a su propio negocio. AMOXTLI® no entra al panel de los
+ * negocios (evita cambios por error y malentendidos); administra cuentas desde la consola.
+ */
 export async function requireOwner(): Promise<OwnerContext> {
   const session = await requireSession("/admin");
-  const { tenantId, viewingAs } = await resolveTenantId(session);
-  if (!tenantId) redirect(isStaffRole(session.role) ? "/console" : "/admin/bienvenida");
-  const tenant = await getTenant(tenantId);
-  if (!tenant) redirect(isStaffRole(session.role) ? "/console" : "/admin/bienvenida");
-  return { session, tenant, readOnly: !isEditable(tenant.status), viewingAs };
+  if (isStaffRole(session.role)) redirect("/console");
+  if (!session.tenantId) redirect("/admin/bienvenida");
+  const tenant = await getTenant(session.tenantId);
+  if (!tenant) redirect("/admin/bienvenida");
+  return { session, tenant, readOnly: !isEditable(tenant.status) };
 }
 
 /** Para Server Actions: mismo contexto, pero lanza errores en lugar de redirigir. */
 export async function ownerForAction(): Promise<OwnerContext> {
   const session = await getSession();
   if (!session) throw new ActionError("Tu sesión terminó. Vuelve a entrar.");
-  const { tenantId, viewingAs } = await resolveTenantId(session);
-  if (!tenantId) throw new ActionError("Primero crea tu negocio.");
-  const tenant = await getTenant(tenantId);
+  if (isStaffRole(session.role)) throw new ActionError("La cuenta de AMOXTLI® no edita negocios.");
+  if (!session.tenantId) throw new ActionError("Primero crea tu negocio.");
+  const tenant = await getTenant(session.tenantId);
   if (!tenant) throw new ActionError("No encontramos tu negocio.");
   const readOnly = !isEditable(tenant.status);
-  if (readOnly && !viewingAs) {
-    throw new ActionError("Tu cuenta está suspendida. Registra tu pago para volver a editar.");
-  }
-  return { session, tenant, readOnly, viewingAs };
+  if (readOnly) throw new ActionError("Tu cuenta está suspendida. Registra tu pago para volver a editar.");
+  return { session, tenant, readOnly };
 }
 
 export async function staffForAction(): Promise<Session> {

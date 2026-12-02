@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   if (s.tenantId) redirect(paso === "logo" || paso === "portada" ? `/admin?bienvenida=${paso}` : "/admin");
   const user = await getUser(s.uid);
   return (
-    <AdminShell tenant={{ name: "Tu negocio", slug: "tu-negocio", status: "preview" }} readOnly={false} viewingAs={false} userEmail={s.email}>
+    <AdminShell tenant={{ name: "Tu negocio", slug: "tu-negocio", status: "preview" }} readOnly={false} userEmail={s.email}>
       <div inert aria-hidden>
         <HomeView
           d={{

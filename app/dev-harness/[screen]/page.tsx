@@ -89,7 +89,7 @@ export default async function Harness({ params }: { params: Promise<{ screen: st
   }
   if (screen.startsWith("publico-")) return <PublicView page={demoPage(screen.replace("publico-", "") as TemplateId)} mode="preview" />;
   const shell = (c: React.ReactNode) => (
-    <AdminShell tenant={{ name: t.name, slug: t.slug, status: t.status }} readOnly={false} viewingAs={false} userEmail="dueno@ejemplo.mx">{c}</AdminShell>
+    <AdminShell tenant={{ name: t.name, slug: t.slug, status: t.status }} readOnly={false} userEmail="dueno@ejemplo.mx">{c}</AdminShell>
   );
   const home = (
     <HomeView

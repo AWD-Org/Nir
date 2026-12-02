@@ -6,7 +6,7 @@ import { getDraft, getStats } from "@/lib/server/db";
 import { requireOwner } from "@/lib/server/session";
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ bienvenida?: string }> }) {
-  const { tenant, viewingAs } = await requireOwner();
+  const { tenant } = await requireOwner();
   const { bienvenida } = await searchParams;
   const days = lastDayKeys(7);
   const [draft, stats] = await Promise.all([getDraft(tenant.id), getStats(tenant.id, days[0])]);
@@ -32,7 +32,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         }}
       />
       {/* Bienvenida: logo y portada sobre el panel recién creado. */}
-      {!viewingAs && (bienvenida === "logo" || bienvenida === "portada") && <Onboarding step={bienvenida === "logo" ? 1 : 2} />}
+      {(bienvenida === "logo" || bienvenida === "portada") && <Onboarding step={bienvenida === "logo" ? 1 : 2} />}
     </>
   );
 }

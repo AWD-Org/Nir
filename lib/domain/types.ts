@@ -1,7 +1,7 @@
 // Tipos del dominio de Nir. Las fechas se manejan como ISO 8601 (string) fuera de
 // Firestore; lib/server/db.ts convierte Timestamps <-> ISO al leer y escribir.
 
-export type Role = "owner" | "seller" | "superadmin";
+export type Role = "owner" | "superadmin";
 export type TenantStatus = "preview" | "active" | "due" | "grace" | "suspended" | "cancelled";
 export type ButtonKey = "menu" | "reviews" | "social" | "wifi";
 export type SocialKey = "instagram" | "facebook" | "tiktok" | "whatsapp";

@@ -7,7 +7,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, Working } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { authMessage, finishGoogle, googlePending, loginEmail, loginGoogle, registerEmail } from "./auth-client";
+import { authMessage, EmailNotVerified, finishGoogle, googlePending, loginEmail, loginGoogle, logout, MfaNeeded, registerEmail } from "./auth-client";
+import { MfaStep } from "./mfa-step";
 import { GoogleGlyph } from "./google-button";
 
 const TERMS_ERROR = "Acepta los términos y el aviso de privacidad para crear tu cuenta.";
@@ -51,6 +52,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mfa, setMfa] = useState<MfaNeeded | null>(null);
+  const [verifySent, setVerifySent] = useState<string | null>(null);
   const register = mode === "register";
 
   const go = (next: string, wanted = params.get("next")) => {
@@ -85,8 +88,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       go(register ? await registerEmail(name, email, password) : await loginEmail(email, password));
     } catch (err) {
-      setError(authMessage(err));
       setBusy(null);
+      if (err instanceof MfaNeeded) return setMfa(err);
+      if (err instanceof EmailNotVerified) return setVerifySent(err.email);
+      setError(authMessage(err));
     }
   }
 
@@ -101,6 +106,34 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       setError(authMessage(err));
       setBusy(null);
     }
+  }
+
+  if (mfa) {
+    return (
+      <MfaStep
+        mfa={mfa}
+        onDone={(next) => go(next)}
+        onCancel={async () => {
+          await logout().catch(() => {});
+          setMfa(null);
+          setPassword("");
+        }}
+      />
+    );
+  }
+
+  if (verifySent) {
+    return (
+      <div className="panel p-5" role="status">
+        <p className="font-semibold">Verifica tu correo</p>
+        <p className="mt-1 text-[15px] text-ink-2">
+          Te mandamos un enlace a <span className="font-medium text-ink">{verifySent}</span>. Ábrelo y vuelve a entrar para configurar tu código de seguridad.
+        </p>
+        <button type="button" className="btn-secondary mt-4 w-full" onClick={() => setVerifySent(null)}>
+          Ya lo verifiqué
+        </button>
+      </div>
+    );
   }
 
   if (finishing) {

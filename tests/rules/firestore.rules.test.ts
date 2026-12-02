@@ -80,7 +80,8 @@ beforeEach(async () => {
 });
 
 const owner = (uid: string, tenantId: string) => client({ sub: uid, role: "owner", tenantId });
-const staff = () => client({ sub: "staff1", role: "seller" });
+const staff = () => client({ sub: "staff1", role: "superadmin" });
+const oldSeller = () => client({ sub: "seller1", role: "seller" });
 const anon = () => client();
 
 describe("aislamiento entre negocios", () => {
@@ -160,13 +161,20 @@ describe("campos protegidos", () => {
 });
 
 describe("equipo de AMOXTLI®", () => {
-  it("lee y edita cualquier negocio, tarjetas y pagos", async () => {
+  it("ve las cuentas y la auditoría", async () => {
     const db = staff();
     await assertSucceeds(getDoc(doc(db, "tenants/tB")));
-    await assertSucceeds(updateDoc(doc(db, "tenants/tB"), { status: "suspended" }));
-    await assertSucceeds(setDoc(doc(db, "cards/tB_1-wxyz"), { tenantId: "tB" }));
-    await assertSucceeds(setDoc(doc(db, "payments/p9"), { tenantId: "tB" }));
     await assertSucceeds(getDoc(doc(db, "auditLog/e1")));
+  });
+  it("no edita negocios, cartas, tarjetas ni pagos desde el navegador (lo hace el servidor)", async () => {
+    const db = staff();
+    await assertFails(updateDoc(doc(db, "tenants/tB"), { status: "suspended" }));
+    await assertFails(getDoc(doc(db, "tenants/tB/menu/draft")));
+    await assertFails(setDoc(doc(db, "cards/tB_1-wxyz"), { tenantId: "tB" }));
+    await assertFails(setDoc(doc(db, "payments/p9"), { tenantId: "tB" }));
+  });
+  it("el antiguo rol de ventas ya no tiene acceso", async () => {
+    await assertFails(getDoc(doc(oldSeller(), "tenants/tB")));
   });
   it("no escribe en la auditoría desde el navegador", async () => {
     await assertFails(setDoc(doc(staff(), "auditLog/e2"), { tenantId: "tB" }));

@@ -13,9 +13,8 @@ import { statusFor } from "@/lib/domain/status";
 import type { Card, Tenant, TenantStatus } from "@/lib/domain/types";
 import { logAudit } from "@/lib/server/audit";
 import { col, fromFs, getTenant, nowTs, ts } from "@/lib/server/db";
-import { applyMenuImport } from "@/lib/server/menu-import";
 import { publishTenant } from "@/lib/server/publish";
-import { ActionError, getSession, isStaffRole, run, staffForAction, VIEW_AS_COOKIE } from "@/lib/server/session";
+import { ActionError, getSession, isStaffRole, run, staffForAction } from "@/lib/server/session";
 
 async function tenantOr404(id: string): Promise<Tenant> {
   const t = await getTenant(id);
@@ -197,23 +196,6 @@ export async function markCardWritten(id: string) {
 
 /* ---------- Ver como el cliente (RF43) ---------- */
 
-export async function viewAs(tenantId: string) {
-  return run(async () => {
-    const s = await staffForAction();
-    await tenantOr404(tenantId);
-    const jar = await cookies();
-    jar.set(VIEW_AS_COOKIE, tenantId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 2 });
-    await logAudit(s, tenantId, "impersonate");
-  });
-}
-
-export async function exitViewAs() {
-  const s = await getSession();
-  if (!s || !isStaffRole(s.role)) return;
-  const jar = await cookies();
-  jar.delete(VIEW_AS_COOKIE);
-}
-
 /* ---------- Cambio de slug (RF37, RN04) ---------- */
 
 export async function changeSlug(tenantId: string, raw: string) {
@@ -241,17 +223,3 @@ export async function changeSlug(tenantId: string, raw: string) {
   });
 }
 
-/* ---------- Cargar carta desde CSV ---------- */
-
-/** Carga una carta desde CSV (ver docs/importar-carta.md). */
-export async function importMenu(tenantId: string, csv: string, mode: "append" | "replace") {
-  return run(async () => {
-    const s = await staffForAction();
-    await tenantOr404(tenantId);
-    const result = await applyMenuImport(tenantId, csv, mode, s.uid);
-    await logAudit(s, tenantId, mode === "replace" ? "menu.import.replace" : "menu.import.append", null, result);
-    await publishTenant(tenantId);
-    refresh(tenantId);
-    return result;
-  });
-}

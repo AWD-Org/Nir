@@ -29,7 +29,7 @@ export function ConsoleNav({ email, role }: { email: string; role: string }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm text-ink-2">
-          <span className="hidden sm:inline">{email} · {role === "superadmin" ? "Superadmin" : "Ventas y soporte"}</span>
+          <span className="hidden sm:inline">{email} · {role === "superadmin" ? "AMOXTLI®" : ""}</span>
           <button
             className="btn-ghost min-h-9 px-3 text-sm"
             onClick={async () => {

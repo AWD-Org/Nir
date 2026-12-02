@@ -40,7 +40,7 @@ import {
   setPrice,
 } from "@/app/admin/actions";
 import { ImagePicker } from "./image-picker";
-import { MenuImport } from "@/components/console/menu-import";
+import { MenuImport } from "@/components/admin/menu-import";
 
 type Result = { ok: true; data?: unknown } | { ok: false; error: string };
 
@@ -206,7 +206,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
         title="Cargar carta desde archivo"
         description="Pega o sube un CSV. Antes de cargar ves cómo queda y qué líneas tienen errores."
       >
-        <MenuImport target="admin" currentItems={count} onDone={() => location.reload()} />
+        <MenuImport currentItems={count} onDone={() => location.reload()} />
       </Sheet>
 
       <Sheet open={showPreview} onOpenChange={setShowPreview} title="Así lo ve el comensal">

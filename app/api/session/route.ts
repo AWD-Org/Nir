@@ -4,11 +4,15 @@ import { adminAuth } from "@/lib/firebase/admin";
 import { TERMS_VERSION } from "@/lib/domain/constants";
 import type { Role } from "@/lib/domain/types";
 import { col, nowTs } from "@/lib/server/db";
-import { SESSION_COOKIE, SESSION_DAYS, VIEW_AS_COOKIE, getSession } from "@/lib/server/session";
+import { checkMfa } from "@/lib/server/mfa";
+import { SESSION_COOKIE, SESSION_DAYS, getSession } from "@/lib/server/session";
+
+/** La cuenta de AMOXTLI® tiene sesiones más cortas. */
+const STAFF_SESSION_HOURS = 12;
 
 /** Crea la cookie de sesión a partir del ID token de Firebase Auth y registra al usuario. */
 export async function POST(req: Request) {
-  let body: { idToken?: string; acceptTerms?: boolean; displayName?: string };
+  let body: { idToken?: string; acceptTerms?: boolean; displayName?: string; code?: string };
   try {
     body = await req.json();
   } catch {
@@ -23,19 +27,40 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Vuelve a iniciar sesión." }, { status: 401 });
     }
     const record = await auth.getUser(decoded.uid);
-    const role = ((decoded.role as Role | undefined) ?? "owner") as Role;
+    const claimed = (decoded.role as string | undefined) ?? "owner";
+    const email = (record.email ?? "").toLowerCase();
+    const viaPassword = decoded.firebase?.sign_in_provider === "password";
 
-    // Arranque: los correos de SUPERADMIN_EMAILS (verificados, por ejemplo con Google) reciben el rol
-    // de superadmin la primera vez que entran. El cliente renueva su token y vuelve a pedir la sesión.
+    // La cuenta de AMOXTLI® es una sola: la de SUPERADMIN_EMAILS (nir@amoxtli.tech), con correo y
+    // contraseña, correo verificado y código de autenticador. Cualquier otra cuenta con rol de equipo
+    // (superadmin anterior o el antiguo rol de ventas) vuelve a ser cuenta normal.
     const supers = (process.env.SUPERADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-    if (role !== "superadmin" && record.emailVerified && record.email && supers.includes(record.email.toLowerCase())) {
-      const hasBusiness = (await col.owners().doc(decoded.uid).get()).exists;
-      if (!hasBusiness) {
+    const isSuperEmail = !!email && supers.includes(email);
+    if (claimed !== "owner" && !(claimed === "superadmin" && isSuperEmail)) {
+      await auth.setCustomUserClaims(decoded.uid, { role: "owner" });
+      await col.users().doc(decoded.uid).set({ role: "owner" }, { merge: true });
+      await auth.revokeRefreshTokens(decoded.uid);
+      return NextResponse.json({ error: "Esta cuenta ya no tiene acceso a la consola." }, { status: 403 });
+    }
+    if (isSuperEmail) {
+      if (!viaPassword) {
+        return NextResponse.json({ error: "La cuenta de AMOXTLI® entra solo con correo y contraseña." }, { status: 403 });
+      }
+      if (!record.emailVerified) return NextResponse.json({ verifyEmail: true }, { status: 403 });
+      if (claimed !== "superadmin") {
+        const hasBusiness = (await col.owners().doc(decoded.uid).get()).exists;
+        if (hasBusiness) return NextResponse.json({ error: "Esta cuenta tiene un negocio y no puede ser la de AMOXTLI®." }, { status: 403 });
         await auth.setCustomUserClaims(decoded.uid, { role: "superadmin" });
         await col.users().doc(decoded.uid).set({ email: record.email, role: "superadmin", tenantId: null }, { merge: true });
         return NextResponse.json({ refresh: true });
       }
+      // Segundo factor: sin código válido no hay sesión.
+      const mfa = await checkMfa(decoded.uid, email, body.code);
+      if (mfa.status === "setup") return NextResponse.json({ mfa: "setup", uri: mfa.uri, secret: mfa.secret });
+      if (mfa.status === "required") return NextResponse.json({ mfa: "required" });
+      if (mfa.status === "invalid") return NextResponse.json({ mfa: "invalid", error: mfa.message }, { status: 401 });
     }
+    const role: Role = isSuperEmail ? "superadmin" : "owner";
 
     const ref = col.users().doc(decoded.uid);
     const snap = await ref.get();
@@ -63,7 +88,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const expiresIn = SESSION_DAYS * 24 * 60 * 60 * 1000;
+    const expiresIn = role === "superadmin" ? STAFF_SESSION_HOURS * 60 * 60 * 1000 : SESSION_DAYS * 24 * 60 * 60 * 1000;
     const cookie = await auth.createSessionCookie(body.idToken, { expiresIn });
     const jar = await cookies();
     jar.set(SESSION_COOKIE, cookie, {
@@ -75,7 +100,7 @@ export async function POST(req: Request) {
     });
 
     const tenantId = (decoded.tenantId as string | undefined) ?? (snap.exists ? (snap.data()!.tenantId as string | null) : null);
-    const next = role === "seller" || role === "superadmin" ? "/console" : tenantId ? "/admin" : "/admin/bienvenida";
+    const next = role === "superadmin" ? "/console" : tenantId ? "/admin" : "/admin/bienvenida";
     return NextResponse.json({ next });
   } catch (e) {
     console.error("session", e);
@@ -89,6 +114,5 @@ export async function DELETE() {
   if (s) await adminAuth().revokeRefreshTokens(s.uid).catch(() => {});
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
-  jar.delete(VIEW_AS_COOKIE);
   return NextResponse.json({ ok: true });
 }

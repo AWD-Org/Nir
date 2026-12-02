@@ -18,7 +18,6 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { isPublic } from "@/lib/domain/constants";
 import { kitMailUrl } from "@/lib/domain/links";
 import type { TenantStatus } from "@/lib/domain/types";
-import { exitViewAs } from "@/app/console/actions";
 
 type AnimIcon = React.ForwardRefExoticComponent<
   { size?: number; className?: string } & React.RefAttributes<{ startAnimation: () => void; stopAnimation: () => void }>
@@ -52,13 +51,11 @@ function IconLink({
 export function AdminShell({
   tenant,
   readOnly,
-  viewingAs,
   userEmail,
   children,
 }: {
   tenant: { name: string; slug: string; status: TenantStatus };
   readOnly: boolean;
-  viewingAs: boolean;
   userEmail: string;
   children: React.ReactNode;
 }) {
@@ -134,17 +131,7 @@ export function AdminShell({
           </Link>
         </header>
 
-        {viewingAs && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-ink px-3 py-2 text-[15px] text-white md:px-6" role="status">
-            <span>
-              Viendo como <strong>{tenant.name}</strong>. Lo que cambies queda en la auditoría.
-            </span>
-            <form action={async () => { await exitViewAs(); router.replace("/console"); }}>
-              <button className="rounded-md bg-white/15 px-3 py-1.5 text-sm font-medium hover:bg-white/25">Salir de la cuenta</button>
-            </form>
-          </div>
-        )}
-        {tenant.status === "preview" && !viewingAs && (
+        {tenant.status === "preview" && (
           <div className="flex items-center justify-between gap-3 border-b border-brand/15 bg-brand-tint px-3 py-2 md:px-6" role="status">
             <p className="text-[14px] leading-snug text-ink md:text-[15px]">
               <strong>Tu página está en vista previa.</strong>
