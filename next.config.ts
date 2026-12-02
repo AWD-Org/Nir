@@ -34,7 +34,10 @@ const FIREBASE_AUTH_HOST = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "nir-
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["firebase-admin"],
-  experimental: { serverActions: { bodySizeLimit: "1mb" } },
+  // El CSS va dentro del HTML: sin hojas que bloqueen el primer pintado (quien abre una carta llega en frío desde la tarjeta).
+  experimental: { serverActions: { bodySizeLimit: "1mb" }, inlineCss: true },
+  // Metadatos siempre en el <head>, no en streaming: título y descripción listos para cualquier lector.
+  htmlLimitedBots: /.*/,
   async rewrites() {
     return [
       { source: "/__/auth/:path*", destination: `https://${FIREBASE_AUTH_HOST}/__/auth/:path*` },

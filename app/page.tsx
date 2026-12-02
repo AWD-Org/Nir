@@ -48,11 +48,22 @@ export default function Landing() {
         <main className="mt-2">
           <Hero kitUrl={kit} />
           <Steps />
-          <Templates />
-          <Panel />
-          <Card />
-          <Faq items={FAQ} />
-          <Closing kitUrl={kit} />
+          {/* Debajo del pliegue: el navegador no las arma (ni pide sus fuentes) hasta acercarse. */}
+          <div className="cv-auto">
+            <Templates />
+          </div>
+          <div className="cv-auto">
+            <Panel />
+          </div>
+          <div className="cv-auto">
+            <Card />
+          </div>
+          <div className="cv-auto">
+            <Faq items={FAQ} />
+          </div>
+          <div className="cv-auto">
+            <Closing kitUrl={kit} />
+          </div>
         </main>
         <footer className="mx-3 mb-3 mt-5 rounded-[var(--radius-block)] bg-ink px-6 py-12 text-white sm:mx-4 sm:mb-4 sm:mt-6 lg:mt-8 sm:px-10 lg:px-14">
           <div className="mx-auto flex max-w-[1320px] flex-col gap-8 md:flex-row md:items-end md:justify-between">

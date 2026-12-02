@@ -13,6 +13,12 @@ async function fb() {
   return { ...sdk, auth };
 }
 
+/** Usuario con sesión en el navegador (carga el SDK). */
+export async function currentUser() {
+  const { auth } = await fb();
+  return auth.currentUser;
+}
+
 const MESSAGES: Record<string, string> = {
   "auth/invalid-credential": "Correo o contraseña incorrectos.",
   "auth/wrong-password": "Correo o contraseña incorrectos.",
@@ -131,18 +137,18 @@ export async function loginGoogle(acceptTerms: boolean, wanted: string | null) {
   } catch {
     /* sin almacenamiento: Firebase avisará con auth/web-storage-unsupported */
   }
-  const { GoogleAuthProvider, signInWithRedirect, auth } = await fb();
+  const { GoogleAuthProvider, signInWithRedirect, browserPopupRedirectResolver, auth } = await fb();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  await signInWithRedirect(auth, provider);
+  await signInWithRedirect(auth, provider, browserPopupRedirectResolver);
 }
 
 /** Completa el acceso con Google al regresar. Devuelve null si no había nada pendiente. */
 export async function finishGoogle(): Promise<{ next: string; wanted: string | null } | null> {
   const pending = readPending();
   try {
-    const { getRedirectResult, auth } = await fb();
-    const result = await getRedirectResult(auth);
+    const { getRedirectResult, browserPopupRedirectResolver, auth } = await fb();
+    const result = await getRedirectResult(auth, browserPopupRedirectResolver);
     if (!result) return null;
     const next = await startSession(result.user, { acceptTerms: !!pending?.acceptTerms });
     return { next, wanted: pending?.wanted ?? null };

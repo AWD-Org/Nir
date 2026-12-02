@@ -1,7 +1,7 @@
 "use client";
 
 import { getApps, initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, type Auth } from "firebase/auth";
 
 // Configuración web de Firebase (proyecto nir-app-26fa6). Es pública por diseño: la protegen
 // las reglas de Firestore y los dominios autorizados de Auth. Las variables de entorno la reemplazan.
@@ -32,7 +32,9 @@ let auth: Auth | null = null;
 export function clientAuth(): Auth {
   if (auth) return auth;
   const app = getApps()[0] ?? initializeApp({ ...config, authDomain: authDomain() });
-  auth = getAuth(app);
+  // Sin el resolvedor de redirección: getAuth() lo trae y carga apis.google.com en cada pantalla.
+  // Solo el acceso con Google lo pasa (auth-client.ts).
+  auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   auth.languageCode = "es";
   if (process.env.NEXT_PUBLIC_USE_EMULATORS === "true") {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });

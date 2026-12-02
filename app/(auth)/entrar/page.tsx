@@ -3,7 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 
-export const metadata: Metadata = { title: "Entrar", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Entrar",
+  description: "Entra a tu panel de Nir® para cambiar tu carta, precios y agotados desde el celular.",
+  alternates: { canonical: "/entrar" },
+};
 
 export default function Page() {
   return (

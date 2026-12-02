@@ -27,7 +27,7 @@ export function Wordmark({
       {registered && (
         <g aria-hidden>
           <circle cx="1612" cy="330" r="62" fill="none" stroke="currentColor" strokeWidth="13" />
-          <text x="1612" y="362" textAnchor="middle" fontSize="92" fontWeight="700" fontFamily="Archivo Variable, Archivo, system-ui, sans-serif" fill="currentColor">R</text>
+          <text x="1612" y="362" textAnchor="middle" fontSize="92" fontWeight="700" style={{ fontFamily: "var(--font-archivo), system-ui, sans-serif" }} fill="currentColor">R</text>
         </g>
       )}
     </svg>

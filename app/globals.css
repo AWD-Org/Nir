@@ -23,9 +23,9 @@
   --color-warn-tint: #fff3dc;
   --color-bad: #c32a13;
   --color-bad-tint: #fdece8;
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Archivo Variable", "Arial Black", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-archivo), "Arial Black", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --radius-ctl: 10px;
   --radius-card: 14px;
   --radius-block: 28px;
@@ -133,12 +133,14 @@
    Todas las animaciones usan fill-mode "backwards": aplican el estado inicial mientras esperan
    su retraso y, al terminar, no dejan transformaciones fijas (no chocan con el arrastre de dnd-kit).
    Con prefers-reduced-motion la regla global las reduce a 0.01 ms: el contenido queda visible. */
+/* Las entradas arrancan en opacidad 0.001, no 0: el texto ya cuenta como pintado desde el primer cuadro
+   (LCP) y a la vista es igual. */
 @keyframes rise {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0.001; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes fade {
-  from { opacity: 0; }
+  from { opacity: 0.001; }
   to { opacity: 1; }
 }
 @keyframes slide-in-right {
@@ -235,6 +237,12 @@ details[open] > :not(summary) { animation: rise 0.35s var(--ease-out-soft); }
   top: -1.75rem;
   height: 1.75rem;
   background: var(--bg);
+}
+
+/* Secciones debajo del pliegue: se arman al acercarse (menos trabajo en la primera carga). */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
 }
 
 /* Titular de la landing: aparece en CSS desde el primer pintado (no espera a JavaScript). */

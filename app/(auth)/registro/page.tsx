@@ -3,7 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 
-export const metadata: Metadata = { title: "Crear cuenta", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Crear cuenta",
+  description: "Crea tu cuenta de Nir® y arma la carta digital de tu restaurante o bar en minutos.",
+  alternates: { canonical: "/registro" },
+};
 
 export default function Page() {
   return (

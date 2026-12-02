@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -49,9 +49,14 @@ export function FormError({ message }: { message: string | null }) {
   );
 }
 
+/** ?next= de la dirección actual. Se lee al usarlo (no con useSearchParams) para que el formulario
+ *  venga ya armado en el HTML y no aparezca de golpe al cargar el JavaScript. */
+function wantedNext() {
+  return typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("next");
+}
+
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
-  const params = useSearchParams();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -66,7 +71,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   // Candado del envío: un doble clic no manda dos accesos.
   const lock = useRef(false);
 
-  const go = (next: string, wanted = params.get("next")) => {
+  const go = (next: string, wanted = wantedNext()) => {
     const target = safeNext(wanted);
     router.replace(target && next !== "/admin/bienvenida" ? target : next);
     router.refresh();
@@ -115,7 +120,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     lock.current = true;
     setBusy("google");
     try {
-      await loginGoogle(register, params.get("next"));
+      await loginGoogle(register, wantedNext());
       // La página se va a Google; el botón sigue trabajando hasta entonces.
     } catch (err) {
       setError(authMessage(err));
