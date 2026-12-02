@@ -46,10 +46,26 @@ export class MfaNeeded extends Error {
   }
 }
 
-/** La cuenta de AMOXTLI® debe verificar su correo antes de entrar; ya se mandó el enlace. */
+/** La cuenta de AMOXTLI® debe verificar su correo antes de entrar. `sendError`: por qué no salió el correo. */
 export class EmailNotVerified extends Error {
-  constructor(public email: string) {
+  constructor(
+    public user: User,
+    public sendError: string | null,
+  ) {
     super("verify");
+  }
+}
+
+/** Manda (o reenvía) el correo de verificación. Devuelve el motivo si Firebase lo rechaza. */
+export async function sendVerification(user: User): Promise<string | null> {
+  try {
+    // Sin dirección de regreso: así no depende de que el dominio esté autorizado en Firebase.
+    await sendEmailVerification(user);
+    return null;
+  } catch (e) {
+    const code = (e as { code?: string })?.code ?? "";
+    if (code === "auth/too-many-requests") return "Ya te mandamos varios correos. Espera unos minutos antes de pedir otro.";
+    return `Firebase no pudo mandar el correo (${code || "error desconocido"}).`;
   }
 }
 
@@ -65,10 +81,7 @@ export async function startSession(
     body: JSON.stringify({ idToken, acceptTerms: opts.acceptTerms, displayName: opts.displayName, code: opts.code }),
   });
   const data = (await res.json()) as { next?: string; error?: string; refresh?: boolean; verifyEmail?: boolean; mfa?: "setup" | "required" | "invalid"; uri?: string; secret?: string };
-  if (data.verifyEmail) {
-    await sendEmailVerification(user, { url: `${location.origin}/entrar` }).catch(() => {});
-    throw new EmailNotVerified(user.email ?? "");
-  }
+  if (data.verifyEmail) throw new EmailNotVerified(user, await sendVerification(user));
   if (data.mfa === "setup" || data.mfa === "required") throw new MfaNeeded(user, data.mfa, data.uri, data.secret);
   if (!res.ok) throw new Error(`Nir:${data.error ?? "No pudimos iniciar tu sesión."}`);
   if (data.refresh && !opts.retried) return startSession(user, { ...opts, force: true, retried: true });

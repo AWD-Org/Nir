@@ -118,7 +118,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
     setDraft((d) => ({ ...d, items: { ...d.items, [id]: { ...d.items[id], ...patch } } }));
 
   return (
-    <div className="grid gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
       <div className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -158,7 +158,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
         ) : (
           <DndContext id="carta-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={cats.map(([id]) => `cat:${id}`)} strategy={verticalListSortingStrategy}>
-              <div className="mt-4.5 space-y-4">
+              <div className="mt-3.5 space-y-4">
                 {cats.map(([cid, cat], ci) => (
                   <CategoryBlock
                     key={cid}
@@ -312,7 +312,7 @@ function EmptyMenu({ readOnly, onAdd, onCustom }: { readOnly: boolean; onAdd: (n
   const [picked, setPicked] = useState<string[]>(["Entradas", "Platos fuertes", "Bebidas", "Postres"]);
   const [pending, start] = useTransition();
   return (
-    <div className="panel mt-4.5 p-4.5">
+    <div className="panel mt-3 p-3.5">
       <h2 className="text-lg font-semibold">Empieza por las categorías</h2>
       <p className="mt-1 text-ink-2">Elige las que usas; después las renombras u ordenas como quieras.</p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -332,7 +332,7 @@ function EmptyMenu({ readOnly, onAdd, onCustom }: { readOnly: boolean; onAdd: (n
           );
         })}
       </div>
-      <div className="mt-4.5 flex flex-wrap gap-2">
+      <div className="mt-3.5 flex flex-wrap gap-2">
         <button className="btn-primary" disabled={readOnly || !picked.length || pending} onClick={() => start(() => onAdd(picked))}>
           {pending && <Working />}
           Agregar {picked.length} categorías
@@ -415,9 +415,9 @@ function CategoryBlock({
           ))}
         </ul>
       </SortableContext>
-      {items.length === 0 && <p className="px-4 py-4 text-[15px] text-ink-2">Sin productos todavía.</p>}
+      {items.length === 0 && <p className="px-3 py-3 text-[15px] text-ink-2">Sin productos todavía.</p>}
       {!readOnly && (
-        <button onClick={onAddItem} className="flex min-h-12 w-full items-center gap-2 border-t border-line px-4 text-[15px] font-medium text-brand-strong hover:bg-brand-tint">
+        <button onClick={onAddItem} className="flex min-h-10 w-full items-center gap-2 border-t border-line px-3 text-[15px] font-medium text-brand transition-colors hover:bg-brand-tint">
           <Plus className="h-4 w-4" /> Agregar producto
         </button>
       )}

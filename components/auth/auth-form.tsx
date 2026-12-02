@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button, Working } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { authMessage, EmailNotVerified, finishGoogle, googlePending, loginEmail, loginGoogle, logout, MfaNeeded, registerEmail } from "./auth-client";
+import { authMessage, EmailNotVerified, finishGoogle, googlePending, loginEmail, loginGoogle, logout, MfaNeeded, registerEmail, sendVerification } from "./auth-client";
 import { MfaStep } from "./mfa-step";
 import { GoogleGlyph } from "./google-button";
 
@@ -53,7 +54,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mfa, setMfa] = useState<MfaNeeded | null>(null);
-  const [verifySent, setVerifySent] = useState<string | null>(null);
+  const [verify, setVerify] = useState<EmailNotVerified | null>(null);
   const register = mode === "register";
 
   const go = (next: string, wanted = params.get("next")) => {
@@ -90,7 +91,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     } catch (err) {
       setBusy(null);
       if (err instanceof MfaNeeded) return setMfa(err);
-      if (err instanceof EmailNotVerified) return setVerifySent(err.email);
+      if (err instanceof EmailNotVerified) return setVerify(err);
       setError(authMessage(err));
     }
   }
@@ -122,18 +123,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     );
   }
 
-  if (verifySent) {
-    return (
-      <div className="panel p-5" role="status">
-        <p className="font-semibold">Verifica tu correo</p>
-        <p className="mt-1 text-[15px] text-ink-2">
-          Te mandamos un enlace a <span className="font-medium text-ink">{verifySent}</span>. Ábrelo y vuelve a entrar para configurar tu código de seguridad.
-        </p>
-        <button type="button" className="btn-secondary mt-4 w-full" onClick={() => setVerifySent(null)}>
-          Ya lo verifiqué
-        </button>
-      </div>
-    );
+  if (verify) {
+    return <VerifyEmail v={verify} onBack={() => setVerify(null)} />;
   }
 
   if (finishing) {
@@ -218,6 +209,53 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {register ? "Crear mi cuenta" : "Entrar"}
         </Button>
       </form>
+    </div>
+  );
+}
+
+/** Correo sin verificar (solo la cuenta de AMOXTLI®): dice a dónde se mandó, por qué falló si falló y deja reenviar. */
+function VerifyEmail({ v, onBack }: { v: EmailNotVerified; onBack: () => void }) {
+  const [error, setError] = useState<string | null>(v.sendError);
+  const [wait, setWait] = useState(v.sendError ? 0 : 60);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+  return (
+    <div className="space-y-4" role="status">
+      <div>
+        <p className="font-display text-[24px] leading-[1.05]">Verifica tu correo</p>
+        <p className="mt-2 text-[15px] text-ink-2">
+          {error ? "No pudimos mandar el enlace a " : "Te mandamos un enlace a "}
+          <span className="font-medium text-ink">{v.user.email}</span>.
+          {!error && " Llega de noreply@nir-app-26fa6.firebaseapp.com; si no lo ves en unos minutos, revisa spam."}
+        </p>
+      </div>
+      <FormError message={error} />
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        loading={busy}
+        disabled={wait > 0}
+        onClick={async () => {
+          setBusy(true);
+          const e = await sendVerification(v.user);
+          setBusy(false);
+          setError(e);
+          if (!e) {
+            setWait(60);
+            toast.success("Correo reenviado");
+          }
+        }}
+      >
+        {wait > 0 ? `Reenviar en ${wait} s` : "Reenviar correo"}
+      </Button>
+      <Button type="button" className="w-full" onClick={onBack}>
+        Ya lo verifiqué, entrar
+      </Button>
     </div>
   );
 }

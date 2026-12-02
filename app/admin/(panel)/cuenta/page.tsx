@@ -15,7 +15,7 @@ export default async function Page() {
   const payments = await getPayments(tenant.id);
   const b = tenant.billing;
   return (
-    <Stagger className="mx-auto max-w-3xl space-y-3">
+    <Stagger className="mx-auto max-w-4xl space-y-2.5">
       <StaggerItem><h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Cuenta</h1></StaggerItem>
 
       <StaggerItem as="section" className="panel divide-y divide-line">
@@ -27,7 +27,7 @@ export default async function Page() {
         <Row label="Correo de la cuenta">{session.email}</Row>
       </StaggerItem>
 
-      <StaggerItem as="section" className="panel p-4">
+      <StaggerItem as="section" className="panel p-3.5">
         <h2 className="font-semibold">Pagos</h2>
         {payments.length === 0 ? (
           <p className="mt-2 text-[15px] text-ink-2">Aún no hay pagos registrados.</p>

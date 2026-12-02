@@ -149,7 +149,7 @@ export function AdminShell({
           </div>
         )}
 
-        <main className="flex-1 px-3 py-4 md:px-6 md:py-6">{children}</main>
+        <main className="flex-1 px-3 py-3.5 md:px-5 md:py-5">{children}</main>
       </div>
 
       {/* Barra inferior (móvil) */}

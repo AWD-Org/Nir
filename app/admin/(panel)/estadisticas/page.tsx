@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const peak = s.byHour.indexOf(Math.max(...s.byHour));
 
   return (
-    <Stagger className="mx-auto max-w-4xl space-y-3">
+    <Stagger className="mx-auto max-w-5xl space-y-2.5">
       <StaggerItem className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Estadísticas</h1>
@@ -36,8 +36,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         <Tile label="Hora más fuerte" value={s.total ? `${String(peak).padStart(2, "0")}:00` : "—"} />
       </StaggerItem>
 
-      <StaggerItem as="section" className="panel p-4">
-        <h2 className="mb-4.5 font-semibold">Visitas por día</h2>
+      <StaggerItem as="section" className="panel p-3.5">
+        <h2 className="mb-3.5 font-semibold">Visitas por día</h2>
         {s.total ? (
           <Bars data={s.byDay.map((d) => ({ label: d.date, value: d.visits }))} label="Día" kind="day" tickEvery={range === 7 ? 1 : range === 30 ? 5 : 15} />
         ) : (
@@ -45,8 +45,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         )}
       </StaggerItem>
 
-      <StaggerItem as="section" className="panel p-4">
-        <h2 className="mb-4.5 font-semibold">Visitas por hora</h2>
+      <StaggerItem as="section" className="panel p-3.5">
+        <h2 className="mb-3.5 font-semibold">Visitas por hora</h2>
         {s.total ? (
           <Bars data={s.byHour.map((v, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value: v }))} label="Hora" tickEvery={3} />
         ) : (
@@ -55,11 +55,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       </StaggerItem>
 
       <div className="grid gap-3 md:grid-cols-2">
-        <StaggerItem as="section" className="panel p-4">
+        <StaggerItem as="section" className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Por mesa</h2>
           <HBars rows={s.byTable.map((t) => ({ label: t.table === "link" ? "Enlace directo" : `Mesa ${t.table}`, value: t.visits }))} />
         </StaggerItem>
-        <StaggerItem as="section" className="panel p-4">
+        <StaggerItem as="section" className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Cómo llegaron</h2>
           <HBars rows={[
             { label: "Tarjeta NFC", value: s.bySource.nfc },
@@ -67,11 +67,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
             { label: "Enlace o redes", value: s.bySource.link },
           ]} />
         </StaggerItem>
-        <StaggerItem as="section" className="panel p-4">
+        <StaggerItem as="section" className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Clics en botones</h2>
           <HBars rows={(Object.keys(s.clicks) as ButtonKey[]).map((k) => ({ label: BUTTON_LABELS[k], value: s.clicks[k] }))} />
         </StaggerItem>
-        <StaggerItem as="section" className="panel p-4">
+        <StaggerItem as="section" className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Clics en redes</h2>
           <HBars rows={(Object.keys(s.social) as SocialKey[]).map((k) => ({ label: SOCIAL_LABELS[k], value: s.social[k] }))} />
         </StaggerItem>
@@ -82,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
 
 function Tile({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="panel p-4">
+    <div className="panel p-3.5">
       <p className="truncate text-[13px] text-ink-2 sm:text-sm">{label}</p>
       <p className="num mt-1 text-[24px] font-medium leading-none sm:text-[30px]">{value}</p>
     </div>

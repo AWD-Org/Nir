@@ -31,8 +31,8 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
   const preview = useMemo(() => buildPublicPage(t, draft), [t, draft]);
 
   return (
-    <div className="grid gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
-      <div className="min-w-0 space-y-3">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
+      <div className="min-w-0 space-y-2.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Página</h1>
@@ -93,10 +93,10 @@ function Section({
   const [pending, start] = useTransition();
   const [saved, setSaved] = useState(false);
   return (
-    <section id={id} className="panel anim-rise scroll-mt-24 p-4 sm:p-4.5" aria-labelledby={`${id}-title`}>
+    <section id={id} className="panel anim-rise scroll-mt-24 p-3.5 sm:p-4" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="text-lg font-semibold">{title}</h2>
       {description && <p className="mt-1 text-[15px] text-ink-2">{description}</p>}
-      <fieldset disabled={readOnly} className="mt-4 space-y-3">{children}</fieldset>
+      <fieldset disabled={readOnly} className="mt-4 space-y-2.5">{children}</fieldset>
       {onSave && !readOnly && (
         <div className="mt-4 flex items-center justify-end gap-3 border-t border-line pt-3">
           {disabledReason && <p className="mr-auto flex items-center gap-1.5 text-sm text-bad"><AlertTriangle className="h-4 w-4" />{disabledReason}</p>}

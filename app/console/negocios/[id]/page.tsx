@@ -21,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const b = tenant.billing;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Link href="/console" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"><ArrowLeft className="h-4 w-4" /> Negocios</Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -43,11 +43,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </section>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <section className="panel p-4">
+        <section className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Registrar pago</h2>
           <PaymentForm tenantId={id} />
         </section>
-        <section className="panel p-4">
+        <section className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Pagos</h2>
           {payments.length === 0 ? (
             <p className="text-ink-2">Sin pagos.</p>
@@ -71,13 +71,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </div>
 
 
-      <section className="panel p-4">
+      <section className="panel p-3.5">
         <h2 className="mb-4 font-semibold">Tarjetas</h2>
         <CardsPanel tenant={tenant} cards={cards} />
       </section>
 
       {s.role === "superadmin" && (
-        <section className="panel p-4">
+        <section className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Dirección del negocio</h2>
           <SlugForm tenantId={id} slug={tenant.slug} />
         </section>
@@ -93,7 +93,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="panel p-4">
+    <div className="panel p-3.5">
       <p className="text-sm text-ink-2">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>
