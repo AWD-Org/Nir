@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { motion, type MotionValue, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef } from "react";
 
 /**
@@ -8,7 +8,83 @@ import { useEffect, useRef } from "react";
  * del campo, círculos, bloques y barras redondeadas. Siempre decorativas (aria-hidden) y detrás del texto.
  */
 
-/** El campo: anillos que salen del punto como la señal de la tarjeta. Respiran solos y siguen al mouse. */
+const SWEEP = 4.2; // segundos entre una señal y la siguiente
+
+/** Un anillo del campo: fijo, delgado y con profundidad (los de adentro se mueven más con el mouse). */
+function Ring({
+  i,
+  rings,
+  r,
+  color,
+  x,
+  y,
+  reduce,
+}: {
+  i: number;
+  rings: number;
+  r: number;
+  color: string;
+  x: MotionValue<number>;
+  y: MotionValue<number>;
+  reduce: boolean;
+}) {
+  const depth = 1 - i / rings;
+  const rx = useTransform(x, (v) => v * depth);
+  const ry = useTransform(y, (v) => v * depth);
+  const base = Math.max(0.07, 0.3 - i * (0.24 / rings));
+  return (
+    <motion.g style={{ x: rx, y: ry }}>
+      <circle cx={200} cy={200} r={r} fill="none" stroke={color} strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={base} />
+      {/* La señal: una luz que recorre los anillos de adentro hacia afuera */}
+      {!reduce && (
+        <motion.circle
+          cx={200}
+          cy={200}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.6}
+          vectorEffect="non-scaling-stroke"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, Math.min(0.95, base + 0.55), 0] }}
+          transition={{ duration: 1.4, times: [0, 0.25, 1], ease: "easeOut", delay: 0.6 + i * 0.085, repeat: Infinity, repeatDelay: SWEEP - 1.4 }}
+        />
+      )}
+    </motion.g>
+  );
+}
+
+/** Arco corto que orbita un anillo. */
+function Arc({ r, depth, len, dur, dir, color, x, y, reduce }: { r: number; depth: number; len: number; dur: number; dir: number; color: string; x: MotionValue<number>; y: MotionValue<number>; reduce: boolean }) {
+  const ax = useTransform(x, (v) => v * depth);
+  const ay = useTransform(y, (v) => v * depth);
+  return (
+    <motion.g style={{ x: ax, y: ay }}>
+      <motion.circle
+        cx={200}
+        cy={200}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        pathLength={1}
+        strokeDasharray={`${len} ${1 - len}`}
+        opacity={0.75}
+        style={{ originX: "50%", originY: "50%" }}
+        animate={reduce ? undefined : { rotate: 360 * dir }}
+        transition={{ duration: dur, repeat: Infinity, ease: "linear" }}
+      />
+    </motion.g>
+  );
+}
+
+/**
+ * El campo: anillos finos alrededor del punto, como el campo de la tarjeta. Cada pocos segundos una señal
+ * los recorre de adentro hacia afuera, dos arcos orbitan despacio y, con mouse, los anillos se desplazan
+ * con profundidad (los internos más). Con "reducir movimiento" queda quieto.
+ */
 export function Waves({
   className = "",
   color = "currentColor",
@@ -20,59 +96,60 @@ export function Waves({
   color?: string;
   dot?: string | null;
   rings?: number;
-  /** El centro se inclina hacia el puntero (solo con mouse y sin "reducir movimiento"). */
+  /** Los anillos se desplazan hacia el puntero (solo con mouse y sin "reducir movimiento"). */
   follow?: boolean;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = !!useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
-  const x = useSpring(mx, { stiffness: 60, damping: 18 });
-  const y = useSpring(my, { stiffness: 60, damping: 18 });
+  const x = useSpring(mx, { stiffness: 50, damping: 20 });
+  const y = useSpring(my, { stiffness: 50, damping: 20 });
+  const step = rings > 8 ? 22 : 28;
+  const radius = (i: number) => 34 + i * step;
 
   useEffect(() => {
     if (!follow || reduce || !window.matchMedia("(pointer: fine)").matches) return;
     const onMove = (e: PointerEvent) => {
       const r = ref.current?.getBoundingClientRect();
       if (!r) return;
-      mx.set(((e.clientX - (r.left + r.width / 2)) / window.innerWidth) * 40);
-      my.set(((e.clientY - (r.top + r.height / 2)) / window.innerHeight) * 40);
+      mx.set(((e.clientX - (r.left + r.width / 2)) / window.innerWidth) * 36);
+      my.set(((e.clientY - (r.top + r.height / 2)) / window.innerHeight) * 36);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
   }, [follow, reduce, mx, my]);
 
+  const arcs = [
+    { i: Math.min(2, rings - 1), len: 0.1, dur: 16, dir: 1 },
+    { i: Math.min(Math.round(rings * 0.6), rings - 1), len: 0.06, dur: 26, dir: -1 },
+  ];
+
   return (
     <svg ref={ref} viewBox="0 0 400 400" className={`pointer-events-none overflow-visible ${className}`} aria-hidden>
       {Array.from({ length: rings }, (_, i) => (
-        <motion.circle
-          key={i}
-          cx={200}
-          cy={200}
-          r={34 + i * 28}
-          fill="none"
-          stroke={color}
-          strokeWidth={1.5}
-          style={{ x, y, transformOrigin: "200px 200px", opacity: 0.34 - i * 0.04 }}
-          animate={reduce ? undefined : { scale: [1, 1.06, 1] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut", delay: i * 0.22 }}
-        />
+        <Ring key={i} i={i} rings={rings} r={radius(i)} color={color} x={x} y={y} reduce={reduce} />
       ))}
-      {/* Pulso que viaja hacia afuera, como la señal al acercar el celular */}
-      {!reduce && (
-        <motion.circle
-          cx={200}
-          cy={200}
-          r={34}
-          fill="none"
-          stroke={color}
-          strokeWidth={2}
-          style={{ x, y, transformOrigin: "200px 200px" }}
-          animate={{ scale: [1, 5.4], opacity: [0.55, 0] }}
-          transition={{ duration: 2.8, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
-        />
+      {/* Arcos que orbitan: la tarjeta siempre está escuchando */}
+      {arcs.map((a, k) => (
+        <Arc key={k} r={radius(a.i)} depth={1 - a.i / rings} len={a.len} dur={a.dur} dir={a.dir} color={color} x={x} y={y} reduce={reduce} />
+      ))}
+      {dot && (
+        <motion.g style={{ x, y }}>
+          {!reduce && (
+            <motion.circle
+              cx={200}
+              cy={200}
+              r={18}
+              fill={dot}
+              initial={{ opacity: 0 }}
+              animate={{ scale: [1, 2.2], opacity: [0.35, 0] }}
+              transition={{ duration: 1.6, ease: "easeOut", delay: 0.45, repeat: Infinity, repeatDelay: SWEEP - 1.6 }}
+            />
+          )}
+          <circle cx={200} cy={200} r={18} fill={dot} />
+        </motion.g>
       )}
-      {dot && <motion.circle cx={200} cy={200} r={18} fill={dot} style={{ x, y }} />}
     </svg>
   );
 }
