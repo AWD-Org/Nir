@@ -70,6 +70,7 @@
     "tar@>=7.0.0": "^8.1.0",
     "glob@>=9.0.0": "^14.0.7",
     "minimatch@>=7.0.0": "^11.0.10",
-    "@opentelemetry/core": "^2.8.0"
+    "@opentelemetry/core": "^2.8.0",
+    "@firebase/app": "0.16.5"
   }
 }
