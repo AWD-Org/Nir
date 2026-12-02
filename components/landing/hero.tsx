@@ -69,31 +69,17 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
           <h1 id="hero-title" className="font-display text-[clamp(44px,6.4vw,84px)] leading-[0.95]" aria-label="Acercan el celular. Ven tu carta.">
             {words.map((w, i) => (
               <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.06em] align-bottom">
-                <motion.span
-                  className="inline-block"
-                  initial={{ y: "105%" }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.8, ease: EASE, delay: 0.1 + i * 0.06 }}
-                >
+                {/* Aparición en CSS: corre desde el primer pintado, sin esperar a JavaScript (LCP). */}
+                <span className="reveal-word inline-block" style={{ "--d": `${100 + i * 60}ms` } as React.CSSProperties}>
                   {w}&nbsp;
-                </motion.span>
+                </span>
               </span>
             ))}
           </h1>
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.5 }}
-            className="mt-6 max-w-[34em] text-[18px] leading-relaxed text-white/80"
-          >
+          <p className="reveal-up mt-6 max-w-[34em] text-[18px] leading-relaxed text-white/80" style={{ "--d": "380ms" } as React.CSSProperties}>
             Una tarjeta en cada mesa o en tu mostrador. Tus clientes ven la carta, te dejan una reseña y entran al Wi-Fi sin descargar nada. Tú actualizas todo desde tu celular.
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.62 }}
-            className="mt-8 flex flex-wrap items-center gap-3"
-          >
+          </p>
+          <div className="reveal-up mt-8 flex flex-wrap items-center gap-3" style={{ "--d": "480ms" } as React.CSSProperties}>
             <Magnetic>
               <a href={kitUrl} className="btn min-h-12 rounded-full bg-jitomate px-7 text-[16px] text-ink hover:bg-white">
                 Pedir mi kit
@@ -102,7 +88,7 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
             <a href="#plantillas" className="btn min-h-12 rounded-full border border-white/35 px-7 text-[16px] text-white hover:border-white">
               Ver cómo se ve
             </a>
-          </motion.div>
+          </div>
           <p className="mt-5 text-[13px] text-white/60">Para restaurantes, bares, cafeterías y panaderías.</p>
         </div>
 
