@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Bars, Ficha, Magnetic, Tilt, Waves } from "@/components/brand/shapes";
+import { Bars, Drift, Ficha, Magnetic, Tilt, Waves } from "@/components/brand/shapes";
 import { PublicView } from "@/components/public/public-view";
 import { Phone } from "@/components/ui/phone";
 import { demoPage } from "@/lib/demo";
@@ -16,10 +16,10 @@ function In({ children, delay = 0, className = "" }: { children: React.ReactNode
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 36 }}
+      initial={reduce ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.75, ease: EASE, delay }}
+      transition={{ duration: 0.85, ease: EASE, delay }}
     >
       {children}
     </motion.div>
@@ -42,13 +42,9 @@ const STEPS = [
     bg: "bg-petroleo",
     fg: "text-agua",
     figure: (
-      <motion.div
-        className="absolute -right-6 top-6 w-44"
-        animate={{ rotate: [-6, -2, -6], y: [0, -6, 0] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-      >
+      <Drift className="absolute -right-6 top-6 w-44" range={18} rotate={[-9, -2]}>
         <Ficha color="var(--color-agua)" cut="var(--color-petroleo)" dot="var(--color-agua)" />
-      </motion.div>
+      </Drift>
     ),
   },
   {
@@ -62,16 +58,15 @@ const STEPS = [
 
 export function Steps() {
   return (
-    <section id="como-funciona" className="mx-3 mt-3 grid scroll-mt-24 gap-3 sm:mx-4 sm:mt-4 sm:gap-4 lg:grid-cols-3" aria-label="Cómo funciona">
+    <section id="como-funciona" className="mx-3 mt-5 grid scroll-mt-24 gap-5 sm:mx-4 sm:mt-6 sm:gap-6 lg:mt-8 lg:grid-cols-3" aria-label="Cómo funciona">
       {STEPS.map((s, i) => (
         <In key={s.title} delay={i * 0.1}>
-          <Tilt className="h-full">
-            <article className={`relative flex min-h-[320px] h-full flex-col justify-end overflow-hidden rounded-[var(--radius-block)] p-7 sm:p-8 ${s.bg} ${s.fg}`}>
-              {s.figure}
-              <h2 className="relative font-display text-[30px] leading-[1.02]">{s.title}</h2>
-              <p className="relative mt-3 max-w-[30ch] text-[16px] leading-relaxed opacity-90">{s.body}</p>
-            </article>
-          </Tilt>
+          <article className={`group relative flex h-full min-h-[340px] flex-col justify-end overflow-hidden rounded-[var(--radius-block)] p-7 sm:p-9 ${s.bg} ${s.fg}`}>
+            {/* La figura se acerca un poco al pasar el mouse */}
+            <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-2 group-hover:translate-y-2">{s.figure}</div>
+            <h2 className="relative font-display text-[30px] leading-[1.02]">{s.title}</h2>
+            <p className="relative mt-3 max-w-[30ch] text-[16px] leading-relaxed opacity-90">{s.body}</p>
+          </article>
         </In>
       ))}
     </section>
@@ -82,8 +77,8 @@ export function Steps() {
 
 export function Templates() {
   return (
-    <section id="plantillas" className="relative mx-3 mt-3 scroll-mt-24 overflow-hidden rounded-[var(--radius-block)] bg-maiz text-ink sm:mx-4 sm:mt-4" aria-labelledby="tpl-title">
-      <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:px-14 lg:py-20">
+    <section id="plantillas" className="relative mx-3 mt-5 scroll-mt-24 overflow-hidden rounded-[var(--radius-block)] bg-maiz text-ink sm:mx-4 sm:mt-6 lg:mt-8" aria-labelledby="tpl-title">
+      <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-6 py-16 sm:px-10 sm:py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:px-14 lg:py-28">
         <In>
           <h2 id="tpl-title" className="font-display text-[clamp(36px,4.6vw,60px)] leading-[0.98]">Tu página, con tus colores.</h2>
           <p className="mt-5 max-w-[36ch] text-[17px] leading-relaxed">
@@ -163,9 +158,9 @@ function PanelDemo() {
 
 export function Panel() {
   return (
-    <section className="relative mx-3 mt-3 overflow-hidden rounded-[var(--radius-block)] bg-brand text-white sm:mx-4 sm:mt-4" aria-labelledby="panel-title">
+    <section className="relative mx-3 mt-5 overflow-hidden rounded-[var(--radius-block)] bg-brand text-white sm:mx-4 sm:mt-6 lg:mt-8" aria-labelledby="panel-title">
       <Waves className="absolute -bottom-56 -left-40 h-[560px] w-[560px] text-maiz" rings={6} dot={null} follow={false} />
-      <div className="relative mx-auto grid max-w-[1320px] items-center gap-10 px-6 py-14 sm:px-10 lg:grid-cols-2 lg:px-14 lg:py-20">
+      <div className="relative mx-auto grid max-w-[1320px] items-center gap-10 px-6 py-16 sm:px-10 sm:py-20 lg:grid-cols-2 lg:px-14 lg:py-28">
         <In>
           <h2 id="panel-title" className="font-display text-[clamp(36px,4.6vw,60px)] leading-[0.98]">Cambias un precio. Se ve en la mesa.</h2>
           <p className="mt-5 max-w-[36ch] text-[17px] leading-relaxed text-white/85">
@@ -189,10 +184,10 @@ export function Panel() {
 
 export function Card() {
   return (
-    <section className="mx-3 mt-3 grid gap-3 sm:mx-4 sm:mt-4 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-labelledby="card-title">
+    <section className="mx-3 mt-5 grid gap-5 sm:mx-4 sm:mt-6 sm:gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-labelledby="card-title">
       <In className="relative flex min-h-[340px] items-center justify-center overflow-hidden rounded-[var(--radius-block)] bg-paper p-8">
         <Waves className="absolute inset-0 m-auto h-[520px] w-[520px] text-brand" rings={6} dot={null} />
-        <Tilt max={10} className="relative w-[min(340px,80%)]">
+        <Tilt max={6} className="relative w-[min(340px,80%)]">
           <Ficha className="shadow-[0_40px_70px_-30px_rgba(20,18,16,0.6)]" cut="var(--color-paper)" />
         </Tilt>
       </In>
@@ -224,8 +219,8 @@ export function Card() {
 export function Faq({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="preguntas" className="relative mx-3 mt-3 scroll-mt-24 overflow-hidden rounded-[var(--radius-block)] bg-petroleo text-agua sm:mx-4 sm:mt-4" aria-labelledby="faq-title">
-      <div className="mx-auto grid max-w-[1320px] gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:px-14 lg:py-20">
+    <section id="preguntas" className="relative mx-3 mt-5 scroll-mt-24 overflow-hidden rounded-[var(--radius-block)] bg-petroleo text-agua sm:mx-4 sm:mt-6 lg:mt-8" aria-labelledby="faq-title">
+      <div className="mx-auto grid max-w-[1320px] gap-10 px-6 py-16 sm:px-10 sm:py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:px-14 lg:py-28">
         <In>
           <h2 id="faq-title" className="font-display text-[clamp(36px,4.2vw,56px)] leading-[0.98]">Lo que más nos preguntan.</h2>
         </In>
@@ -266,15 +261,13 @@ export function Faq({ items }: { items: { q: string; a: string }[] }) {
 
 export function Closing({ kitUrl }: { kitUrl: string }) {
   return (
-    <section className="relative mx-3 mt-3 overflow-hidden rounded-[var(--radius-block)] bg-jitomate text-ink sm:mx-4 sm:mt-4" aria-labelledby="cta-title">
-      <motion.div
-        className="absolute -right-10 top-1/2 hidden w-[340px] -translate-y-1/2 md:block lg:right-16"
-        animate={{ rotate: [-8, -3, -8], y: ["-50%", "-54%", "-50%"] }}
-        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <Ficha color="var(--color-ink)" cut="var(--color-jitomate)" dot="var(--color-surface)" />
-      </motion.div>
-      <div className="relative mx-auto max-w-[1320px] px-6 py-16 sm:px-10 lg:px-14 lg:py-24">
+    <section className="relative mx-3 mt-5 overflow-hidden rounded-[var(--radius-block)] bg-jitomate text-ink sm:mx-4 sm:mt-6 lg:mt-8" aria-labelledby="cta-title">
+      <div className="absolute -right-10 top-1/2 hidden w-[340px] -translate-y-1/2 md:block lg:right-16">
+        <Drift range={30} rotate={[-12, -4]}>
+          <Ficha color="var(--color-ink)" cut="var(--color-jitomate)" dot="var(--color-surface)" />
+        </Drift>
+      </div>
+      <div className="relative mx-auto max-w-[1320px] px-6 py-20 sm:px-10 lg:px-14 lg:py-32">
         <In className="max-w-[640px]">
           <h2 id="cta-title" className="font-display text-[clamp(38px,5vw,68px)] leading-[0.96]">Pide tu kit y lo dejamos listo en tu local.</h2>
           <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed">

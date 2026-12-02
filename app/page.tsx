@@ -54,7 +54,7 @@ export default function Landing() {
           <Faq items={FAQ} />
           <Closing kitUrl={kit} />
         </main>
-        <footer className="mx-3 mt-3 rounded-[var(--radius-block)] bg-ink px-6 py-10 text-white sm:mx-4 sm:mt-4 sm:px-10 lg:px-14">
+        <footer className="mx-3 mb-3 mt-5 rounded-[var(--radius-block)] bg-ink px-6 py-12 text-white sm:mx-4 sm:mb-4 sm:mt-6 lg:mt-8 sm:px-10 lg:px-14">
           <div className="mx-auto flex max-w-[1320px] flex-col gap-8 md:flex-row md:items-end md:justify-between">
             <div>
               <Wordmark className="h-9 w-auto" />

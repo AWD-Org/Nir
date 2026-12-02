@@ -52,13 +52,13 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
   const words = "Acercan el celular. Ven tu carta.".split(" ");
 
   return (
-    <section ref={ref} className="relative mx-3 overflow-hidden rounded-[var(--radius-block)] bg-ink text-white sm:mx-4" aria-labelledby="hero-title">
+    <section ref={ref} className="relative mx-3 flex min-h-[calc(100svh-5.5rem)] items-center overflow-hidden rounded-[var(--radius-block)] bg-ink text-white sm:mx-4" aria-labelledby="hero-title">
       {/* En celular las ondas quedan detrás del teléfono, nunca del titular. */}
       {/* Las ondas llenan el bloque pero se desvanecen donde está el texto. */}
       <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(180deg,transparent_30%,#000_62%)] lg:[mask-image:linear-gradient(90deg,transparent_34%,#000_62%)]">
-        <Waves className="absolute left-[72%] top-[72%] h-[720px] w-[720px] -translate-x-1/2 -translate-y-1/2 text-jitomate lg:left-[78%] lg:top-[34%] lg:h-[1040px] lg:w-[1040px]" rings={12} />
+        <Waves className="absolute left-[72%] top-[72%] h-[720px] w-[720px] -translate-x-1/2 -translate-y-1/2 text-jitomate lg:left-[78%] lg:top-[34%] lg:h-[1040px] lg:w-[1040px]" rings={12} animated />
       </div>
-      <div className="relative mx-auto grid max-w-[1320px] items-center gap-10 px-6 pb-14 pt-14 sm:px-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-14 lg:pb-20 lg:pt-20">
+      <div className="relative mx-auto grid w-full max-w-[1320px] items-center gap-10 px-6 pb-14 pt-14 sm:px-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-14 lg:pb-20 lg:pt-20">
         <div>
           <h1 id="hero-title" className="font-display text-[clamp(44px,6.4vw,84px)] leading-[0.95]" aria-label="Acercan el celular. Ven tu carta.">
             {words.map((w, i) => (

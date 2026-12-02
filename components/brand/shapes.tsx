@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, type MotionValue, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { motion, type MotionValue, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef } from "react";
 
 /**
@@ -46,8 +46,8 @@ function Ring({
           strokeWidth={1.6}
           vectorEffect="non-scaling-stroke"
           initial={{ opacity: 0 }}
-          animate={{ opacity: [0, Math.min(0.95, base + 0.55), 0] }}
-          transition={{ duration: 1.4, times: [0, 0.25, 1], ease: "easeOut", delay: 0.6 + i * 0.085, repeat: Infinity, repeatDelay: SWEEP - 1.4 }}
+          animate={{ opacity: [0, Math.min(0.8, base + 0.4), 0] }}
+          transition={{ duration: 1.1, times: [0, 0.2, 1], ease: "easeOut", delay: 0.6 + i * 0.1, repeat: Infinity, repeatDelay: SWEEP - 1.1 }}
         />
       )}
     </motion.g>
@@ -83,7 +83,7 @@ function Arc({ r, depth, len, dur, dir, color, x, y, reduce }: { r: number; dept
 /**
  * El campo: anillos finos alrededor del punto, como el campo de la tarjeta. Cada pocos segundos una señal
  * los recorre de adentro hacia afuera, dos arcos orbitan despacio y, con mouse, los anillos se desplazan
- * con profundidad (los internos más). Con "reducir movimiento" queda quieto.
+ * con profundidad (los internos más). Solo con `animated` (el titular); con "reducir movimiento" queda quieto.
  */
 export function Waves({
   className = "",
@@ -91,6 +91,7 @@ export function Waves({
   dot = "var(--color-jitomate)",
   rings = 6,
   follow = true,
+  animated = false,
 }: {
   className?: string;
   color?: string;
@@ -98,8 +99,10 @@ export function Waves({
   rings?: number;
   /** Los anillos se desplazan hacia el puntero (solo con mouse y sin "reducir movimiento"). */
   follow?: boolean;
+  /** Solo el titular de la landing anima su campo; en el resto los anillos son una figura quieta. */
+  animated?: boolean;
 }) {
-  const reduce = !!useReducedMotion();
+  const reduce = !animated || !!useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -131,7 +134,7 @@ export function Waves({
         <Ring key={i} i={i} rings={rings} r={radius(i)} color={color} x={x} y={y} reduce={reduce} />
       ))}
       {/* Arcos que orbitan: la tarjeta siempre está escuchando */}
-      {arcs.map((a, k) => (
+      {!reduce && arcs.map((a, k) => (
         <Arc key={k} r={radius(a.i)} depth={1 - a.i / rings} len={a.len} dur={a.dur} dir={a.dir} color={color} x={x} y={y} reduce={reduce} />
       ))}
       {dot && (
@@ -203,16 +206,39 @@ export function Bars({ className = "", color = "currentColor", values = [30, 52,
   );
 }
 
-/** Composición de bloques geométricos que flotan despacio (fondos de estados vacíos y pantallas de sistema). */
+/** Composición de bloques geométricos que entran escalonados (estados vacíos y pantallas de sistema). */
 export function Shapes({ className = "", colors = ["var(--color-brand)", "var(--color-jitomate)", "var(--color-maiz)"] }: { className?: string; colors?: string[] }) {
   const reduce = useReducedMotion();
-  const float = (d: number) => (reduce ? undefined : { y: [0, -8, 0], rotate: [0, d, 0] });
+  const enter = (i: number, r: number) => ({
+    initial: reduce ? false : ({ opacity: 0, y: 14, rotate: r * 2 } as const),
+    animate: { opacity: 1, y: 0, rotate: r },
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const, delay: 0.1 + i * 0.09 },
+    style: { originX: "50%", originY: "50%" },
+  });
   return (
-    <svg viewBox="0 0 220 160" className={`pointer-events-none ${className}`} aria-hidden>
-      <motion.rect x="18" y="40" width="96" height="64" rx="14" fill={colors[0]} animate={float(-3)} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} />
-      <motion.circle cx="150" cy="58" r="30" fill={colors[1]} animate={float(0)} transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: 0.4 }} />
-      <motion.rect x="130" y="100" width="70" height="36" rx="18" fill={colors[2]} animate={float(4)} transition={{ duration: 4.6, repeat: Infinity, ease: "easeInOut", delay: 0.8 }} />
+    <svg viewBox="0 0 220 160" className={`pointer-events-none overflow-visible ${className}`} aria-hidden>
+      <motion.rect x="18" y="40" width="96" height="64" rx="14" fill={colors[0]} {...enter(0, -3)} />
+      <motion.circle cx="150" cy="58" r="30" fill={colors[1]} {...enter(1, 0)} />
+      <motion.rect x="130" y="100" width="70" height="36" rx="18" fill={colors[2]} {...enter(2, 4)} />
     </svg>
+  );
+}
+
+/**
+ * Desplazamiento ligado al scroll para objetos de marca (fichas, figuras): suben un poco y giran apenas
+ * mientras su bloque cruza la pantalla. Sin bucles infinitos. Con "reducir movimiento" queda en su sitio.
+ */
+export function Drift({ children, className = "", range = 40, rotate = [0, 0] }: { children: React.ReactNode; className?: string; range?: number; rotate?: [number, number] }) {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const p = useSpring(scrollYProgress, { stiffness: 90, damping: 26 });
+  const y = useTransform(p, [0, 1], [range, -range]);
+  const r = useTransform(p, [0, 1], rotate);
+  return (
+    <motion.div ref={ref} className={className} style={reduce ? { rotate: (rotate[0] + rotate[1]) / 2 } : { y, rotate: r }}>
+      {children}
+    </motion.div>
   );
 }
 
@@ -244,7 +270,7 @@ export function Tilt({ children, className = "", max = 6 }: { children: React.Re
 }
 
 /** Elemento que se acerca un poco al puntero (botones de marca). */
-export function Magnetic({ children, className = "", strength = 0.25 }: { children: React.ReactNode; className?: string; strength?: number }) {
+export function Magnetic({ children, className = "", strength = 0.15 }: { children: React.ReactNode; className?: string; strength?: number }) {
   const reduce = useReducedMotion();
   const x = useSpring(0, { stiffness: 200, damping: 15 });
   const y = useSpring(0, { stiffness: 200, damping: 15 });

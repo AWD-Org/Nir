@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { Ficha, Waves } from "@/components/brand/shapes";
+import { Ficha, Tilt, Waves } from "@/components/brand/shapes";
 import { Wordmark } from "@/components/ui/logo";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Mitad de marca del acceso: cobalto, anillos que siguen al mouse y la ficha flotando. Solo escritorio. */
+/** Mitad de marca del acceso: cobalto, el campo de anillos y la ficha que se inclina con el mouse. Solo escritorio. */
 export function AuthAside() {
   const reduce = useReducedMotion();
   return (
@@ -30,32 +30,18 @@ export function AuthAside() {
           />
           <motion.div
             className="relative"
-            initial={reduce ? false : { opacity: 0, y: 30, rotate: 2 }}
-            animate={
-              reduce
-                ? { opacity: 1 }
-                : { opacity: 1, y: [0, -10, 0], rotate: [8, 5, 8] }
-            }
-            transition={
-              reduce
-                ? { duration: 0 }
-                : {
-                    opacity: { duration: 0.6 },
-                    y: { duration: 6, repeat: Infinity, ease: "easeInOut" },
-                    rotate: {
-                      duration: 6,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    },
-                  }
-            }
+            initial={reduce ? false : { opacity: 0, y: 30, rotate: 12 }}
+            animate={{ opacity: 1, y: 0, rotate: 6 }}
+            transition={{ duration: 1, ease: EASE, delay: 0.2 }}
           >
-            <Ficha
-              color="var(--color-maiz)"
-              cut="var(--color-brand)"
-              dot="var(--color-jitomate)"
-              className="shadow-[0_30px_60px_-24px_rgba(10,14,80,0.6)]"
-            />
+            <Tilt max={8}>
+              <Ficha
+                color="var(--color-maiz)"
+                cut="var(--color-brand)"
+                dot="var(--color-jitomate)"
+                className="shadow-[0_30px_60px_-24px_rgba(10,14,80,0.6)]"
+              />
+            </Tilt>
           </motion.div>
         </div>
 
