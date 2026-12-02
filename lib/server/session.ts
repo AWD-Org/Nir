@@ -28,7 +28,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (!raw) return null;
   try {
     const d = await adminAuth().verifySessionCookie(raw, true);
-    const role: Role = d.role === "superadmin" ? "superadmin" : "owner";
+    // La consola solo es de la cuenta de SUPERADMIN_EMAILS: una sesión vieja de otro correo con rol de
+    // equipo no entra (aunque su cookie siga vigente).
+    const supers = (process.env.SUPERADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+    const role: Role = d.role === "superadmin" && !!d.email && supers.includes(d.email.toLowerCase()) ? "superadmin" : "owner";
     let tenantId = (d.tenantId as string | undefined) ?? null;
     if (!tenantId && role === "owner") {
       // La cookie se creó antes de que existiera el negocio: se lee del perfil (1 lectura).
