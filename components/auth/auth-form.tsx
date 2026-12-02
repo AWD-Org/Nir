@@ -114,7 +114,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         mfa={mfa}
         onDone={(next) => go(next)}
         onCancel={async () => {
-          await logout().catch(() => {});
+          await logout(false).catch(() => {});
           setMfa(null);
           setPassword("");
         }}

@@ -69,6 +69,19 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // Una acción por elemento a la vez: un doble clic no manda dos cambios encontrados.
+  const inFlight = useRef(new Set<string>());
+  const once = <A extends unknown[]>(key: (...a: A) => string, fn: (...a: A) => Promise<unknown>) => async (...a: A) => {
+    const k = key(...a);
+    if (inFlight.current.has(k)) return;
+    inFlight.current.add(k);
+    try {
+      await fn(...a);
+    } finally {
+      inFlight.current.delete(k);
+    }
+  };
+
   async function act(p: Promise<Result>, ok?: string) {
     const r = await p;
     if (!r.ok) toast.error(r.error);
@@ -155,19 +168,26 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
                     readOnly={readOnly}
                     items={itemsOf(cid)}
                     onEditCat={() => setCatDialog({ id: cid, name: cat.name, visible: cat.visible })}
-                    onToggleVisible={async () => {
-                      setDraft((d) => ({ ...d, categories: { ...d.categories, [cid]: { ...cat, visible: !cat.visible } } }));
-                      await act(saveCategory(cid, { name: cat.name, visible: !cat.visible }), cat.visible ? "Categoría oculta" : "Categoría visible");
-                    }}
+                    onToggleVisible={once(
+                      () => `vis:${cid}`,
+                      async () => {
+                        setDraft((d) => ({ ...d, categories: { ...d.categories, [cid]: { ...cat, visible: !cat.visible } } }));
+                        const r = await act(saveCategory(cid, { name: cat.name, visible: !cat.visible }), cat.visible ? "Categoría oculta" : "Categoría visible");
+                        if (!r.ok) setDraft((d) => ({ ...d, categories: { ...d.categories, [cid]: cat } }));
+                      },
+                    )}
                     onDeleteCat={() => setConfirmCat(cid)}
                     onAddItem={() => setEditing({ id: null, categoryId: cid })}
                     onEditItem={(id) => setEditing({ id, categoryId: cid })}
-                    onAvailable={async (id, v) => {
-                      patchItem(id, { available: v });
-                      const r = await act(setAvailable(id, v), v ? "Disponible" : "Marcado como agotado");
-                      if (!r.ok) patchItem(id, { available: !v });
-                    }}
-                    onFeatured={async (id, v) => {
+                    onAvailable={once(
+                      (id: string, _v: boolean) => `av:${id}`,
+                      async (id: string, v: boolean) => {
+                        patchItem(id, { available: v });
+                        const r = await act(setAvailable(id, v), v ? "Disponible" : "Marcado como agotado");
+                        if (!r.ok) patchItem(id, { available: !v });
+                      },
+                    )}
+                    onFeatured={once((id: string, _v: boolean) => `ft:${id}`, async (id: string, v: boolean) => {
                       if (v && Object.values(draft.items).filter((i) => i.featured).length >= LIMITS.featured) {
                         toast.error(`Puedes tener hasta ${LIMITS.featured} recomendados de la casa. Quita uno para agregar otro.`);
                         return;
@@ -175,7 +195,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
                       patchItem(id, { featured: v });
                       const r = await act(setFeatured(id, v), v ? "Marcado como recomendado de la casa" : "Ya no es recomendado");
                       if (!r.ok) patchItem(id, { featured: !v });
-                    }}
+                    })}
                     onPrice={async (id, cents) => {
                       const prev = draft.items[id].priceCents;
                       patchItem(id, { priceCents: cents });
@@ -272,7 +292,6 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
         confirmLabel="Eliminar categoría"
         onConfirm={async () => {
           const cid = confirmCat!;
-          setConfirmCat(null);
           const r = await act(deleteCategory(cid), "Categoría eliminada");
           if (r.ok)
             setDraft((d) => {
@@ -728,14 +747,12 @@ function ItemSheet({
         title="¿Eliminar este producto?"
         description={`"${existing?.name}" deja de aparecer en tu carta. Si solo se acabó, márcalo como agotado.`}
         confirmLabel="Eliminar producto"
-        onConfirm={() =>
-          start(async () => {
-            const r = await deleteItem(id!);
-            if (!r.ok) return void toast.error(r.error);
-            toast.success("Producto eliminado");
-            onDeleted(id!);
-          })
-        }
+        onConfirm={async () => {
+          const r = await deleteItem(id!);
+          if (!r.ok) return void toast.error(r.error);
+          toast.success("Producto eliminado");
+          onDeleted(id!);
+        }}
       />
     </>
   );

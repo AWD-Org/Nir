@@ -25,14 +25,18 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico
 function useAction() {
   const router = useRouter();
   const [pending, start] = useTransition();
+  // Devuelve una promesa para que los diálogos de confirmación esperen a que termine.
   const exec = (p: () => Promise<R>, ok: string, after?: () => void) =>
-    start(async () => {
-      const r = await p();
-      if (!r.ok) return void toast.error(r.error);
-      toast.success(ok);
-      after?.();
-      router.refresh();
-    });
+    new Promise<void>((resolve) =>
+      start(async () => {
+        const r = await p();
+        resolve();
+        if (!r.ok) return void toast.error(r.error);
+        toast.success(ok);
+        after?.();
+        router.refresh();
+      }),
+    );
   return { pending, exec };
 }
 

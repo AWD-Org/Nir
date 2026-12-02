@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 import { motion } from "motion/react";
 import { logout } from "@/components/auth/auth-client";
 import { Logo } from "@/components/ui/logo";
@@ -14,7 +16,7 @@ const LINKS = [
 
 export function ConsoleNav({ email, role }: { email: string; role: string }) {
   const path = usePathname();
-  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
   const on = (h: string) => (h === "/console" ? path === "/console" || path.startsWith("/console/negocios") : path.startsWith(h));
   return (
     <header className="border-b border-line bg-surface">
@@ -32,12 +34,16 @@ export function ConsoleNav({ email, role }: { email: string; role: string }) {
           <span className="hidden sm:inline">{email} · {role === "superadmin" ? "AMOXTLI®" : ""}</span>
           <button
             className="btn-ghost min-h-9 px-3 text-sm"
-            onClick={async () => {
-              await logout();
-              router.replace("/entrar");
+            disabled={leaving}
+            aria-busy={leaving || undefined}
+            onClick={() => {
+              if (leaving) return;
+              setLeaving(true);
+              toast.loading("Cerrando sesión…", { id: "logout" });
+              void logout();
             }}
           >
-            Salir
+            {leaving ? "Saliendo…" : "Salir"}
           </button>
         </div>
       </div>

@@ -159,6 +159,7 @@ function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCar
             setT((x) => ({ ...x, profile: { ...x.profile, logoImageId: null } }));
             const r = await removeProfileImage("logo");
             if (!r.ok) toast.error(r.error);
+            else toast.success("Logo quitado");
           }}
         />
         <ImagePicker
@@ -172,6 +173,7 @@ function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCar
             setT((x) => ({ ...x, profile: { ...x.profile, coverImageId: null } }));
             const r = await removeProfileImage("cover");
             if (!r.ok) toast.error(r.error);
+            else toast.success("Portada quitada");
           }}
         />
       </div>

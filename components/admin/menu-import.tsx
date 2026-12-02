@@ -44,15 +44,16 @@ export function MenuImport({
   }
 
   function load() {
-    start(async () => {
+    return new Promise<void>((resolve) => start(async () => {
       const r = await importMyMenu(text, mode);
+      resolve();
       if (!r.ok) return void toast.error(r.error);
       const d = r.data!;
       toast.success(`Carta cargada: ${d.imported} productos. Ahora tiene ${d.items} productos en ${d.categories} categorías.`);
       setText("");
       if (onDone) onDone();
       else router.refresh();
-    });
+    }));
   }
 
   const ready = parsed && parsed.items.length > 0 && parsed.errors.length === 0;

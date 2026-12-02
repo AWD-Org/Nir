@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useRef, useTransition } from "react";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { motion, MotionConfig } from "motion/react";
 import { logout } from "@/components/auth/auth-client";
 import { BookTextIcon } from "@/components/icons/animated/book-text";
@@ -60,17 +61,16 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const path = usePathname();
-  const router = useRouter();
-  const [pending, start] = useTransition();
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
   const live = isPublic(tenant.status);
 
-  const signOut = () =>
-    start(async () => {
-      await logout();
-      router.replace("/entrar");
-      router.refresh();
-    });
+  const [leaving, setLeaving] = useState(false);
+  const signOut = () => {
+    if (leaving) return;
+    setLeaving(true);
+    toast.loading("Cerrando sesión…", { id: "logout" });
+    void logout();
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -113,7 +113,7 @@ export function AdminShell({
           >
             {live ? "Ver mi página" : "Vista previa"}
           </IconLink>
-          <SignOutButton onClick={signOut} pending={pending} />
+          <SignOutButton onClick={signOut} pending={leaving} />
           <p className="truncate px-2.5 pt-1 text-xs text-ink-3" title={userEmail}>{userEmail}</p>
         </div>
       </aside>

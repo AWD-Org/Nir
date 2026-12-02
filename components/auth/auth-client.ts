@@ -146,7 +146,13 @@ export async function refreshSession() {
   return true;
 }
 
-export async function logout() {
-  await fetch("/api/session", { method: "DELETE" });
-  await signOut(clientAuth()).catch(() => {});
+/**
+ * Cierra la sesión del servidor y de Firebase y lleva a /entrar con una navegación completa (limpia
+ * todo el estado del panel). Nunca se queda colgada: si algo tarda, igual sale.
+ */
+export async function logout(go = true) {
+  const timeout = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await Promise.race([fetch("/api/session", { method: "DELETE", keepalive: true }).catch(() => {}), timeout(4000)]);
+  await Promise.race([signOut(clientAuth()).catch(() => {}), timeout(1500)]);
+  if (go) window.location.replace("/entrar");
 }
