@@ -124,7 +124,7 @@ function PanelDemo() {
     { name: "Tostadas de tinga", price: 110, on: tinga },
   ];
   return (
-    <div ref={ref} className="rounded-[20px] bg-surface p-4 text-ink shadow-[0_30px_60px_-24px_rgba(0,0,0,0.5)] sm:p-5">
+    <div ref={ref} aria-hidden className="rounded-[20px] bg-surface p-4 text-ink shadow-[0_30px_60px_-24px_rgba(0,0,0,0.5)] sm:p-5">
       <div className="flex items-center justify-between px-1 pb-3">
         <p className="font-display text-[20px] leading-none">Botanas</p>
         <span className="text-[13px] text-ink-2">3 productos</span>
@@ -151,7 +151,6 @@ function PanelDemo() {
           </li>
         ))}
       </ul>
-      <p className="px-1 pt-3 text-[12px] text-ink-2">Ejemplo animado del panel.</p>
     </div>
   );
 }
