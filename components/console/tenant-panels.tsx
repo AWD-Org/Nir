@@ -1,9 +1,10 @@
 "use client";
 
+import { Working } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Ban, Download, Eye, Loader2, Nfc, RefreshCw } from "lucide-react";
+import { Ban, Download, Eye, Nfc, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/confirm";
 import { CONCEPT_LABELS } from "@/lib/domain/billing";
@@ -46,7 +47,7 @@ export function StatusActions({ tenant, isSuper }: { tenant: Tenant; isSuper: bo
     <div className="flex flex-wrap gap-2">
       {canActivate && (
         <button className="btn-primary" disabled={pending || !tenant.billing.setupPaidAt} title={!tenant.billing.setupPaidAt ? "Registra primero el pago del alta" : undefined} onClick={() => exec(() => setStatus(tenant.id, "active"), "Cuenta activada; la página ya es pública")}>
-          {pending && <Loader2 className="h-4 w-4 animate-spin" />} Activar cuenta
+          {pending && <Working />} Activar cuenta
         </button>
       )}
       {["active", "due", "grace"].includes(tenant.status) && (
@@ -105,7 +106,7 @@ export function PaymentForm({ tenantId }: { tenantId: string }) {
       <Field id="pay-date" type="date" label="Fecha de pago" value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} />
       <Field id="pay-ref" className="sm:col-span-2" label="Folio o referencia" maxLength={80} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
       <div className="sm:col-span-2">
-        <button className="btn-dark w-full sm:w-auto" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}Registrar pago</button>
+        <button className="btn-dark w-full sm:w-auto" disabled={pending}>{pending && <Working />}Registrar pago</button>
         <p className="hint">Mensualidad y anualidad extienden la vigencia; si se pagan antes de entregar tarjetas, cuentan desde la entrega.</p>
       </div>
     </form>
@@ -120,7 +121,7 @@ export function DeliveryForm({ tenantId, delivered }: { tenantId: string; delive
   return (
     <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => recordDelivery(tenantId, date), "Entrega registrada; el primer cobro queda a un mes"); }}>
       <Field id="del-date" type="date" label="Fecha de entrega" value={date} onChange={(e) => setDate(e.target.value)} />
-      <button className="btn-secondary min-h-14" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}{delivered ? "Corregir entrega" : "Registrar entrega"}</button>
+      <button className="btn-secondary min-h-14" disabled={pending}>{pending && <Working />}{delivered ? "Corregir entrega" : "Registrar entrega"}</button>
       {delivered && <p className="w-full text-sm text-ink-2">Entregadas el {formatDate(delivered)}.</p>}
     </form>
   );
@@ -186,9 +187,9 @@ export function CardsPanel({ tenant, cards }: { tenant: Tenant; cards: Card[] })
     <div className="space-y-4">
       <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => generateCards(tenant.id, Number(tables)), "Tarjetas generadas"); }}>
         <Field id="tables" type="number" min={1} max={100} label="Mesas" className="w-28" inputClassName="num" value={tables} onChange={(e) => setTables(e.target.value)} />
-        <button className="btn-dark min-h-14" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}Generar tarjetas</button>
+        <button className="btn-dark min-h-14" disabled={pending}>{pending && <Working />}Generar tarjetas</button>
         <button type="button" className="btn-secondary min-h-14" disabled={pdfBusy || live.length === 0} onClick={() => downloadPdf(live)}>
-          {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} PDF para imprenta
+          {pdfBusy ? <Working /> : <Download className="h-4 w-4" />} PDF para imprenta
         </button>
         <p className="w-full text-sm text-ink-2">
           Incluidas en el alta: <span className="num">{tenant.billing.includedCards}</span> · vigentes: <span className="num">{live.length}</span>. Solo se crean tarjetas para mesas que no tengan una vigente.

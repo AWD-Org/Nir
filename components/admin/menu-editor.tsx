@@ -1,5 +1,6 @@
 "use client";
 
+import { Working } from "@/components/ui/button";
 import { Field, Select, TextArea } from "@/components/ui/field";
 import {
   closestCenter,
@@ -13,7 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Copy, Eye, EyeOff, FileUp, GripVertical, Loader2, Pencil, Plus, Smartphone, Star, Trash2, X } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, FileUp, GripVertical, Pencil, Plus, Smartphone, Star, Trash2, X } from "lucide-react";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
@@ -104,11 +105,11 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
     setDraft((d) => ({ ...d, items: { ...d.items, [id]: { ...d.items[id], ...patch } } }));
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-12">
+    <div className="grid gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
       <div className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-semibold leading-tight">Carta</h1>
+            <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Carta</h1>
             <p className="mt-1 text-[15px] text-ink-2">
               <span className="num">{count}</span> de <span className="num">{LIMITS.items}</span> productos · los cambios se publican al guardar
             </p>
@@ -144,7 +145,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
         ) : (
           <DndContext id="carta-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={cats.map(([id]) => `cat:${id}`)} strategy={verticalListSortingStrategy}>
-              <div className="mt-6 space-y-5">
+              <div className="mt-4.5 space-y-4">
                 {cats.map(([cid, cat], ci) => (
                   <CategoryBlock
                     key={cid}
@@ -292,7 +293,7 @@ function EmptyMenu({ readOnly, onAdd, onCustom }: { readOnly: boolean; onAdd: (n
   const [picked, setPicked] = useState<string[]>(["Entradas", "Platos fuertes", "Bebidas", "Postres"]);
   const [pending, start] = useTransition();
   return (
-    <div className="panel mt-6 p-6">
+    <div className="panel mt-4.5 p-4.5">
       <h2 className="text-lg font-semibold">Empieza por las categorías</h2>
       <p className="mt-1 text-ink-2">Elige las que usas; después las renombras u ordenas como quieras.</p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -312,9 +313,9 @@ function EmptyMenu({ readOnly, onAdd, onCustom }: { readOnly: boolean; onAdd: (n
           );
         })}
       </div>
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-4.5 flex flex-wrap gap-2">
         <button className="btn-primary" disabled={readOnly || !picked.length || pending} onClick={() => start(() => onAdd(picked))}>
-          {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {pending && <Working />}
           Agregar {picked.length} categorías
         </button>
         <button className="btn-ghost" disabled={readOnly} onClick={onCustom}>Escribir otra</button>
@@ -498,7 +499,7 @@ function PriceInput({ cents, disabled, name, onSave }: { cents: number; disabled
   }
 
   return (
-    <div className="relative w-[76px] shrink-0 sm:w-24">
+    <div className="relative w-[84px] shrink-0 sm:w-24">
       <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-ink-3">$</span>
       <input
         inputMode="decimal"
@@ -508,10 +509,10 @@ function PriceInput({ cents, disabled, name, onSave }: { cents: number; disabled
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className={`num h-10 w-full rounded-md border bg-surface pl-6 pr-7 text-right text-[15px] focus:outline-none focus:ring-2 focus:ring-ink/10 ${state === "error" ? "border-bad" : "border-line-2 focus:border-ink"}`}
+        className={`num h-10 w-full rounded-[var(--radius-ctl)] border bg-surface pl-6 text-right text-[15px] transition-[padding] ${state === "saving" || state === "saved" ? "pr-7" : "pr-2.5"} focus:outline-none focus:ring-2 focus:ring-ink/10 ${state === "error" ? "border-bad" : "border-line-2 focus:border-ink"}`}
       />
       <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" aria-hidden>
-        {state === "saving" && <Loader2 className="h-4 w-4 animate-spin text-ink-3" />}
+        {state === "saving" && <Working className="text-ink-3" />}
         {state === "saved" && <Check className="anim-pop h-4 w-4 text-ok" />}
       </span>
     </div>
@@ -626,15 +627,15 @@ function ItemSheet({
                 </>
               )}
               <button form="item-form" className="btn-primary ml-auto min-w-36" disabled={pending}>
-                {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {pending && <Working />}
                 {id ? "Guardar cambios" : "Agregar producto"}
               </button>
             </div>
           )
         }
       >
-        <form id="item-form" onSubmit={submit} className="space-y-5">
-          <fieldset disabled={readOnly} className="space-y-5">
+        <form id="item-form" onSubmit={submit} className="space-y-4">
+          <fieldset disabled={readOnly} className="space-y-4">
             <Field id="i-name" label="Nombre del producto" maxLength={80} value={form.name} onChange={(e) => set("name", e.target.value)} autoFocus={!id} />
             <TextArea id="i-desc" label="Descripción (opcional)" maxLength={280} value={form.description} onChange={(e) => set("description", e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
@@ -760,7 +761,7 @@ function CategorySheet({
       title={value.id ? "Renombrar categoría" : "Nueva categoría"}
       footer={
         <button form="cat-form" className="btn-primary w-full" disabled={pending}>
-          {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {pending && <Working />}
           Guardar
         </button>
       }

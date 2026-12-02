@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Bars, HBars } from "@/components/admin/charts";
-import { CountUp } from "@/components/motion/reveal";
+import { CountUp, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { SegmentedLinks } from "@/components/ui/segmented";
 import { BUTTON_LABELS, SOCIAL_LABELS } from "@/lib/domain/constants";
 import { lastDayKeys } from "@/lib/domain/dates";
 import { summarize } from "@/lib/domain/stats";
@@ -21,81 +21,70 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const peak = s.byHour.indexOf(Math.max(...s.byHour));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <Stagger className="mx-auto max-w-4xl space-y-3">
+      <StaggerItem className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-semibold leading-tight">Estadísticas</h1>
+          <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Estadísticas</h1>
           <p className="mt-1 text-[15px] text-ink-2">Solo contamos visitas y toques; nunca datos de tus comensales.</p>
         </div>
-        <nav className="flex rounded-lg border border-line-2 bg-surface p-1" aria-label="Rango">
-          {RANGES.map((n) => (
-            <Link
-              key={n}
-              href={`/admin/estadisticas?r=${n}`}
-              aria-current={n === range ? "page" : undefined}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${n === range ? "bg-ink text-white" : "text-ink-2 hover:text-ink"}`}
-            >
-              {n} días
-            </Link>
-          ))}
-        </nav>
-      </div>
+        <SegmentedLinks label="Rango" items={RANGES.map((n) => ({ href: `/admin/estadisticas?r=${n}`, label: `${n} días`, active: n === range }))} />
+      </StaggerItem>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <StaggerItem as="section" className="grid grid-cols-3 gap-2 sm:gap-3">
         <Tile label="Visitas" value={<CountUp value={s.total} />} />
         <Tile label="Por tarjeta (NFC + QR)" value={<CountUp value={s.bySource.nfc + s.bySource.qr} />} />
         <Tile label="Hora más fuerte" value={s.total ? `${String(peak).padStart(2, "0")}:00` : "—"} />
-      </section>
+      </StaggerItem>
 
-      <section className="panel p-5">
-        <h2 className="mb-6 font-semibold">Visitas por día</h2>
+      <StaggerItem as="section" className="panel p-4">
+        <h2 className="mb-4.5 font-semibold">Visitas por día</h2>
         {s.total ? (
           <Bars data={s.byDay.map((d) => ({ label: d.date, value: d.visits }))} label="Día" kind="day" tickEvery={range === 7 ? 1 : range === 30 ? 5 : 15} />
         ) : (
           <Empty />
         )}
-      </section>
+      </StaggerItem>
 
-      <section className="panel p-5">
-        <h2 className="mb-6 font-semibold">Visitas por hora</h2>
+      <StaggerItem as="section" className="panel p-4">
+        <h2 className="mb-4.5 font-semibold">Visitas por hora</h2>
         {s.total ? (
           <Bars data={s.byHour.map((v, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value: v }))} label="Hora" tickEvery={3} />
         ) : (
           <Empty />
         )}
-      </section>
+      </StaggerItem>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="panel p-5">
+      <div className="grid gap-3 md:grid-cols-2">
+        <StaggerItem as="section" className="panel p-4">
           <h2 className="mb-4 font-semibold">Por mesa</h2>
           <HBars rows={s.byTable.map((t) => ({ label: t.table === "link" ? "Enlace directo" : `Mesa ${t.table}`, value: t.visits }))} />
-        </section>
-        <section className="panel p-5">
+        </StaggerItem>
+        <StaggerItem as="section" className="panel p-4">
           <h2 className="mb-4 font-semibold">Cómo llegaron</h2>
           <HBars rows={[
             { label: "Tarjeta NFC", value: s.bySource.nfc },
             { label: "QR de la tarjeta", value: s.bySource.qr },
             { label: "Enlace o redes", value: s.bySource.link },
           ]} />
-        </section>
-        <section className="panel p-5">
+        </StaggerItem>
+        <StaggerItem as="section" className="panel p-4">
           <h2 className="mb-4 font-semibold">Clics en botones</h2>
           <HBars rows={(Object.keys(s.clicks) as ButtonKey[]).map((k) => ({ label: BUTTON_LABELS[k], value: s.clicks[k] }))} />
-        </section>
-        <section className="panel p-5">
+        </StaggerItem>
+        <StaggerItem as="section" className="panel p-4">
           <h2 className="mb-4 font-semibold">Clics en redes</h2>
           <HBars rows={(Object.keys(s.social) as SocialKey[]).map((k) => ({ label: SOCIAL_LABELS[k], value: s.social[k] }))} />
-        </section>
+        </StaggerItem>
       </div>
-    </div>
+    </Stagger>
   );
 }
 
 function Tile({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="panel p-5">
-      <p className="text-sm text-ink-2">{label}</p>
-      <p className="num mt-1 text-[32px] font-semibold leading-none">{value}</p>
+    <div className="panel p-4">
+      <p className="truncate text-[13px] text-ink-2 sm:text-sm">{label}</p>
+      <p className="num mt-1 text-[24px] font-medium leading-none sm:text-[30px]">{value}</p>
     </div>
   );
 }

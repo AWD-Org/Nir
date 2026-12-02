@@ -22,11 +22,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const b = tenant.billing;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <Link href="/console" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink"><ArrowLeft className="h-4 w-4" /> Negocios</Link>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-semibold leading-tight">{tenant.name}</h1>
+          <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">{tenant.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[15px] text-ink-2">
             <StatusBadge status={tenant.status} />
             <a href={`/${tenant.slug}`} target="_blank" className="num inline-flex items-center gap-1 hover:text-ink">/{tenant.slug} <ExternalLink className="h-3.5 w-3.5" /></a>
@@ -36,19 +36,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <StatusActions tenant={tenant} isSuper={s.role === "superadmin"} />
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Fact label="Alta pagada" value={formatDate(b.setupPaidAt)} />
         <Fact label="Tarjetas entregadas" value={formatDate(b.cardsDeliveredAt)} />
         <Fact label="Próximo pago" value={b.nextPaymentAt ? formatDate(b.nextPaymentAt) : b.prepaidMonths ? `${b.prepaidMonths} meses prepagados` : "—"} />
         <Fact label="Carta" value={`${Object.keys(draft.items).length} productos`} />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="panel p-5">
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="panel p-4">
           <h2 className="mb-4 font-semibold">Registrar pago</h2>
           <PaymentForm tenantId={id} />
         </section>
-        <section className="panel p-5">
+        <section className="panel p-4">
           <h2 className="mb-4 font-semibold">Pagos</h2>
           {payments.length === 0 ? (
             <p className="text-ink-2">Sin pagos.</p>
@@ -71,19 +71,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </section>
       </div>
 
-      <section className="panel p-5">
+      <section className="panel p-4">
         <h2 className="font-semibold">Cargar carta desde archivo</h2>
         <p className="mb-4 mt-1 text-[15px] text-ink-2">Pega o sube un CSV con el formato de la plantilla. Antes de cargar ves cómo queda y qué líneas tienen errores.</p>
         <MenuImport tenantId={id} currentItems={Object.keys(draft.items).length} />
       </section>
 
-      <section className="panel p-5">
+      <section className="panel p-4">
         <h2 className="mb-4 font-semibold">Tarjetas</h2>
         <CardsPanel tenant={tenant} cards={cards} />
       </section>
 
       {s.role === "superadmin" && (
-        <section className="panel p-5">
+        <section className="panel p-4">
           <h2 className="mb-4 font-semibold">Dirección del negocio</h2>
           <SlugForm tenantId={id} slug={tenant.slug} />
         </section>

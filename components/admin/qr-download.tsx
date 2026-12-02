@@ -21,7 +21,7 @@ export function QrDownload({ url, slug }: { url: string; slug: string }) {
     }
   };
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
       <div className="h-32 w-32 shrink-0 rounded-lg border border-line bg-white p-1.5">
         {src && <img src={src} alt={`Código QR de ${url}`} className="h-full w-full" />}
       </div>

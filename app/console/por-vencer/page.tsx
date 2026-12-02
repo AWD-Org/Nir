@@ -17,13 +17,13 @@ export default async function Page() {
   const emails = new Map(tenants.map((t, i) => [t.id, (owners[i].data()?.email as string) ?? ""]));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <h1 className="text-[28px] font-semibold leading-tight">Pagos por vencer</h1>
+        <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Pagos por vencer</h1>
         <p className="mt-1 text-ink-2">Vencen en los próximos 5 días o ya están en gracia. El recordatorio se envía a mano.</p>
       </div>
       <div className="panel divide-y divide-line">
-        {tenants.length === 0 && <p className="px-4 py-8 text-center text-ink-2">Nada por vencer. Todo al corriente.</p>}
+        {tenants.length === 0 && <p className="px-4 py-6 text-center text-ink-2">Nada por vencer. Todo al corriente.</p>}
         {tenants.map((t) => {
           const date = formatDate(t.billing.nextPaymentAt);
           const subject = `Recordatorio de pago Nir® · ${t.name}`;

@@ -129,7 +129,7 @@ export function AdminShell({
             <p className="truncate text-[15px] font-semibold leading-tight">{tenant.name}</p>
             <StatusBadge status={tenant.status} />
           </div>
-          <Link href={live ? `/${tenant.slug}` : "/admin/vista-previa"} target="_blank" className="btn-secondary min-h-10 px-3 text-sm">
+          <Link href={live ? `/${tenant.slug}` : "/admin/vista-previa"} target="_blank" className="btn-secondary min-h-9 rounded-full px-3.5 text-sm">
             {live ? "Ver página" : "Vista previa"}
           </Link>
         </header>
@@ -145,11 +145,13 @@ export function AdminShell({
           </div>
         )}
         {tenant.status === "preview" && !viewingAs && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand/15 bg-brand-tint px-3 py-2 md:px-6" role="status">
-            <p className="text-[15px] text-ink">
-              <strong>Tu página está en vista previa.</strong> Arma tu carta; se publica cuando instalemos tus tarjetas Nir®.
+          <div className="flex items-center justify-between gap-3 border-b border-brand/15 bg-brand-tint px-3 py-2 md:px-6" role="status">
+            <p className="text-[14px] leading-snug text-ink md:text-[15px]">
+              <strong>Tu página está en vista previa.</strong>
+              <span className="hidden md:inline"> Arma tu carta; se publica cuando instalemos tus tarjetas Nir®.</span>
+              <span className="md:hidden"> Se publica al instalar tus tarjetas.</span>
             </p>
-            <a href={kitMailUrl(tenant.name)} className="btn-primary min-h-9 rounded-full px-4 text-sm">
+            <a href={kitMailUrl(tenant.name)} className="btn-primary min-h-9 shrink-0 rounded-full px-4 text-sm">
               Pide tu kit Nir®
             </a>
           </div>

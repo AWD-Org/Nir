@@ -26,12 +26,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-[28px] font-semibold leading-tight">Negocios</h1>
+        <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Negocios</h1>
         <form className="flex gap-2" role="search">
           {estado !== "todos" && <input type="hidden" name="estado" value={estado} />}
-          <input name="q" defaultValue={q} placeholder="Buscar por nombre o dirección" className="field w-64" aria-label="Buscar negocio" />
+          <input name="q" defaultValue={q} placeholder="Buscar por nombre o dirección" className="field w-64 rounded-full" aria-label="Buscar negocio" />
         </form>
       </div>
       <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar por estado">
@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
             key={f}
             href={f === "todos" ? "/console" : `/console?estado=${f}`}
             aria-current={estado === f ? "page" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-sm ${estado === f ? "border-ink bg-ink text-white" : "border-line-2 bg-surface text-ink-2 hover:text-ink"}`}
+            className={`rounded-full border px-3 py-1.5 text-sm transition-colors active:scale-95 ${estado === f ? "border-ink bg-ink text-white" : "border-line-2 bg-surface text-ink-2 hover:text-ink"}`}
           >
             {f === "todos" ? "Todos" : STATUS_LABELS[f]}
           </Link>
@@ -51,31 +51,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         <table className="w-full min-w-[760px] text-left text-[15px]">
           <thead>
             <tr className="border-b border-line text-sm text-ink-2">
-              <th className="px-4 py-2.5 font-medium">Negocio</th>
-              <th className="px-4 py-2.5 font-medium">Estado</th>
-              <th className="px-4 py-2.5 font-medium">Tarjetas entregadas</th>
-              <th className="px-4 py-2.5 font-medium">Próximo pago</th>
-              <th className="px-4 py-2.5 text-right font-medium">Tarjetas</th>
-              <th className="px-4 py-2.5 font-medium">Alta</th>
+              <th className="px-3 py-2 font-medium">Negocio</th>
+              <th className="px-3 py-2 font-medium">Estado</th>
+              <th className="px-3 py-2 font-medium">Tarjetas entregadas</th>
+              <th className="px-3 py-2 font-medium">Próximo pago</th>
+              <th className="px-3 py-2 text-right font-medium">Tarjetas</th>
+              <th className="px-3 py-2 font-medium">Alta</th>
             </tr>
           </thead>
           <tbody>
             {tenants.map((t, i) => (
               <tr key={t.id} className="anim-rise border-b border-line/70 last:border-0 hover:bg-paper/60" style={{ "--i": Math.min(i, 12) } as React.CSSProperties}>
-                <td className="px-4 py-3">
+                <td className="px-3 py-2.5">
                   <Link href={`/console/negocios/${t.id}`} className="font-medium hover:underline">{t.name}</Link>
                   <p className="num text-sm text-ink-2">/{t.slug}</p>
                 </td>
-                <td className="px-4 py-3"><StatusBadge status={t.status} /></td>
-                <td className="px-4 py-3">{formatDate(t.billing.cardsDeliveredAt)}</td>
-                <td className="px-4 py-3">{formatDate(t.billing.nextPaymentAt)}</td>
-                <td className="num px-4 py-3 text-right">{cards.get(t.id) ?? 0}</td>
-                <td className="px-4 py-3 text-ink-2">{formatDate(t.createdAt)}</td>
+                <td className="px-3 py-2.5"><StatusBadge status={t.status} /></td>
+                <td className="px-3 py-2.5">{formatDate(t.billing.cardsDeliveredAt)}</td>
+                <td className="px-3 py-2.5">{formatDate(t.billing.nextPaymentAt)}</td>
+                <td className="num px-3 py-2.5 text-right">{cards.get(t.id) ?? 0}</td>
+                <td className="px-3 py-2.5 text-ink-2">{formatDate(t.createdAt)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {tenants.length === 0 && <p className="px-4 py-8 text-center text-ink-2">No hay negocios con este filtro.</p>}
+        {tenants.length === 0 && <p className="px-4 py-6 text-center text-ink-2">No hay negocios con este filtro.</p>}
       </div>
     </div>
   );

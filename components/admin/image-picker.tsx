@@ -1,7 +1,8 @@
 "use client";
 
+import { Working } from "@/components/ui/button";
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/media/compress";
 import { uploadImage } from "@/app/admin/actions";
@@ -66,7 +67,7 @@ export function ImagePicker({
           {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}
           {busy && (
             <span className="absolute inset-0 flex items-center justify-center bg-white/70">
-              <Loader2 className="h-6 w-6 animate-spin text-ink" />
+              <Working className="scale-125 text-ink" />
             </span>
           )}
         </button>

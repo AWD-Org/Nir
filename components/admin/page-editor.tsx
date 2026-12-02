@@ -1,10 +1,11 @@
 "use client";
 
+import { Working } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, Check, GripVertical, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, Check, GripVertical, Smartphone } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
@@ -30,11 +31,11 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
   const preview = useMemo(() => buildPublicPage(t, draft), [t, draft]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-12">
-      <div className="min-w-0 space-y-6">
+    <div className="grid gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
+      <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-semibold leading-tight">Página</h1>
+            <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Página</h1>
             <p className="mt-1 text-[15px] text-ink-2">Lo que ve el comensal al acercar su celular a la tarjeta.</p>
           </div>
           <button className="btn-secondary lg:hidden" onClick={() => setShowPreview(true)}>
@@ -92,12 +93,12 @@ function Section({
   const [pending, start] = useTransition();
   const [saved, setSaved] = useState(false);
   return (
-    <section id={id} className="panel anim-rise scroll-mt-24 p-5 sm:p-6" aria-labelledby={`${id}-title`}>
+    <section id={id} className="panel anim-rise scroll-mt-24 p-4 sm:p-4.5" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="text-lg font-semibold">{title}</h2>
       {description && <p className="mt-1 text-[15px] text-ink-2">{description}</p>}
-      <fieldset disabled={readOnly} className="mt-5 space-y-4">{children}</fieldset>
+      <fieldset disabled={readOnly} className="mt-4 space-y-3">{children}</fieldset>
       {onSave && !readOnly && (
-        <div className="mt-5 flex items-center justify-end gap-3 border-t border-line pt-4">
+        <div className="mt-4 flex items-center justify-end gap-3 border-t border-line pt-3">
           {disabledReason && <p className="mr-auto flex items-center gap-1.5 text-sm text-bad"><AlertTriangle className="h-4 w-4" />{disabledReason}</p>}
           {saved && !dirty && <span className="anim-pop flex items-center gap-1 text-sm text-ok"><Check className="h-4 w-4" />Publicado</span>}
           <button
@@ -114,7 +115,7 @@ function Section({
               })
             }
           >
-            {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {pending && <Working />}
             Guardar
           </button>
         </div>
@@ -147,7 +148,7 @@ function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCar
         return r;
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+      <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
         <ImagePicker
           kind="logo"
           label="Logo"
@@ -265,7 +266,7 @@ function WifiSection({ t, setT, readOnly }: SectionProps) {
         return r;
       }}
     >
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-line p-3">
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-line p-3">
         <div>
           <p className="font-medium">Mostrar el botón de Wi-Fi</p>
           <p className="text-sm text-ink-2">Cualquiera que abra tu página verá la red y la contraseña.</p>
@@ -399,7 +400,7 @@ function ThemeSection({ t, setT, readOnly, onMenuStyle }: SectionProps & { onMen
           );
         })}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <ColorField key={`p-${t.theme.templateId}`} id="th-primary" label={t.theme.templateId === "noche" ? "Color de fondo" : "Color principal"} value={t.theme.primaryColor} onChange={(v) => set({ primaryColor: v })} />
         <ColorField key={`a-${t.theme.templateId}`} id="th-accent" label={t.theme.templateId === "noche" ? "Color de botones" : "Color de precios"} value={t.theme.accentColor} onChange={(v) => set({ accentColor: v })} />
       </div>
