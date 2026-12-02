@@ -15,7 +15,7 @@ export default async function Page() {
   const payments = await getPayments(tenant.id);
   const b = tenant.billing;
   return (
-    <Stagger className="max-w-4xl space-y-2.5">
+    <Stagger className="mx-auto max-w-[1180px] space-y-2.5">
       <StaggerItem><h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Cuenta</h1></StaggerItem>
 
       <StaggerItem as="section" className="panel divide-y divide-line">

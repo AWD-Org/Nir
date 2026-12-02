@@ -13,6 +13,8 @@ export const SESSION_DAYS = 7;
 export interface Session {
   uid: string;
   email: string;
+  /** Correo verificado (Google lo da por hecho; con contraseña se verifica con el enlace). */
+  emailVerified: boolean;
   name: string;
   role: Role;
   tenantId: string | null;
@@ -45,6 +47,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     return {
       uid: d.uid,
       email: d.email ?? "",
+      emailVerified: !!d.email_verified,
       name: (d.name as string | undefined) ?? d.email ?? "",
       role,
       tenantId,

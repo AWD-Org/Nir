@@ -94,7 +94,7 @@ export default async function Harness({ params }: { params: Promise<{ screen: st
   const home = (
     <HomeView
       d={{
-        name: t.name, slug: t.slug, live: false, today: 12, week: 86, items: 14,
+        name: t.name, slug: t.slug, live: false, today: 12, week: 86, items: 14, unverifiedEmail: "dueno@ejemplo.mx",
         checklist: [
           { done: true, label: "Sube tu logo", href: "#" },
           { done: true, label: "Agrega tus primeros 5 productos (5/5)", href: "#" },

@@ -31,7 +31,7 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
   const preview = useMemo(() => buildPublicPage(t, draft), [t, draft]);
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
+    <div className="mx-auto grid max-w-[1180px] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
       <div className="min-w-0 space-y-2.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

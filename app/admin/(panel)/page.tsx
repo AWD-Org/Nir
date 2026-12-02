@@ -1,4 +1,5 @@
 import { HomeView } from "@/components/admin/home-view";
+import { adminAuth } from "@/lib/firebase/admin";
 import { Onboarding } from "@/components/admin/onboarding";
 import { isPublic } from "@/lib/domain/constants";
 import { dayKey, lastDayKeys } from "@/lib/domain/dates";
@@ -6,7 +7,9 @@ import { getDraft, getStats } from "@/lib/server/db";
 import { requireOwner } from "@/lib/server/session";
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ bienvenida?: string }> }) {
-  const { tenant } = await requireOwner();
+  const { tenant, session } = await requireOwner();
+  // La cookie guarda el estado del momento en que se entró: si dice que no, se confirma con Firebase.
+  const verified = session.emailVerified || (await adminAuth().getUser(session.uid).then((u) => u.emailVerified).catch(() => false));
   const { bienvenida } = await searchParams;
   const days = lastDayKeys(7);
   const [draft, stats] = await Promise.all([getDraft(tenant.id), getStats(tenant.id, days[0])]);
@@ -22,6 +25,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           today: stats.find((s) => s.date === dayKey())?.visits ?? 0,
           week: stats.reduce((a, s) => a + (s.visits ?? 0), 0),
           items,
+          unverifiedEmail: verified ? null : session.email,
           checklist: [
             { done: !!tenant.profile.logoImageId, label: "Sube tu logo", href: "/admin/pagina#datos" },
             { done: items >= 5, label: `Agrega tus primeros 5 productos (${Math.min(items, 5)}/5)`, href: "/admin/carta" },

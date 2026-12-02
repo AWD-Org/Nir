@@ -118,7 +118,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
     setDraft((d) => ({ ...d, items: { ...d.items, [id]: { ...d.items[id], ...patch } } }));
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
+    <div className="mx-auto grid max-w-[1180px] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
       <div className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

@@ -96,6 +96,8 @@ export async function loginEmail(email: string, password: string) {
 export async function registerEmail(name: string, email: string, password: string) {
   const cred = await createUserWithEmailAndPassword(clientAuth(), email.trim(), password);
   if (name.trim()) await updateProfile(cred.user, { displayName: name.trim() });
+  // El enlace de verificación sale desde el alta; en el panel queda como pendiente hasta confirmarlo.
+  void sendVerification(cred.user);
   return startSession(cred.user, { acceptTerms: true, displayName: name });
 }
 

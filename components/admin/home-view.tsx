@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { QrDownload } from "@/components/admin/qr-download";
+import { VerifyEmailButton } from "@/components/admin/verify-email";
 import { CountUp, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { publicUrl } from "@/lib/domain/links";
 
@@ -12,14 +13,17 @@ export type HomeData = {
   week: number;
   items: number;
   checklist: { done: boolean; label: string; href: string }[];
+  /** Correo de la cuenta sin verificar (cuentas con contraseña): primer pendiente. */
+  unverifiedEmail?: string | null;
 };
 
 /** Inicio del panel. También se usa (con datos vacíos) como fondo de la bienvenida. */
 export function HomeView({ d }: { d: HomeData }) {
-  const pending = d.checklist.filter((c) => !c.done).length;
-  const done = d.checklist.length - pending;
+  const total = d.checklist.length + (d.unverifiedEmail !== undefined ? 1 : 0);
+  const pending = d.checklist.filter((c) => !c.done).length + (d.unverifiedEmail ? 1 : 0);
+  const done = total - pending;
   return (
-    <Stagger className="max-w-5xl space-y-2.5">
+    <Stagger className="mx-auto max-w-[1180px] space-y-2.5">
       <StaggerItem>
         <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Hola, {d.name}</h1>
       </StaggerItem>
@@ -35,13 +39,25 @@ export function HomeView({ d }: { d: HomeData }) {
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[17px] font-semibold">Deja lista tu página</h2>
             <span className="num text-[13px] text-ink-2">
-              {done}/{d.checklist.length}
+              {done}/{total}
             </span>
           </div>
           <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
-            <div className="h-full origin-left rounded-full bg-brand transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ transform: `scaleX(${done / d.checklist.length})` }} />
+            <div className="h-full origin-left rounded-full bg-brand transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ transform: `scaleX(${done / total})` }} />
           </div>
           <ul className="mt-1.5 divide-y divide-line">
+            {d.unverifiedEmail && (
+              <li className="flex min-h-12 items-center gap-3 py-1.5 text-[15px]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-brand bg-brand-tint">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  Verifica tu correo
+                  <span className="block truncate text-[13px] text-ink-2">Confirma que {d.unverifiedEmail} es tuyo con el enlace que te mandamos.</span>
+                </span>
+                <VerifyEmailButton email={d.unverifiedEmail} />
+              </li>
+            )}
             {d.checklist.map((c) => (
               <li key={c.label}>
                 <Link href={c.href} className="group flex min-h-10 items-center gap-3 rounded-[8px] text-[15px] transition-colors hover:text-brand">
