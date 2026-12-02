@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+import { Working } from "@/components/ui/button";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ export function ConsoleNav({ email, role }: { email: string; role: string }) {
             <Link key={l.href} href={l.href} aria-current={on(l.href) ? "page" : undefined} className={`relative whitespace-nowrap rounded-[10px] px-3 py-1.5 text-[15px] font-medium transition-colors active:scale-95 ${on(l.href) ? "text-brand" : "text-ink-2 hover:text-ink"}`}>
               {on(l.href) && <motion.span layoutId="console-nav" className="absolute inset-0 rounded-[10px] bg-brand-tint" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <span className="relative">{l.label}</span>
+              <Pending />
             </Link>
           ))}
         </nav>
@@ -49,4 +51,9 @@ export function ConsoleNav({ email, role }: { email: string; role: string }) {
       </div>
     </header>
   );
+}
+
+function Pending() {
+  const { pending } = useLinkStatus();
+  return pending ? <Working className="absolute -right-0.5 -top-0.5 scale-75 text-brand" /> : null;
 }

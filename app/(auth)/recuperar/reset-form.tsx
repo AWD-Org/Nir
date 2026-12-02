@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { authMessage, resetPassword } from "@/components/auth/auth-client";
 import { FormError } from "@/components/auth/auth-form";
@@ -13,11 +13,14 @@ export function ResetForm() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  const lock = useRef(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!email.trim()) return setError("Escribe el correo de tu cuenta.");
+    if (lock.current) return;
+    lock.current = true;
     setState("busy");
     try {
       await resetPassword(email);
@@ -31,6 +34,7 @@ export function ResetForm() {
       } else {
         setError(authMessage(err));
         setState("idle");
+        lock.current = false;
       }
     }
   }

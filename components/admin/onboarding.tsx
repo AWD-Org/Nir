@@ -1,11 +1,12 @@
 "use client";
 
+import { useBusy } from "@/lib/client/use-busy";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { checkSlug, createBusiness } from "@/app/admin/actions";
 import { ImagePicker } from "@/components/admin/image-picker";
@@ -137,7 +138,7 @@ function CreateStep({ needsTerms, onDone }: { needsTerms: boolean; onDone: () =>
   const [checking, setChecking] = useState(false);
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useBusy();
 
   useEffect(() => {
     if (!touched) setSlug(slugify(name));
@@ -227,6 +228,12 @@ function CreateStep({ needsTerms, onDone }: { needsTerms: boolean; onDone: () =>
 
 function ImageStep({ kind, onNext }: { kind: "logo" | "cover"; onNext: () => void }) {
   const [id, setId] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const next = () => {
+    if (leaving) return;
+    setLeaving(true);
+    onNext();
+  };
   const logo = kind === "logo";
   return (
     <div className="space-y-5">
@@ -247,10 +254,10 @@ function ImageStep({ kind, onNext }: { kind: "logo" | "cover"; onNext: () => voi
         }}
       />
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" onClick={onNext}>
+        <Button type="button" variant="ghost" disabled={leaving} onClick={next}>
           Lo hago después
         </Button>
-        <Button type="button" disabled={!id} onClick={onNext} className="sm:px-6">
+        <Button type="button" disabled={!id || leaving} loading={leaving && !!id} onClick={next} className="sm:px-6">
           {logo ? "Continuar" : "Ir a mi panel"}
         </Button>
       </div>

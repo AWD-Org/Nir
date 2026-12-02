@@ -1,12 +1,13 @@
 "use client";
 
+import { useBusy } from "@/lib/client/use-busy";
 import { Working } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertTriangle, Check, GripVertical, Smartphone } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
 import { SocialIcon } from "@/components/public/social-icons";
@@ -90,7 +91,7 @@ function Section({
   dirty?: boolean;
   disabledReason?: string | null;
 }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useBusy();
   const [saved, setSaved] = useState(false);
   return (
     <section id={id} className="panel anim-rise scroll-mt-24 p-3.5 sm:p-4" aria-labelledby={`${id}-title`}>

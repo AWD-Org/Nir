@@ -1,9 +1,10 @@
 "use client";
 
+import { useBusy } from "@/lib/client/use-busy";
 import { Working } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { Ban, Download, Eye, Nfc, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/confirm";
@@ -24,19 +25,16 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico
 
 function useAction() {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useBusy();
   // Devuelve una promesa para que los diálogos de confirmación esperen a que termine.
   const exec = (p: () => Promise<R>, ok: string, after?: () => void) =>
-    new Promise<void>((resolve) =>
-      start(async () => {
-        const r = await p();
-        resolve();
-        if (!r.ok) return void toast.error(r.error);
-        toast.success(ok);
-        after?.();
-        router.refresh();
-      }),
-    );
+    start(async () => {
+      const r = await p();
+      if (!r.ok) return void toast.error(r.error);
+      toast.success(ok);
+      after?.();
+      router.refresh();
+    });
   return { pending, exec };
 }
 
@@ -133,7 +131,10 @@ export function CardsPanel({ tenant, cards }: { tenant: Tenant; cards: Card[] })
   const [nfc, setNfc] = useState<{ card: Card; step: string } | null>(null);
   const live = cards.filter((c) => c.status !== "disabled");
 
+  const pdfLock = useRef(false);
   async function downloadPdf(list: Card[]) {
+    if (pdfLock.current) return;
+    pdfLock.current = true;
     setPdfBusy(true);
     try {
       const { buildCardsPdf } = await import("@/lib/cards/pdf");
@@ -153,11 +154,15 @@ export function CardsPanel({ tenant, cards }: { tenant: Tenant; cards: Card[] })
       toast.error(e instanceof Error ? e.message : "No pudimos generar el PDF.");
     } finally {
       setPdfBusy(false);
+      pdfLock.current = false;
     }
   }
 
+  const nfcLock = useRef(false);
   async function writeNfc(card: Card) {
     if (!nfcSupported()) return void toast.error("El grabado NFC funciona en Chrome para Android.");
+    if (nfcLock.current) return;
+    nfcLock.current = true;
     const ctrl = new AbortController();
     try {
       setNfc({ card, step: "Acerca la tarjeta al celular para grabar." });
@@ -174,6 +179,7 @@ export function CardsPanel({ tenant, cards }: { tenant: Tenant; cards: Card[] })
     } finally {
       ctrl.abort();
       setNfc(null);
+      nfcLock.current = false;
     }
   }
 
@@ -220,7 +226,7 @@ export function CardsPanel({ tenant, cards }: { tenant: Tenant; cards: Card[] })
                     {c.status !== "disabled" && (
                       <div className="flex justify-end gap-1">
                         <button className="btn-ghost min-h-9 px-2 text-sm" disabled={!!nfc} onClick={() => writeNfc(c)} title="Grabar NFC (Chrome Android)"><Nfc className="h-4 w-4" />Grabar</button>
-                        <button className="btn-ghost min-h-9 px-2 text-sm" onClick={() => downloadPdf([c])} title="PDF de esta tarjeta"><Download className="h-4 w-4" /></button>
+                        <button className="btn-ghost min-h-9 px-2 text-sm" disabled={pdfBusy} onClick={() => downloadPdf([c])} title="PDF de esta tarjeta"><Download className="h-4 w-4" /></button>
                         <button className="btn-ghost min-h-9 px-2 text-sm" onClick={() => setConfirm({ card: c, replace: true })} title="Reponer"><RefreshCw className="h-4 w-4" /></button>
                         <button className="btn-ghost min-h-9 px-2 text-sm hover:text-bad" onClick={() => setConfirm({ card: c, replace: false })} title="Desactivar"><Ban className="h-4 w-4" /></button>
                       </div>

@@ -1,8 +1,9 @@
 "use client";
 
+import { useBusy } from "@/lib/client/use-busy";
 import { TextArea } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, Download, FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/confirm";
@@ -26,7 +27,7 @@ export function MenuImport({
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"append" | "replace">(currentItems ? "append" : "replace");
   const [confirm, setConfirm] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useBusy();
   const parsed = useMemo(() => (text.trim() ? parseMenuCsv(text) : null), [text]);
 
   const grouped = useMemo(() => {
@@ -44,16 +45,15 @@ export function MenuImport({
   }
 
   function load() {
-    return new Promise<void>((resolve) => start(async () => {
+    return start(async () => {
       const r = await importMyMenu(text, mode);
-      resolve();
       if (!r.ok) return void toast.error(r.error);
       const d = r.data!;
       toast.success(`Carta cargada: ${d.imported} productos. Ahora tiene ${d.items} productos en ${d.categories} categorías.`);
       setText("");
       if (onDone) onDone();
       else router.refresh();
-    }));
+    });
   }
 
   const ready = parsed && parsed.items.length > 0 && parsed.errors.length === 0;

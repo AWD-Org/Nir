@@ -24,9 +24,12 @@ export function MfaStep({ mfa, onDone, onCancel }: { mfa: MfaNeeded; onDone: (ne
     input.current?.focus();
   }, [setup, mfa.uri]);
 
+  const lock = useRef(false);
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     if (code.length !== 6) return setError("Escribe los 6 dígitos.");
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -35,6 +38,7 @@ export function MfaStep({ mfa, onDone, onCancel }: { mfa: MfaNeeded; onDone: (ne
       setError(authMessage(err));
       setCode("");
       setBusy(false);
+      lock.current = false;
       input.current?.focus();
     }
   }

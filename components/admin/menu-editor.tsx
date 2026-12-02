@@ -1,5 +1,6 @@
 "use client";
 
+import { useBusy } from "@/lib/client/use-busy";
 import { Working } from "@/components/ui/button";
 import { Field, Select, TextArea } from "@/components/ui/field";
 import {
@@ -15,7 +16,7 @@ import {
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Check, Copy, Eye, EyeOff, FileUp, GripVertical, Pencil, Plus, Smartphone, Star, Trash2, X } from "lucide-react";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
 import { Confirm } from "@/components/ui/confirm";
@@ -310,7 +311,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
 
 function EmptyMenu({ readOnly, onAdd, onCustom }: { readOnly: boolean; onAdd: (n: string[]) => Promise<void>; onCustom: () => void }) {
   const [picked, setPicked] = useState<string[]>(["Entradas", "Platos fuertes", "Bebidas", "Postres"]);
-  const [pending, start] = useTransition();
+  const [pending, start] = useBusy();
   return (
     <div className="panel mt-3 p-3.5">
       <h2 className="text-lg font-semibold">Empieza por las categorías</h2>
@@ -494,8 +495,10 @@ function PriceInput({ cents, disabled, name, onSave }: { cents: number; disabled
   const [value, setValue] = useState(centsToInput(cents));
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const last = useRef(cents);
+  const saving = useRef(false);
 
   async function commit() {
+    if (saving.current) return;
     const parsed = parsePrice(value);
     if (parsed === null) {
       setState("error");
@@ -504,8 +507,9 @@ function PriceInput({ cents, disabled, name, onSave }: { cents: number; disabled
       return;
     }
     if (parsed === last.current) return;
+    saving.current = true;
     setState("saving");
-    const ok = await onSave(parsed);
+    const ok = await onSave(parsed).finally(() => (saving.current = false));
     if (ok) {
       last.current = parsed;
       setValue(centsToInput(parsed));
@@ -573,7 +577,7 @@ function ItemSheet({
   });
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useBusy();
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const cats = Object.entries(draft.categories).sort(([, a], [, b]) => a.order - b.order);
 
@@ -769,7 +773,7 @@ function CategorySheet({
 }) {
   const [name, setName] = useState(value.name);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useBusy();
   return (
     <Sheet
       open

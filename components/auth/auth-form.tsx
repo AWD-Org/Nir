@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button, Working } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -56,6 +56,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [mfa, setMfa] = useState<MfaNeeded | null>(null);
   const [verify, setVerify] = useState<EmailNotVerified | null>(null);
   const register = mode === "register";
+  // Candado del envío: un doble clic no manda dos accesos.
+  const lock = useRef(false);
 
   const go = (next: string, wanted = params.get("next")) => {
     const target = safeNext(wanted);
@@ -85,11 +87,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     if (!email.trim() || !password) return setError("Escribe tu correo y tu contraseña.");
     if (register && password.length < 8) return setError("Usa una contraseña de al menos 8 caracteres.");
     if (register && !terms) return setError(TERMS_ERROR);
+    if (lock.current) return;
+    lock.current = true;
     setBusy("email");
     try {
       go(register ? await registerEmail(name, email, password) : await loginEmail(email, password));
     } catch (err) {
       setBusy(null);
+      lock.current = false;
       if (err instanceof MfaNeeded) return setMfa(err);
       if (err instanceof EmailNotVerified) return setVerify(err);
       setError(authMessage(err));
@@ -99,6 +104,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   async function onGoogle() {
     setError(null);
     if (register && !terms) return setError(TERMS_ERROR);
+    if (lock.current) return;
+    lock.current = true;
     setBusy("google");
     try {
       await loginGoogle(register, params.get("next"));
@@ -106,6 +113,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     } catch (err) {
       setError(authMessage(err));
       setBusy(null);
+      lock.current = false;
     }
   }
 
@@ -241,6 +249,7 @@ function VerifyEmail({ v, onBack }: { v: EmailNotVerified; onBack: () => void })
         loading={busy}
         disabled={wait > 0}
         onClick={async () => {
+          if (busy) return;
           setBusy(true);
           const e = await sendVerification(v.user);
           setBusy(false);

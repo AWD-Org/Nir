@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { HomeIcon } from "@/components/icons/animated/home";
 import { LogoutIcon } from "@/components/icons/animated/logout";
 import { PaletteIcon } from "@/components/icons/animated/palette";
 import { WalletIcon } from "@/components/icons/animated/wallet";
+import { Working } from "@/components/ui/button";
 import { Wordmark } from "@/components/ui/logo";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { isPublic } from "@/lib/domain/constants";
@@ -45,8 +46,15 @@ function IconLink({
     <Link {...props} className={className} onMouseEnter={() => ref.current?.startAnimation()} onMouseLeave={() => ref.current?.stopAnimation()}>
       <Icon ref={ref} size={size} className="relative z-10 flex shrink-0 items-center" />
       {children}
+      <Pending />
     </Link>
   );
+}
+
+/** Mientras carga la sección elegida, el enlace muestra los puntos de trabajo (respuesta inmediata al clic). */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return pending ? <Working className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-brand" /> : null;
 }
 
 export function AdminShell({
