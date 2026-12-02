@@ -201,7 +201,7 @@ function Home({
           <p className="mt-6 text-[13px] opacity-80">
             Hecho con{" "}
             <a href={SITE_URL} className="underline underline-offset-4">
-              Nir
+              Nir®
             </a>
             , un producto de AMOXTLI®
           </p>

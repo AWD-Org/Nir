@@ -37,8 +37,8 @@ async function webpToPng(src: string): Promise<Uint8Array | null> {
  */
 export async function buildCardsPdf(opts: { name: string; logoImageId: string | null; cards: PrintCard[]; wifi?: { ssid: string; password: string } | null }) {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Tarjetas Nir · ${safe(opts.name)}`);
-  pdf.setCreator("AMOXTLI Nir");
+  pdf.setTitle(`Tarjetas Nir® · ${safe(opts.name)}`);
+  pdf.setCreator("AMOXTLI Nir®");
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const logoPng = opts.logoImageId ? await webpToPng(`/img/${opts.logoImageId}/full`) : null;

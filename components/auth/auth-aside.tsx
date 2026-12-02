@@ -55,7 +55,7 @@ export function AuthAside() {
             Tu negocio, a un toque de tus clientes.
           </motion.h2>
           <p className="mt-8 text-[13px] text-white/80">
-            Nir es un producto de AMOXTLI®
+            Nir® es un producto de AMOXTLI®
           </p>
         </div>
       </div>

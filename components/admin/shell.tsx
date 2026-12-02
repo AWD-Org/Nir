@@ -121,10 +121,10 @@ export function AdminShell({
         {tenant.status === "preview" && !viewingAs && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand/20 bg-brand-tint px-4 py-3 md:px-8" role="status">
             <p className="text-[15px] text-ink">
-              <strong>Tu página está en vista previa.</strong> Arma tu carta; se publica cuando instalemos tus tarjetas Nir.
+              <strong>Tu página está en vista previa.</strong> Arma tu carta; se publica cuando instalemos tus tarjetas Nir®.
             </p>
             <a href={kitMailUrl(tenant.name)} className="btn-primary min-h-10 text-sm">
-              Pide tu kit Nir
+              Pide tu kit Nir®
             </a>
           </div>
         )}

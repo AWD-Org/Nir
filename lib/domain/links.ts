@@ -5,9 +5,9 @@ export const SALES_EMAIL = "nir@amoxtli.tech";
 
 /** "Pedir mi kit" → correo a ventas con asunto y mensaje prellenados (RF01, RF21). */
 export function kitMailUrl(business?: string) {
-  const subject = business ? `Kit de tarjetas Nir para ${business}` : "Quiero el kit de tarjetas Nir";
+  const subject = business ? `Kit de tarjetas Nir® para ${business}` : "Quiero el kit de tarjetas Nir®";
   const body = [
-    "Hola, equipo de Nir:",
+    "Hola, equipo de Nir®:",
     "",
     business ? `Quiero el kit de tarjetas para ${business}.` : "Quiero el kit de tarjetas para mi negocio.",
     "",

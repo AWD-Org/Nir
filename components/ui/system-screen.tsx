@@ -70,7 +70,7 @@ export function SystemScreen({
           </motion.div>
         </div>
       </section>
-      <p className="px-3 py-4 text-[13px] text-ink-2 sm:px-5">Nir es un producto de AMOXTLI®</p>
+      <p className="px-3 py-4 text-[13px] text-ink-2 sm:px-5">Nir® es un producto de AMOXTLI®</p>
     </main>
   );
 }

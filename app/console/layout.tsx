@@ -2,7 +2,7 @@ import { ConsoleNav } from "@/components/console/nav";
 import { Toaster } from "@/components/ui/toaster";
 import { requireStaff } from "@/lib/server/session";
 
-export const metadata = { title: { default: "Consola", template: "%s · Consola Nir" }, robots: { index: false, follow: false } };
+export const metadata = { title: { default: "Consola", template: "%s · Consola Nir®" }, robots: { index: false, follow: false } };
 
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const s = await requireStaff();

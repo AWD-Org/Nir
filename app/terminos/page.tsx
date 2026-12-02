@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Términos de servicio", alternates: 
 export default function Page() {
   return (
     <LegalPage title="Términos de servicio" updated={TERMS_VERSION}>
-      <p>Estos términos regulan el uso de Nir, servicio de AMOXTLI® para restaurantes, bares y cafeterías. Al crear una cuenta, el dueño del negocio los acepta.</p>
+      <p>Estos términos regulan el uso de Nir®, servicio de AMOXTLI® para restaurantes, bares y cafeterías. Al crear una cuenta, el dueño del negocio los acepta.</p>
       <h2>El servicio</h2>
       <ul>
         <li>Una página del negocio en nir.amoxtli.tech con carta, enlace de reseñas, redes y Wi-Fi.</li>
@@ -32,7 +32,7 @@ export default function Page() {
         <li>Si un pago no se cubre, la cuenta pasa a gracia por 7 días y después se suspende: la página deja de mostrarse y el admin queda en solo lectura. La información no se borra al suspender y se reactiva al registrar el pago. Tras 90 días suspendida, la cuenta se cancela.</li>
       </ul>
       <h2>Reseñas</h2>
-      <p>El botón de reseña se muestra igual a todos los comensales. Nir no filtra ni pide reseñas solo a clientes satisfechos.</p>
+      <p>El botón de reseña se muestra igual a todos los comensales. Nir® no filtra ni pide reseñas solo a clientes satisfechos.</p>
       <h2>Contacto</h2>
       <p>Para dudas sobre estos términos escribe a hello@amoxtli.tech.</p>
     </LegalPage>

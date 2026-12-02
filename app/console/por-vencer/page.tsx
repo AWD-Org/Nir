@@ -26,8 +26,8 @@ export default async function Page() {
         {tenants.length === 0 && <p className="px-4 py-8 text-center text-ink-2">Nada por vencer. Todo al corriente.</p>}
         {tenants.map((t) => {
           const date = formatDate(t.billing.nextPaymentAt);
-          const subject = `Recordatorio de pago Nir · ${t.name}`;
-          const body = `Hola,\n\nTe recordamos que el pago de tu ${t.billing.cycle === "annual" ? "anualidad" : "mensualidad"} de Nir para ${t.name} vence el ${date}.\n\nPuedes pagar por transferencia o con la liga de pago que te compartimos. Si ya pagaste, ignora este mensaje.\n\nGracias,\nEquipo AMOXTLI®`;
+          const subject = `Recordatorio de pago Nir® · ${t.name}`;
+          const body = `Hola,\n\nTe recordamos que el pago de tu ${t.billing.cycle === "annual" ? "anualidad" : "mensualidad"} de Nir® para ${t.name} vence el ${date}.\n\nPuedes pagar por transferencia o con la liga de pago que te compartimos. Si ya pagaste, ignora este mensaje.\n\nGracias,\nEquipo AMOXTLI®`;
           return (
             <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">

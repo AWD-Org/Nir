@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <LegalPage title="Aviso de privacidad" updated={TERMS_VERSION}>
       <p>
-        AMOXTLI® (en adelante, &ldquo;AMOXTLI&rdquo;), con correo de contacto hello@amoxtli.tech, es responsable del tratamiento de los datos personales que se recaban a través de Nir (nir.amoxtli.tech), conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
+        AMOXTLI® (en adelante, &ldquo;AMOXTLI&rdquo;), con correo de contacto hello@amoxtli.tech, es responsable del tratamiento de los datos personales que se recaban a través de Nir® (nir.amoxtli.tech), conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
       </p>
       <h2>Datos que tratamos de los dueños de negocio</h2>
       <ul>
@@ -18,7 +18,7 @@ export default function Page() {
       </ul>
       <h2>Datos de los comensales</h2>
       <p>
-        Nir no pide registro ni recaba nombre, teléfono, correo ni la dirección IP completa de quien abre la página de un negocio, y no usa cookies de rastreo. Solo se guardan contadores agregados: número de visitas por día, hora y mesa, el medio de llegada (NFC, QR o enlace) y los botones que se tocan.
+        Nir® no pide registro ni recaba nombre, teléfono, correo ni la dirección IP completa de quien abre la página de un negocio, y no usa cookies de rastreo. Solo se guardan contadores agregados: número de visitas por día, hora y mesa, el medio de llegada (NFC, QR o enlace) y los botones que se tocan.
       </p>
       <h2>Para qué usamos los datos</h2>
       <ul>

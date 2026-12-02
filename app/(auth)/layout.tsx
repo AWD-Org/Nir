@@ -26,7 +26,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-5 py-6 text-sm text-ink-2">
           <Link href="/terminos" className="hover:text-ink">Términos</Link>
           <Link href="/privacidad" className="hover:text-ink">Privacidad</Link>
-          <span className="lg:hidden">Nir es un producto de AMOXTLI®</span>
+          <span className="lg:hidden">Nir® es un producto de AMOXTLI®</span>
         </footer>
       </div>
       <Toaster />

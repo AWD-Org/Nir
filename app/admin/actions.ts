@@ -63,7 +63,7 @@ export async function createBusiness(input: { name: string; slug: string; accept
         tx.get(col.slugs().doc(slug)),
         tx.get(userRef),
       ]);
-      if (owner.exists) throw new ActionError("Ya tienes un negocio. Cada cuenta de Nir tiene un solo negocio.");
+      if (owner.exists) throw new ActionError("Ya tienes un negocio. Cada cuenta de Nir® tiene un solo negocio.");
       if (slugDoc.exists) throw new ActionError("Ese nombre ya está en uso. Prueba con otro.");
       const terms = user.data()?.termsAcceptedAt;
       if (!terms && !input.acceptTerms) throw new ActionError("Acepta los términos y el aviso de privacidad para continuar.");

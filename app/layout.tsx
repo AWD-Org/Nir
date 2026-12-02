@@ -9,12 +9,12 @@ const site = process.env.NEXT_PUBLIC_PUBLIC_URL || "https://amoxtli-nir.netlify.
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: {
-    default: "Nir — Tarjetas NFC con carta digital para restaurantes y bares",
-    template: "%s · Nir",
+    default: "Nir® — Tarjetas NFC con carta digital para restaurantes y bares",
+    template: "%s · Nir®",
   },
   description:
     "Una tarjeta NFC en cada mesa abre tu carta, tus reseñas de Google, tus redes y el Wi-Fi. Tú cambias precios y agotados desde el celular. Un producto de AMOXTLI®.",
-  applicationName: "Nir",
+  applicationName: "Nir®",
   alternates: { canonical: "/", languages: { "es-MX": "/" } },
   robots: {
     index: true,
@@ -24,9 +24,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "Nir",
+    siteName: "Nir®",
     locale: "es_MX",
-    title: "Nir — Tu carta, tus reseñas y tu Wi-Fi a un toque",
+    title: "Nir® — Tu carta, tus reseñas y tu Wi-Fi a un toque",
     description: "Tarjetas NFC por mesa con carta digital editable para restaurantes, bares y cafeterías.",
   },
   twitter: { card: "summary_large_image" },

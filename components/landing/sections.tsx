@@ -82,7 +82,7 @@ export function Templates() {
         <In>
           <h2 id="tpl-title" className="font-display text-[clamp(36px,4.6vw,60px)] leading-[0.98]">Tu página, con tus colores.</h2>
           <p className="mt-5 max-w-[36ch] text-[17px] leading-relaxed">
-            Elige una de tres plantillas y ponle tu logo, tu portada y tus colores. Nir se queda en segundo plano: lo que tus clientes ven es tu negocio.
+            Elige una de tres plantillas y ponle tu logo, tu portada y tus colores. Nir® se queda en segundo plano: lo que tus clientes ven es tu negocio.
           </p>
           <p className="mt-4 max-w-[36ch] text-[15px] leading-relaxed opacity-80">Si una combinación de colores no se lee bien, te lo decimos antes de guardarla.</p>
         </In>

@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Nir",
-    short_name: "Nir",
-    description: "Administra tu carta, tus enlaces y tus tarjetas Nir.",
+    name: "Nir®",
+    short_name: "Nir®",
+    description: "Administra tu carta, tus enlaces y tus tarjetas Nir®.",
     start_url: "/admin",
     display: "standalone",
     background_color: "#F4F4F6",
