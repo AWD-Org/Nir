@@ -21,7 +21,7 @@ export function Working({ className = "" }: { className?: string }) {
         <motion.span
           key={i}
           className="block h-1.5 w-1.5 rounded-full bg-current"
-          animate={reduce ? { opacity: [0.4, 1, 0.4] } : { y: [0, -3, 0], opacity: [0.5, 1, 0.5] }}
+          animate={{ y: [0, -3, 0], opacity: [0.5, 1, 0.5] }}
           transition={{ duration: 0.8, repeat: Infinity, ease: "easeInOut", delay: i * 0.12 }}
         />
       ))}

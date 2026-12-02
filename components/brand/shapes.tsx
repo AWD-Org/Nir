@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, type MotionValue, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Figuras de la marca (docs/sistema-de-diseno › Figuras): la ficha con su mordida, el punto, los anillos
@@ -102,7 +102,12 @@ export function Waves({
   /** Solo el titular de la landing anima su campo; en el resto los anillos son una figura quieta. */
   animated?: boolean;
 }) {
-  const reduce = !animated || !!useReducedMotion();
+  // El servidor no sabe si el usuario pidió "reducir movimiento": el primer dibujo es siempre el campo
+  // quieto (igual en servidor y navegador) y la animación se enciende al montar, si corresponde.
+  const prefersReduced = !!useReducedMotion();
+  const [live, setLive] = useState(false);
+  useEffect(() => setLive(animated && !prefersReduced), [animated, prefersReduced]);
+  const reduce = !live;
   const ref = useRef<SVGSVGElement>(null);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -195,7 +200,7 @@ export function Bars({ className = "", color = "currentColor", values = [30, 52,
             width={14}
             rx={7}
             fill={color}
-            initial={reduce ? false : { height: 0, y: 120 }}
+            initial={{ height: 0, y: 120 }}
             whileInView={{ height: h, y: 120 - h }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 }}
@@ -210,7 +215,7 @@ export function Bars({ className = "", color = "currentColor", values = [30, 52,
 export function Shapes({ className = "", colors = ["var(--color-brand)", "var(--color-jitomate)", "var(--color-maiz)"] }: { className?: string; colors?: string[] }) {
   const reduce = useReducedMotion();
   const enter = (i: number, r: number) => ({
-    initial: reduce ? false : ({ opacity: 0, y: 14, rotate: r * 2 } as const),
+    initial: { opacity: 0, y: 14, rotate: r * 2 },
     animate: { opacity: 1, y: 0, rotate: r },
     transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const, delay: 0.1 + i * 0.09 },
     style: { originX: "50%", originY: "50%" },
@@ -233,10 +238,17 @@ export function Drift({ children, className = "", range = 40, rotate = [0, 0] }:
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const p = useSpring(scrollYProgress, { stiffness: 90, damping: 26 });
-  const y = useTransform(p, [0, 1], [range, -range]);
-  const r = useTransform(p, [0, 1], rotate);
+  // Con "reducir movimiento" se queda en su punto medio. Se decide al montar para que el servidor y el
+  // navegador dibujen lo mismo.
+  const still = useRef(false);
+  useEffect(() => {
+    still.current = !!reduce;
+  }, [reduce]);
+  const mid = (rotate[0] + rotate[1]) / 2;
+  const y = useTransform(p, (v) => (still.current ? 0 : range - v * 2 * range));
+  const r = useTransform(p, (v) => (still.current ? mid : rotate[0] + (rotate[1] - rotate[0]) * v));
   return (
-    <motion.div ref={ref} className={className} style={reduce ? { rotate: (rotate[0] + rotate[1]) / 2 } : { y, rotate: r }}>
+    <motion.div ref={ref} className={className} style={{ y, rotate: r }}>
       {children}
     </motion.div>
   );
@@ -252,9 +264,9 @@ export function Tilt({ children, className = "", max = 6 }: { children: React.Re
   return (
     <motion.div
       className={className}
-      style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
       onPointerMove={(e) => {
-        if (e.pointerType !== "mouse") return;
+        if (e.pointerType !== "mouse" || reduce) return;
         const r = e.currentTarget.getBoundingClientRect();
         px.set((e.clientX - r.left) / r.width);
         py.set((e.clientY - r.top) / r.height);
@@ -277,9 +289,9 @@ export function Magnetic({ children, className = "", strength = 0.15 }: { childr
   return (
     <motion.div
       className={`inline-flex ${className}`}
-      style={reduce ? undefined : { x, y }}
+      style={{ x, y }}
       onPointerMove={(e) => {
-        if (e.pointerType !== "mouse") return;
+        if (e.pointerType !== "mouse" || reduce) return;
         const r = e.currentTarget.getBoundingClientRect();
         x.set((e.clientX - (r.left + r.width / 2)) * strength);
         y.set((e.clientY - (r.top + r.height / 2)) * strength);

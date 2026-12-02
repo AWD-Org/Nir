@@ -16,7 +16,7 @@ function In({ children, delay = 0, className = "" }: { children: React.ReactNode
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.85, ease: EASE, delay }}
@@ -65,7 +65,7 @@ export function Steps() {
             {/* La figura se acerca un poco al pasar el mouse */}
             <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-2 group-hover:translate-y-2">{s.figure}</div>
             <h2 className="relative font-display text-[30px] leading-[1.02]">{s.title}</h2>
-            <p className="relative mt-3 max-w-[30ch] text-[16px] leading-relaxed opacity-90">{s.body}</p>
+            <p className="relative mt-3 max-w-[30ch] text-[16px] leading-relaxed">{s.body}</p>
           </article>
         </In>
       ))}
@@ -86,7 +86,7 @@ export function Templates() {
           </p>
           <p className="mt-4 max-w-[36ch] text-[15px] leading-relaxed opacity-80">Si una combinación de colores no se lee bien, te lo decimos antes de guardarla.</p>
         </In>
-        <div className="-mx-6 flex snap-x snap-mandatory gap-6 overflow-x-auto px-6 pb-4 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:mx-0 lg:justify-end lg:overflow-visible lg:px-0">
+        <div tabIndex={0} role="region" aria-label="Plantillas" className="-mx-6 flex snap-x snap-mandatory gap-6 overflow-x-auto focus-visible:outline-offset-[-4px] px-6 pb-4 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:mx-0 lg:justify-end lg:overflow-visible lg:px-0">
           {TEMPLATE_LIST.map((t, i) => (
             <In key={t.id} delay={i * 0.12} className="shrink-0 snap-center">
               <motion.figure whileHover={{ y: -14, rotate: i === 1 ? 0 : i === 0 ? -1.5 : 1.5 }} transition={{ type: "spring", stiffness: 260, damping: 20 }} className="m-0">

@@ -16,7 +16,14 @@ const TERMS_ERROR = "Acepta los términos y el aviso de privacidad para crear tu
 
 /** Solo rutas internas: evita que ?next= mande a otro sitio. */
 function safeNext(wanted: string | null | undefined) {
-  return wanted && wanted.startsWith("/") && !wanted.startsWith("//") ? wanted : null;
+  // Solo rutas del mismo sitio: sin "//", sin "\\" (el navegador lo trata como "/") y con el mismo origen.
+  if (!wanted || !wanted.startsWith("/") || wanted.startsWith("//") || wanted.includes("\\")) return null;
+  try {
+    const u = new URL(wanted, location.origin);
+    return u.origin === location.origin ? u.pathname + u.search + u.hash : null;
+  } catch {
+    return null;
+  }
 }
 
 export function FormError({ message }: { message: string | null }) {
@@ -153,7 +160,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {register ? "Crear cuenta con Google" : "Entrar con Google"}
       </Button>
 
-      <div className="my-6 flex items-center gap-3 text-[13px] text-ink-3">
+      <div className="my-6 flex items-center gap-3 text-[13px] text-ink-2">
         <span className="h-px flex-1 bg-line" />o con tu correo<span className="h-px flex-1 bg-line" />
       </div>
 

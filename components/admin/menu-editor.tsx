@@ -385,7 +385,7 @@ function CategoryBlock({
     >
       <header className="flex items-center gap-1 border-b border-line bg-paper/60 px-2 py-2">
         {!readOnly && (
-          <button className="flex h-10 w-8 cursor-grab touch-none items-center justify-center text-ink-3 hover:text-ink" aria-label={`Mover categoría ${cat.name}`} {...s.attributes} {...s.listeners}>
+          <button className="flex h-11 w-8 cursor-grab touch-none items-center justify-center text-ink-3 hover:text-ink" aria-label={`Mover categoría ${cat.name}`} {...s.attributes} {...s.listeners}>
             <GripVertical className="h-5 w-5" />
           </button>
         )}
@@ -396,13 +396,13 @@ function CategoryBlock({
         <span className="num px-2 text-sm text-ink-2">{items.length}</span>
         {!readOnly && (
           <>
-            <button className="btn-ghost h-10 min-h-10 w-10 px-0" onClick={onToggleVisible} aria-label={cat.visible ? `Ocultar ${cat.name}` : `Mostrar ${cat.name}`} title={cat.visible ? "Ocultar" : "Mostrar"}>
+            <button className="btn-ghost h-11 min-h-11 w-11 px-0 sm:h-10 sm:min-h-10 sm:w-10" onClick={onToggleVisible} aria-label={cat.visible ? `Ocultar ${cat.name}` : `Mostrar ${cat.name}`} title={cat.visible ? "Ocultar" : "Mostrar"}>
               {cat.visible ? <Eye className="h-[18px] w-[18px]" /> : <EyeOff className="h-[18px] w-[18px]" />}
             </button>
-            <button className="btn-ghost h-10 min-h-10 w-10 px-0" onClick={onEditCat} aria-label={`Renombrar ${cat.name}`} title="Renombrar">
+            <button className="btn-ghost h-11 min-h-11 w-11 px-0 sm:h-10 sm:min-h-10 sm:w-10" onClick={onEditCat} aria-label={`Renombrar ${cat.name}`} title="Renombrar">
               <Pencil className="h-[18px] w-[18px]" />
             </button>
-            <button className="btn-ghost h-10 min-h-10 w-10 px-0 hover:text-bad" onClick={onDeleteCat} aria-label={`Eliminar ${cat.name}`} title="Eliminar">
+            <button className="btn-ghost h-11 min-h-11 w-11 px-0 sm:h-10 sm:min-h-10 sm:w-10 hover:text-bad" onClick={onDeleteCat} aria-label={`Eliminar ${cat.name}`} title="Eliminar">
               <Trash2 className="h-[18px] w-[18px]" />
             </button>
           </>
@@ -453,7 +453,7 @@ function ItemRow({
       className={`anim-rise flex items-center gap-2 bg-surface px-2 py-2 transition-[background-color] sm:gap-3 ${s.isDragging ? "relative z-10 shadow-lg" : ""}`}
     >
       {!readOnly && (
-        <button className="flex h-10 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-ink-3 hover:text-ink" aria-label={`Mover ${item.name}`} {...s.attributes} {...s.listeners}>
+        <button className="flex h-11 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-ink-3 hover:text-ink" aria-label={`Mover ${item.name}`} {...s.attributes} {...s.listeners}>
           <GripVertical className="h-[18px] w-[18px]" />
         </button>
       )}
@@ -482,7 +482,7 @@ function ItemRow({
         aria-pressed={!!item.featured}
         aria-label={item.featured ? `Quitar ${item.name} de recomendados de la casa` : `Marcar ${item.name} como recomendado de la casa`}
         title={item.featured ? "Recomendado de la casa" : "Marcar como recomendado de la casa"}
-        className={`flex h-10 w-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-50 ${item.featured ? "text-[#D99A06]" : "text-ink-3 hover:text-ink"}`}
+        className={`flex h-11 w-9 shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-50 ${item.featured ? "text-[#D99A06]" : "text-ink-3 hover:text-ink"}`}
       >
         <Star className={`h-[18px] w-[18px] ${item.featured ? "anim-pop fill-current" : ""}`} />
       </button>

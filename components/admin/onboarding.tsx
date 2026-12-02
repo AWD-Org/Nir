@@ -67,7 +67,7 @@ export function Onboarding({ step, needsTerms = false }: { step: 0 | 1 | 2; need
           className="fixed inset-x-0 bottom-0 z-50 max-h-[94dvh] overflow-y-auto outline-none sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-48px)] sm:w-[min(880px,calc(100vw-48px))]"
         >
           <motion.div
-            initial={reduce ? false : { opacity: 0, y: 40, scale: 0.98 }}
+            initial={{ opacity: 0, y: 40, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.6, ease: EASE, delay: 0.1 }}
             className="grid overflow-hidden rounded-t-[24px] bg-surface shadow-[0_40px_100px_-30px_rgba(20,18,16,0.45),0_0_0_1px_rgba(20,18,16,0.06)] sm:grid-cols-[280px_minmax(0,1fr)] sm:rounded-[24px]"
@@ -111,9 +111,9 @@ export function Onboarding({ step, needsTerms = false }: { step: 0 | 1 | 2; need
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={current}
-                  initial={reduce ? false : { opacity: 0, x: 24 }}
+                  initial={{ opacity: 0, x: 24 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, x: -24 }}
+                  exit={{ opacity: 0, x: -24 }}
                   transition={{ duration: 0.35, ease: EASE }}
                 >
                   {current === 0 && <CreateStep needsTerms={needsTerms} onDone={() => router.replace("/admin?bienvenida=logo")} />}

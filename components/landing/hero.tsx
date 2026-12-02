@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, type MotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ficha, Magnetic, Waves } from "@/components/brand/shapes";
 import { Wordmark } from "@/components/ui/logo";
 import { Phone } from "@/components/ui/phone";
@@ -44,10 +44,16 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const p = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
-  const phoneX = useTransform(p, [0, 0.45], [0, -56]);
-  const phoneY = useTransform(p, [0, 0.45], [0, 44]);
-  const phoneR = useTransform(p, [0, 0.45], [6, -2]);
-  const cardR = useTransform(p, [0, 0.45], [-9, -3]);
+  // Con "reducir movimiento" el celular y la ficha se quedan quietos (se decide al montar).
+  const still = useRef(false);
+  useEffect(() => {
+    still.current = !!reduce;
+  }, [reduce]);
+  const k = (v: number) => (still.current ? 0 : Math.min(1, v / 0.45));
+  const phoneX = useTransform(p, (v) => -56 * k(v));
+  const phoneY = useTransform(p, (v) => 44 * k(v));
+  const phoneR = useTransform(p, (v) => 6 - 8 * k(v));
+  const cardR = useTransform(p, (v) => -9 + 6 * k(v));
   const near = useTransform(p, (v) => v > 0.22);
   const words = "Acercan el celular. Ven tu carta.".split(" ");
 
@@ -65,7 +71,7 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
               <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.06em] align-bottom">
                 <motion.span
                   className="inline-block"
-                  initial={reduce ? false : { y: "105%" }}
+                  initial={{ y: "105%" }}
                   animate={{ y: 0 }}
                   transition={{ duration: 0.8, ease: EASE, delay: 0.1 + i * 0.06 }}
                 >
@@ -75,7 +81,7 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
             ))}
           </h1>
           <motion.p
-            initial={reduce ? false : { opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.5 }}
             className="mt-6 max-w-[34em] text-[18px] leading-relaxed text-white/80"
@@ -83,7 +89,7 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
             Una tarjeta en cada mesa o en tu mostrador. Tus clientes ven la carta, te dejan una reseña y entran al Wi-Fi sin descargar nada. Tú actualizas todo desde tu celular.
           </motion.p>
           <motion.div
-            initial={reduce ? false : { opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.62 }}
             className="mt-8 flex flex-wrap items-center gap-3"
@@ -103,10 +109,10 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
         <div className="relative mx-auto h-[460px] w-full max-w-[440px] sm:h-[540px]">
           <motion.div
             className="absolute bottom-10 left-0 w-[260px] sm:w-[300px]"
-            initial={reduce ? false : { opacity: 0, x: -40, rotate: -18 }}
+            initial={{ opacity: 0, x: -40, rotate: -18 }}
             animate={{ opacity: 1, x: 0, rotate: -9 }}
             transition={{ duration: 0.9, ease: EASE, delay: 0.3 }}
-            style={reduce ? undefined : { rotate: cardR }}
+            style={{ rotate: cardR }}
           >
             <Ficha color="var(--color-jitomate)" cut="var(--color-ink)" dot="var(--color-surface)" className="shadow-[0_30px_60px_-24px_rgba(0,0,0,0.7)]">
               <span className="absolute bottom-[12%] left-[8%] text-ink">
@@ -117,10 +123,10 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
           </motion.div>
           <motion.div
             className="absolute right-0 top-0"
-            initial={reduce ? false : { opacity: 0, y: 60 }}
+            initial={{ opacity: 0, y: 60 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, ease: EASE, delay: 0.45 }}
-            style={reduce ? undefined : { x: phoneX, y: phoneY, rotate: phoneR }}
+            style={{ x: phoneX, y: phoneY, rotate: phoneR }}
           >
             <Phone interactive={false} width={230}>
               <NearMenu near={near} />
@@ -137,5 +143,8 @@ function NearMenu({ near }: { near: MotionValue<boolean> }) {
   const reduce = useReducedMotion();
   const [on, setOn] = useState(false);
   useMotionValueEvent(near, "change", setOn);
-  return <MiniMenu highlight={!!reduce || on} />;
+  // Igual en servidor y navegador al cargar; con "reducir movimiento" se resalta al montar.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return <MiniMenu highlight={(mounted && !!reduce) || on} />;
 }

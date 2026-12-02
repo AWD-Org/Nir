@@ -83,6 +83,7 @@ export function ImagePicker({
         accept="image/*"
         className="sr-only"
         tabIndex={-1}
+        aria-label={`Archivo de ${label.toLowerCase()}`}
         onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
       />
     </div>

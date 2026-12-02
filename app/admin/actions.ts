@@ -30,6 +30,9 @@ import { applyMenuImport } from "@/lib/server/menu-import";
 /* ---------- Alta del negocio (RF05, RF06) ---------- */
 
 export async function checkSlug(raw: string) {
+  // Solo para quien está dando de alta su negocio: evita que cualquiera consulte direcciones en masa.
+  const s = await getSession();
+  if (!s) return { slug: "", available: false, message: "Tu sesión terminó. Vuelve a entrar." };
   const slug = slugify(raw);
   const problem = validateSlug(slug);
   if (problem) return { slug, available: false, message: problem };

@@ -198,7 +198,7 @@ function Home({
               </a>
             </p>
           )}
-          <p className="mt-6 text-[13px] opacity-80">
+          <p className="mt-6 text-[13px]">
             Hecho con{" "}
             <a href={SITE_URL} className="underline underline-offset-4">
               Nir®

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, MotionConfig, useReducedMotion } from "motion/react";
 import { Ficha, Tilt, Waves } from "@/components/brand/shapes";
 import { Wordmark } from "@/components/ui/logo";
 
@@ -11,6 +11,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 export function AuthAside() {
   const reduce = useReducedMotion();
   return (
+    <MotionConfig reducedMotion="user">
     <aside className="hidden p-3 lg:sticky lg:top-0 lg:block lg:h-dvh">
       <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-block)] bg-brand p-10 text-white xl:p-14">
         <Link
@@ -30,7 +31,7 @@ export function AuthAside() {
           />
           <motion.div
             className="relative"
-            initial={reduce ? false : { opacity: 0, y: 30, rotate: 12 }}
+            initial={{ opacity: 0, y: 30, rotate: 12 }}
             animate={{ opacity: 1, y: 0, rotate: 6 }}
             transition={{ duration: 1, ease: EASE, delay: 0.2 }}
           >
@@ -47,7 +48,7 @@ export function AuthAside() {
 
         <div className="relative">
           <motion.h2
-            initial={reduce ? false : { opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: EASE, delay: 0.15 }}
             className="max-w-[9em] font-display text-[clamp(40px,3.6vw,56px)] leading-[0.98]"
@@ -60,5 +61,6 @@ export function AuthAside() {
         </div>
       </div>
     </aside>
+    </MotionConfig>
   );
 }
