@@ -15,6 +15,7 @@ import {
   themeSchema,
   wifiSchema,
 } from "@/lib/domain/schemas";
+import { protectedNameProblem } from "@/lib/domain/brands";
 import { slugify, validateSlug } from "@/lib/domain/slug";
 import type { ItemInput } from "@/lib/domain/schemas";
 import type { MenuItem, TenantTheme } from "@/lib/domain/types";
@@ -49,6 +50,8 @@ export async function createBusiness(input: { name: string; slug: string; accept
     if (s.role !== "owner") throw new ActionError("Las cuentas de AMOXTLI® no pueden tener negocio.");
     const name = input.name.trim();
     if (name.length < 2 || name.length > 60) throw new ActionError("Escribe el nombre del negocio (2 a 60 caracteres).");
+    const brand = protectedNameProblem(name);
+    if (brand) throw new ActionError(brand);
     const slug = slugify(input.slug || name);
     const problem = validateSlug(slug);
     if (problem) throw new ActionError(problem);

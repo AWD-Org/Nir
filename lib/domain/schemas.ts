@@ -1,12 +1,18 @@
 import { z } from "zod";
 import { LIMITS, TAGS } from "./constants";
+import { protectedNameProblem } from "./brands";
 import { isGoogleReviewUrl } from "./publish";
 
 const str = (max: number) => z.string().trim().max(max);
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Usa un color #RRGGBB");
 
 export const profileSchema = z.object({
-  name: str(60).min(2, "Escribe el nombre del negocio"),
+  name: str(60)
+    .min(2, "Escribe el nombre del negocio")
+    .superRefine((v, ctx) => {
+      const problem = protectedNameProblem(v);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
   phone: str(30),
   address: str(160),
   hours: str(160),

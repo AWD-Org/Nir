@@ -1,3 +1,5 @@
+import { protectedNameProblem } from "./brands";
+
 /** Rutas de la app que no pueden usarse como slug de un negocio. */
 export const RESERVED_SLUGS = new Set([
   "admin", "console", "api", "img", "entrar", "registro", "recuperar", "salir",
@@ -28,5 +30,5 @@ export function validateSlug(slug: string): string | null {
     return "Solo letras minúsculas, números y guiones; sin guion al inicio o al final.";
   }
   if (RESERVED_SLUGS.has(slug)) return "Ese nombre está reservado. Prueba con otro.";
-  return null;
+  return protectedNameProblem(slug);
 }
