@@ -180,7 +180,8 @@ test("visita 1 completa y toque de tarjeta", async ({ page }) => {
   await expect(page.getByText("2 productos en 1 categorías")).toBeVisible();
   await page.getByRole("button", { name: "Cargar 2 productos" }).click();
   await expect(page.getByText(/Carta cargada: 2 productos/)).toBeVisible();
-  await page.waitForLoadState("load");
+  // El panel recarga para mostrar la carta nueva.
+  await page.waitForEvent("load");
   await shot(page, "admin-carta");
 
   /* Persistencia al recargar */

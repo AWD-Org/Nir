@@ -227,7 +227,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
         title="Cargar carta desde archivo"
         description="Pega o sube un CSV. Antes de cargar ves cómo queda y qué líneas tienen errores."
       >
-        <MenuImport currentItems={count} onDone={() => location.reload()} />
+        <MenuImport currentItems={count} onDone={() => setTimeout(() => location.reload(), 1400)} />
       </Sheet>
 
       <Sheet open={showPreview} onOpenChange={setShowPreview} title="Así lo ve el comensal">
