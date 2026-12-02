@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, Select } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Ban, Download, Eye, Loader2, Nfc, RefreshCw } from "lucide-react";
@@ -93,31 +94,16 @@ export function PaymentForm({ tenantId }: { tenantId: string }) {
         exec(() => recordPayment(tenantId, { concept: f.concept, amountCents: cents, method: f.method, reference: f.reference, paidAt: f.paidAt }), "Pago registrado", () => setF((x) => ({ ...x, amount: "", reference: "" })));
       }}
     >
-      <div>
-        <label className="label" htmlFor="pay-concept">Concepto</label>
-        <select id="pay-concept" className="field" value={f.concept} onChange={(e) => setF({ ...f, concept: e.target.value as PaymentConcept })}>
-          {(Object.keys(CONCEPT_LABELS) as PaymentConcept[]).map((c) => <option key={c} value={c}>{CONCEPT_LABELS[c]}</option>)}
-        </select>
-      </div>
-      <div>
-        <label className="label" htmlFor="pay-amount">Monto (MXN)</label>
-        <input id="pay-amount" className="field num" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
-      </div>
-      <div>
-        <label className="label" htmlFor="pay-method">Método</label>
-        <select id="pay-method" className="field" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>
-          <option value="transfer">Transferencia</option>
-          <option value="stripe_link">Liga de pago</option>
-        </select>
-      </div>
-      <div>
-        <label className="label" htmlFor="pay-date">Fecha de pago</label>
-        <input id="pay-date" type="date" className="field" value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} />
-      </div>
-      <div className="sm:col-span-2">
-        <label className="label" htmlFor="pay-ref">Folio o referencia</label>
-        <input id="pay-ref" className="field" maxLength={80} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
-      </div>
+      <Select id="pay-concept" label="Concepto" value={f.concept} onChange={(e) => setF({ ...f, concept: e.target.value as PaymentConcept })}>
+        {(Object.keys(CONCEPT_LABELS) as PaymentConcept[]).map((c) => <option key={c} value={c}>{CONCEPT_LABELS[c]}</option>)}
+      </Select>
+      <Field id="pay-amount" label="Monto (MXN)" prefix="$" inputClassName="num" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+      <Select id="pay-method" label="Método" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>
+        <option value="transfer">Transferencia</option>
+        <option value="stripe_link">Liga de pago</option>
+      </Select>
+      <Field id="pay-date" type="date" label="Fecha de pago" value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} />
+      <Field id="pay-ref" className="sm:col-span-2" label="Folio o referencia" maxLength={80} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
       <div className="sm:col-span-2">
         <button className="btn-dark w-full sm:w-auto" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}Registrar pago</button>
         <p className="hint">Mensualidad y anualidad extienden la vigencia; si se pagan antes de entregar tarjetas, cuentan desde la entrega.</p>
@@ -132,12 +118,9 @@ export function DeliveryForm({ tenantId, delivered }: { tenantId: string; delive
   const { pending, exec } = useAction();
   const [date, setDate] = useState(today());
   return (
-    <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => recordDelivery(tenantId, date), "Entrega registrada; el primer cobro queda a un mes"); }}>
-      <div>
-        <label className="label" htmlFor="del-date">Fecha de entrega</label>
-        <input id="del-date" type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />
-      </div>
-      <button className="btn-secondary" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}{delivered ? "Corregir entrega" : "Registrar entrega"}</button>
+    <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => recordDelivery(tenantId, date), "Entrega registrada; el primer cobro queda a un mes"); }}>
+      <Field id="del-date" type="date" label="Fecha de entrega" value={date} onChange={(e) => setDate(e.target.value)} />
+      <button className="btn-secondary min-h-14" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}{delivered ? "Corregir entrega" : "Registrar entrega"}</button>
       {delivered && <p className="w-full text-sm text-ink-2">Entregadas el {formatDate(delivered)}.</p>}
     </form>
   );
@@ -201,13 +184,10 @@ export function CardsPanel({ tenant, cards }: { tenant: Tenant; cards: Card[] })
 
   return (
     <div className="space-y-4">
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => generateCards(tenant.id, Number(tables)), "Tarjetas generadas"); }}>
-        <div>
-          <label className="label" htmlFor="tables">Mesas</label>
-          <input id="tables" type="number" min={1} max={100} className="field num w-28" value={tables} onChange={(e) => setTables(e.target.value)} />
-        </div>
-        <button className="btn-dark" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}Generar tarjetas</button>
-        <button type="button" className="btn-secondary" disabled={pdfBusy || live.length === 0} onClick={() => downloadPdf(live)}>
+      <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => generateCards(tenant.id, Number(tables)), "Tarjetas generadas"); }}>
+        <Field id="tables" type="number" min={1} max={100} label="Mesas" className="w-28" inputClassName="num" value={tables} onChange={(e) => setTables(e.target.value)} />
+        <button className="btn-dark min-h-14" disabled={pending}>{pending && <Loader2 className="h-4 w-4 animate-spin" />}Generar tarjetas</button>
+        <button type="button" className="btn-secondary min-h-14" disabled={pdfBusy || live.length === 0} onClick={() => downloadPdf(live)}>
           {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} PDF para imprenta
         </button>
         <p className="w-full text-sm text-ink-2">
@@ -276,12 +256,9 @@ export function SlugForm({ tenantId, slug }: { tenantId: string; slug: string })
   const { pending, exec } = useAction();
   const [value, setValue] = useState(slug);
   return (
-    <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => changeSlug(tenantId, value), "Dirección cambiada; la anterior redirige a la nueva"); }}>
-      <div className="min-w-0 flex-1">
-        <label className="label" htmlFor="slug-new">Nueva dirección</label>
-        <input id="slug-new" className="field num" value={value} onChange={(e) => setValue(e.target.value.toLowerCase())} />
-      </div>
-      <button className="btn-secondary" disabled={pending || value === slug}>Cambiar</button>
+    <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => changeSlug(tenantId, value), "Dirección cambiada; la anterior redirige a la nueva"); }}>
+      <Field id="slug-new" label="Nueva dirección" className="min-w-0 flex-1" inputClassName="num" value={value} onChange={(e) => setValue(e.target.value.toLowerCase())} />
+      <button className="btn-secondary min-h-14" disabled={pending || value === slug}>Cambiar</button>
       <p className="w-full text-sm text-ink-2">Las tarjetas grabadas con la dirección anterior siguen funcionando.</p>
     </form>
   );

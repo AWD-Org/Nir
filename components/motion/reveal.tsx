@@ -77,3 +77,24 @@ export function CountUp({ value, className }: { value: number; className?: strin
     </motion.span>
   );
 }
+
+/** Contenedor que hace aparecer a sus `StaggerItem` uno tras otro al montar (pantallas del panel). */
+export function Stagger({ children, className, gap = 0.05 }: { children: React.ReactNode; className?: string; gap?: number }) {
+  return (
+    <motion.div className={className} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: gap, delayChildren: 0.04 } } }}>
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerItem({ children, className, as = "div" }: { children: React.ReactNode; className?: string; as?: "div" | "li" | "section" }) {
+  const M = motion[as];
+  return (
+    <M
+      className={className}
+      variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } } }}
+    >
+      {children}
+    </M>
+  );
+}

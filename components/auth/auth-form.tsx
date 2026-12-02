@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, Working } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { authMessage, finishGoogle, googlePending, loginEmail, loginGoogle, registerEmail } from "./auth-client";
 import { GoogleGlyph } from "./google-button";
 
@@ -125,68 +126,46 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        {register && (
-          <div>
-            <label htmlFor="name" className="label">Tu nombre</label>
-            <input id="name" className="field" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-        )}
+        {register && <Field id="name" label="Tu nombre" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
+        <Field id="email" type="email" inputMode="email" label="Correo" autoComplete="email" placeholder="tu@negocio.mx" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <div>
-          <label htmlFor="email" className="label">Correo</label>
-          <input
-            id="email"
-            type="email"
-            inputMode="email"
-            className="field"
-            autoComplete="email"
-            placeholder="tu@negocio.mx"
+          <Field
+            id="password"
+            type={show ? "text" : "password"}
+            label="Contraseña"
+            autoComplete={register ? "new-password" : "current-password"}
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            minLength={register ? 8 : undefined}
+            hint={register ? "Mínimo 8 caracteres." : undefined}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            suffix={
+              <button
+                type="button"
+                onClick={() => setShow((v) => !v)}
+                aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-pressed={show}
+                className="flex h-10 w-10 items-center justify-center rounded-[8px] text-ink-2 transition-colors hover:bg-paper hover:text-ink"
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={show ? "off" : "on"}
+                    initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.6, rotate: 20 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                  </motion.span>
+                </AnimatePresence>
+              </button>
+            }
           />
-        </div>
-        <div>
-          <div className="flex items-baseline justify-between">
-            <label htmlFor="password" className="label">Contraseña</label>
-            {!register && (
-              <Link href="/recuperar" className="text-sm font-medium text-brand underline-offset-4 hover:underline">
-                ¿La olvidaste?
-              </Link>
-            )}
-          </div>
-          <div className="relative">
-            <input
-              id="password"
-              type={show ? "text" : "password"}
-              className="field pr-12"
-              autoComplete={register ? "new-password" : "current-password"}
-              required
-              minLength={register ? 8 : undefined}
-              aria-describedby={register ? "password-hint" : undefined}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <button
-              type="button"
-              onClick={() => setShow((v) => !v)}
-              aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}
-              aria-pressed={show}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[8px] text-ink-2 transition-colors hover:bg-paper hover:text-ink"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={show ? "off" : "on"}
-                  initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, scale: 0.6, rotate: 20 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-                </motion.span>
-              </AnimatePresence>
-            </button>
-          </div>
-          {register && <p id="password-hint" className="hint">Mínimo 8 caracteres.</p>}
+          {!register && (
+            <Link href="/recuperar" className="mt-2 inline-block text-sm font-medium text-brand underline-offset-4 hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          )}
         </div>
 
         {register && (

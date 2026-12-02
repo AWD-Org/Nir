@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { authMessage, resetPassword } from "@/components/auth/auth-client";
 import { FormError } from "@/components/auth/auth-form";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 
 export function ResetForm() {
   const [email, setEmail] = useState("");
@@ -48,10 +49,7 @@ export function ResetForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      <div>
-        <label htmlFor="email" className="label">Correo de tu cuenta</label>
-        <input id="email" type="email" inputMode="email" required className="field" autoComplete="email" placeholder="tu@negocio.mx" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
+      <Field id="email" type="email" inputMode="email" required label="Correo de tu cuenta" autoComplete="email" placeholder="tu@negocio.mx" value={email} onChange={(e) => setEmail(e.target.value)} />
       <FormError message={error} />
       <Button type="submit" loading={state === "busy"} className="w-full">
         Mandarme el enlace

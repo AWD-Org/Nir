@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { MenuEditor } from "@/components/admin/menu-editor";
 import { PageEditor } from "@/components/admin/page-editor";
 import { AdminShell } from "@/components/admin/shell";
+import { HomeView } from "@/components/admin/home-view";
+import { Onboarding } from "@/components/admin/onboarding";
 import { PublicView } from "@/components/public/public-view";
 import { emptyBilling } from "@/lib/domain/billing";
 import { DEFAULT_BUTTONS } from "@/lib/domain/constants";
@@ -89,6 +91,23 @@ export default async function Harness({ params }: { params: Promise<{ screen: st
   const shell = (c: React.ReactNode) => (
     <AdminShell tenant={{ name: t.name, slug: t.slug, status: t.status }} readOnly={false} viewingAs={false} userEmail="dueno@ejemplo.mx">{c}</AdminShell>
   );
+  const home = (
+    <HomeView
+      d={{
+        name: t.name, slug: t.slug, live: false, today: 12, week: 86, items: 14,
+        checklist: [
+          { done: true, label: "Sube tu logo", href: "#" },
+          { done: true, label: "Agrega tus primeros 5 productos (5/5)", href: "#" },
+          { done: false, label: "Pega tu enlace de reseñas de Google", href: "#" },
+          { done: false, label: "Agrega al menos una red social", href: "#" },
+          { done: false, label: "Escribe tu horario", href: "#" },
+        ],
+      }}
+    />
+  );
+  if (screen === "inicio") return shell(home);
+  if (screen === "bienvenida") return shell(<><div inert aria-hidden>{home}</div><Onboarding step={0} needsTerms /></>);
+  if (screen === "bienvenida-logo") return shell(<>{home}<Onboarding step={1} /></>);
   if (screen === "carta") return shell(<MenuEditor tenant={t} initial={fakeDraft()} readOnly={false} />);
   if (screen === "carta-vacia") return shell(<MenuEditor tenant={t} initial={{ categories: {}, items: {}, itemCount: 0, updatedAt: "", updatedBy: "" }} readOnly={false} />);
   if (screen === "pagina") return shell(<PageEditor initial={t} draft={fakeDraft()} readOnly={false} hasCards={false} />);

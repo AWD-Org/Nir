@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, Select, TextArea } from "@/components/ui/field";
 import {
   closestCenter,
   DndContext,
@@ -141,7 +142,7 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
             if (r.ok && r.data) setDraft((d) => ({ ...d, categories: { ...d.categories, ...(r.data as Record<string, MenuCategory>) } }));
           }} onCustom={() => setCatDialog({ id: null, name: "", visible: true })} />
         ) : (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <DndContext id="carta-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={cats.map(([id]) => `cat:${id}`)} strategy={verticalListSortingStrategy}>
               <div className="mt-6 space-y-5">
                 {cats.map(([cid, cat], ci) => (
@@ -634,31 +635,16 @@ function ItemSheet({
       >
         <form id="item-form" onSubmit={submit} className="space-y-5">
           <fieldset disabled={readOnly} className="space-y-5">
-            <div>
-              <label htmlFor="i-name" className="label">Nombre</label>
-              <input id="i-name" className="field" maxLength={80} value={form.name} onChange={(e) => set("name", e.target.value)} autoFocus={!id} />
-            </div>
-            <div>
-              <label htmlFor="i-desc" className="label">Descripción <span className="font-normal text-ink-2">(opcional)</span></label>
-              <textarea id="i-desc" className="field min-h-20 resize-y" maxLength={280} value={form.description} onChange={(e) => set("description", e.target.value)} />
-            </div>
+            <Field id="i-name" label="Nombre del producto" maxLength={80} value={form.name} onChange={(e) => set("name", e.target.value)} autoFocus={!id} />
+            <TextArea id="i-desc" label="Descripción (opcional)" maxLength={280} value={form.description} onChange={(e) => set("description", e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="i-cat" className="label">Categoría</label>
-                <select id="i-cat" className="field" value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
-                  {cats.map(([cid, c]) => (
-                    <option key={cid} value={cid}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
+              <Select id="i-cat" label="Categoría" value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
+                {cats.map(([cid, c]) => (
+                  <option key={cid} value={cid}>{c.name}</option>
+                ))}
+              </Select>
               {form.variants.length === 0 && (
-                <div>
-                  <label htmlFor="i-price" className="label">Precio</label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">$</span>
-                    <input id="i-price" inputMode="decimal" className="field num pl-7" value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="0" />
-                  </div>
-                </div>
+                <Field id="i-price" label="Precio" prefix="$" inputMode="decimal" inputClassName="num" value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="0" />
               )}
             </div>
 
@@ -681,12 +667,9 @@ function ItemSheet({
               {form.variants.length > 0 && (
                 <ul className="mt-3 space-y-2">
                   {form.variants.map((v, i) => (
-                    <li key={i} className="flex gap-2">
-                      <input aria-label={`Nombre de la variante ${i + 1}`} className="field flex-1" placeholder="Nombre" value={v.name} maxLength={30} onChange={(e) => set("variants", form.variants.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                      <div className="relative w-28">
-                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">$</span>
-                        <input aria-label={`Precio de la variante ${i + 1}`} inputMode="decimal" className="field num pl-7" value={v.price} onChange={(e) => set("variants", form.variants.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
-                      </div>
+                    <li key={i} className="flex items-center gap-2">
+                      <Field className="flex-1" label={`Variante ${i + 1}`} placeholder="Chico, copa, botella…" value={v.name} maxLength={30} onChange={(e) => set("variants", form.variants.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                      <Field className="w-32" label="Precio" prefix="$" inputMode="decimal" inputClassName="num" value={v.price} onChange={(e) => set("variants", form.variants.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
                       <button type="button" className="btn-ghost w-11 px-0" aria-label={`Quitar variante ${i + 1}`} onClick={() => set("variants", form.variants.filter((_, j) => j !== i))}>
                         <X className="h-4 w-4" />
                       </button>
@@ -795,9 +778,7 @@ function CategorySheet({
           });
         }}
       >
-        <label htmlFor="c-name" className="label">Nombre</label>
-        <input id="c-name" className="field" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Por ejemplo, Mezcales" />
-        {error && <p role="alert" className="mt-3 text-[15px] text-bad">{error}</p>}
+        <Field id="c-name" label="Nombre de la categoría" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Por ejemplo, Mezcales" error={error} />
       </form>
     </Sheet>
   );

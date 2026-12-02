@@ -1,5 +1,6 @@
 "use client";
 
+import { TextArea } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { AlertTriangle, Download, FileUp, Loader2 } from "lucide-react";
@@ -85,18 +86,16 @@ export function MenuImport({
         />
       </div>
 
-      <div>
-        <label htmlFor="menu-csv" className="label">O pega aquí el contenido</label>
-        <textarea
-          id="menu-csv"
-          className="field num min-h-36 resize-y text-[13px] leading-relaxed"
-          placeholder={IMPORT_TEMPLATE}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          spellCheck={false}
-        />
-        <p className="hint">Columnas: categoria, producto, descripcion, precio, variantes (Copa:90|Botella:1200), etiquetas (picante|vegetariano), disponible (si/no).</p>
-      </div>
+      <TextArea
+        id="menu-csv"
+        label="O pega aquí el contenido"
+        inputClassName="num min-h-36 text-[13px] leading-relaxed"
+        placeholder={IMPORT_TEMPLATE}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        spellCheck={false}
+        hint="Columnas: categoria, producto, descripcion, precio, variantes (Copa:90|Botella:1200), etiquetas (picante|vegetariano), disponible (si/no)."
+      />
 
       {parsed && (
         <div className="anim-rise space-y-3">

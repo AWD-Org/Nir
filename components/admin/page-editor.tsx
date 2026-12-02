@@ -1,5 +1,6 @@
 "use client";
 
+import { Field } from "@/components/ui/field";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -173,24 +174,19 @@ function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCar
           }}
         />
       </div>
-      <div>
-        <label htmlFor="p-name" className="label">Nombre</label>
-        <input id="p-name" className="field" maxLength={60} value={v.name} disabled={hasCards} onChange={(e) => set("name", e.target.value)} />
-        {hasCards && <p className="hint">El nombre ya está en tus tarjetas. Para cambiarlo, escríbenos.</p>}
-      </div>
-      <div>
-        <label htmlFor="p-hours" className="label">Horario</label>
-        <input id="p-hours" className="field" maxLength={160} placeholder="Mar a dom, 13:00 a 23:00" value={v.hours} onChange={(e) => set("hours", e.target.value)} />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="p-address" className="label">Dirección</label>
-          <input id="p-address" className="field" maxLength={160} placeholder="Calle, número y colonia" value={v.address} onChange={(e) => set("address", e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="p-phone" className="label">Teléfono</label>
-          <input id="p-phone" className="field" type="tel" maxLength={30} value={v.phone} onChange={(e) => set("phone", e.target.value)} />
-        </div>
+      <Field
+        id="p-name"
+        label="Nombre del negocio"
+        maxLength={60}
+        value={v.name}
+        disabled={hasCards}
+        onChange={(e) => set("name", e.target.value)}
+        hint={hasCards ? "El nombre ya está en tus tarjetas. Para cambiarlo, escríbenos." : undefined}
+      />
+      <Field id="p-hours" label="Horario" maxLength={160} placeholder="Mar a dom, 13:00 a 23:00" value={v.hours} onChange={(e) => set("hours", e.target.value)} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field id="p-address" label="Dirección" maxLength={160} placeholder="Calle, número y colonia" value={v.address} onChange={(e) => set("address", e.target.value)} />
+        <Field id="p-phone" label="Teléfono" type="tel" maxLength={30} value={v.phone} onChange={(e) => set("phone", e.target.value)} />
       </div>
     </Section>
   );
@@ -221,22 +217,31 @@ function LinksSection({ t, setT, readOnly }: SectionProps) {
         return r;
       }}
     >
-      <div>
-        <label htmlFor="l-review" className="label">Enlace para reseñas de Google</label>
-        <input id="l-review" className="field" inputMode="url" placeholder="https://g.page/r/..." value={t.links.googleReviewUrl} onChange={(e) => set("googleReviewUrl", e.target.value)} />
-        <p className="hint">
-          En tu Perfil de Negocio de Google, toca &ldquo;Pedir reseñas&rdquo; y copia el enlace. El botón se muestra igual a todos tus comensales.
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Field
+        id="l-review"
+        label="Enlace para reseñas de Google"
+        inputMode="url"
+        placeholder="https://g.page/r/..."
+        value={t.links.googleReviewUrl}
+        onChange={(e) => set("googleReviewUrl", e.target.value)}
+        hint={<>En tu Perfil de Negocio de Google, toca &ldquo;Pedir reseñas&rdquo; y copia el enlace. El botón se muestra igual a todos tus comensales.</>}
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
         {SOCIAL_FIELDS.map((f) => (
-          <div key={f.key}>
-            <label htmlFor={`l-${f.key}`} className="label flex items-center gap-2">
-              <SocialIcon k={f.key} className="h-4 w-4" /> {SOCIAL_LABELS[f.key]}
-            </label>
-            <input id={`l-${f.key}`} className="field" placeholder={f.placeholder} value={t.links[f.key]} onChange={(e) => set(f.key, e.target.value)} inputMode={f.key === "whatsapp" ? "tel" : "text"} />
-            {f.hint && <p className="hint">{f.hint}</p>}
-          </div>
+          <Field
+            key={f.key}
+            id={`l-${f.key}`}
+            label={
+              <span className="inline-flex items-center gap-1.5">
+                <SocialIcon k={f.key} className="h-3.5 w-3.5" /> {SOCIAL_LABELS[f.key]}
+              </span>
+            }
+            placeholder={f.placeholder}
+            value={t.links[f.key]}
+            onChange={(e) => set(f.key, e.target.value)}
+            inputMode={f.key === "whatsapp" ? "tel" : "text"}
+            hint={f.hint}
+          />
         ))}
       </div>
     </Section>
@@ -267,15 +272,9 @@ function WifiSection({ t, setT, readOnly }: SectionProps) {
         </div>
         <Switch checked={t.wifi.enabled} onCheckedChange={(v) => set({ enabled: v })} label="Mostrar Wi-Fi" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="w-ssid" className="label">Nombre de la red</label>
-          <input id="w-ssid" className="field" maxLength={32} value={t.wifi.ssid} onChange={(e) => set({ ssid: e.target.value })} />
-        </div>
-        <div>
-          <label htmlFor="w-pass" className="label">Contraseña</label>
-          <input id="w-pass" className="field num" maxLength={63} value={t.wifi.password} onChange={(e) => set({ password: e.target.value })} autoComplete="off" />
-        </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field id="w-ssid" label="Nombre de la red" maxLength={32} value={t.wifi.ssid} onChange={(e) => set({ ssid: e.target.value })} />
+        <Field id="w-pass" label="Contraseña de la red" inputClassName="num" maxLength={63} value={t.wifi.password} onChange={(e) => set({ password: e.target.value })} autoComplete="off" />
       </div>
     </Section>
   );
@@ -318,7 +317,7 @@ function ButtonsSection({ t, setT, readOnly, hasMenu }: SectionProps & { hasMenu
         return r;
       }}
     >
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id="botones-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={t.buttons.map((b) => b.key)} strategy={verticalListSortingStrategy}>
           <ul className="divide-y divide-line rounded-lg border border-line">
             {t.buttons.map((b) => (
@@ -438,31 +437,30 @@ function ThemeSection({ t, setT, readOnly, onMenuStyle }: SectionProps & { onMen
 function ColorField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
   const [text, setText] = useState(value);
   return (
-    <div>
-      <label htmlFor={id} className="label">{label}</label>
-      <div className="flex gap-2">
-        <input
-          type="color"
-          aria-label={`${label}: selector`}
-          value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}
-          onChange={(e) => {
-            setText(e.target.value.toUpperCase());
-            onChange(e.target.value.toUpperCase());
-          }}
-          className="h-11 w-14 cursor-pointer rounded-md border border-line-2 bg-surface p-1"
-        />
-        <input
-          id={id}
-          className="field num uppercase"
-          maxLength={7}
-          value={text}
-          onChange={(e) => {
-            const v = e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}`;
-            setText(v);
-            if (/^#[0-9a-f]{6}$/i.test(v)) onChange(v.toUpperCase());
-          }}
-        />
-      </div>
+    <div className="flex gap-2">
+      <input
+        type="color"
+        aria-label={`${label}: selector`}
+        value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}
+        onChange={(e) => {
+          setText(e.target.value.toUpperCase());
+          onChange(e.target.value.toUpperCase());
+        }}
+        className="h-14 w-14 shrink-0 cursor-pointer rounded-[var(--radius-ctl)] border border-line-2 bg-surface p-1.5"
+      />
+      <Field
+        id={id}
+        label={label}
+        className="flex-1"
+        inputClassName="num uppercase"
+        maxLength={7}
+        value={text}
+        onChange={(e) => {
+          const v = e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}`;
+          setText(v);
+          if (/^#[0-9a-f]{6}$/i.test(v)) onChange(v.toUpperCase());
+        }}
+      />
     </div>
   );
 }
