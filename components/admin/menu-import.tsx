@@ -4,7 +4,8 @@ import { useBusy } from "@/lib/client/use-busy";
 import { TextArea } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, Download, FileUp, Loader2 } from "lucide-react";
+import { AlertTriangle, Download, FileUp } from "lucide-react";
+import { Working } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/confirm";
 import { TAGS } from "@/lib/domain/constants";
@@ -146,17 +147,17 @@ export function MenuImport({
           <fieldset className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
             <legend className="sr-only">Qué hacer con la carta actual</legend>
             <label className="flex items-center gap-2">
-              <input type="radio" name="mode" className="h-4 w-4 accent-[#D60451]" checked={mode === "append"} onChange={() => setMode("append")} />
+              <input type="radio" name="mode" className="h-4 w-4 accent-[var(--color-brand)]" checked={mode === "append"} onChange={() => setMode("append")} />
               Agregar a la carta actual <span className="num text-ink-2">({currentItems} productos)</span>
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" name="mode" className="h-4 w-4 accent-[#D60451]" checked={mode === "replace"} onChange={() => setMode("replace")} />
+              <input type="radio" name="mode" className="h-4 w-4 accent-[var(--color-brand)]" checked={mode === "replace"} onChange={() => setMode("replace")} />
               Reemplazar la carta completa
             </label>
           </fieldset>
 
           <button className="btn-dark" disabled={!ready || pending} onClick={() => (mode === "replace" && currentItems > 0 ? setConfirm(true) : load())}>
-            {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {pending && <Working />}
             Cargar {parsed.items.length} productos
           </button>
         </div>

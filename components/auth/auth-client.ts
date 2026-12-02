@@ -1,18 +1,17 @@
 "use client";
 
-import {
-  createUserWithEmailAndPassword,
-  getRedirectResult,
-  sendEmailVerification,
-  GoogleAuthProvider,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithRedirect,
-  signOut,
-  updateProfile,
-  type User,
-} from "firebase/auth";
-import { clientAuth } from "@/lib/firebase/client";
+import type { User } from "firebase/auth";
+
+/**
+ * El SDK de acceso de Firebase pesa ~100 kB: se carga al usarlo (enviar el formulario, salir, volver de
+ * Google), no al abrir entrar ni el panel. `auth` espera a que se restaure la sesión guardada.
+ */
+async function fb() {
+  const [sdk, { clientAuth }] = await Promise.all([import("firebase/auth"), import("@/lib/firebase/client")]);
+  const auth = clientAuth();
+  await auth.authStateReady();
+  return { ...sdk, auth };
+}
 
 const MESSAGES: Record<string, string> = {
   "auth/invalid-credential": "Correo o contraseña incorrectos.",
@@ -60,6 +59,7 @@ export class EmailNotVerified extends Error {
 export async function sendVerification(user: User): Promise<string | null> {
   try {
     // Sin dirección de regreso: así no depende de que el dominio esté autorizado en Firebase.
+    const { sendEmailVerification } = await fb();
     await sendEmailVerification(user);
     return null;
   } catch (e) {
@@ -89,12 +89,14 @@ export async function startSession(
 }
 
 export async function loginEmail(email: string, password: string) {
-  const cred = await signInWithEmailAndPassword(clientAuth(), email.trim(), password);
+  const { signInWithEmailAndPassword, auth } = await fb();
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
   return startSession(cred.user);
 }
 
 export async function registerEmail(name: string, email: string, password: string) {
-  const cred = await createUserWithEmailAndPassword(clientAuth(), email.trim(), password);
+  const { createUserWithEmailAndPassword, updateProfile, auth } = await fb();
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   if (name.trim()) await updateProfile(cred.user, { displayName: name.trim() });
   // El enlace de verificación sale desde el alta; en el panel queda como pendiente hasta confirmarlo.
   void sendVerification(cred.user);
@@ -129,16 +131,18 @@ export async function loginGoogle(acceptTerms: boolean, wanted: string | null) {
   } catch {
     /* sin almacenamiento: Firebase avisará con auth/web-storage-unsupported */
   }
+  const { GoogleAuthProvider, signInWithRedirect, auth } = await fb();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  await signInWithRedirect(clientAuth(), provider);
+  await signInWithRedirect(auth, provider);
 }
 
 /** Completa el acceso con Google al regresar. Devuelve null si no había nada pendiente. */
 export async function finishGoogle(): Promise<{ next: string; wanted: string | null } | null> {
   const pending = readPending();
   try {
-    const result = await getRedirectResult(clientAuth());
+    const { getRedirectResult, auth } = await fb();
+    const result = await getRedirectResult(auth);
     if (!result) return null;
     const next = await startSession(result.user, { acceptTerms: !!pending?.acceptTerms });
     return { next, wanted: pending?.wanted ?? null };
@@ -150,12 +154,14 @@ export async function finishGoogle(): Promise<{ next: string; wanted: string | n
 }
 
 export async function resetPassword(email: string) {
-  await sendPasswordResetEmail(clientAuth(), email.trim(), { url: `${location.origin}/entrar` });
+  const { sendPasswordResetEmail, auth } = await fb();
+  await sendPasswordResetEmail(auth, email.trim(), { url: `${location.origin}/entrar` });
 }
 
 /** Renueva la sesión después de que el servidor cambió los permisos (por ejemplo, al crear el negocio). */
 export async function refreshSession() {
-  const user = clientAuth().currentUser;
+  const { auth } = await fb();
+  const user = auth.currentUser;
   if (!user) return false;
   await startSession(user, { force: true });
   return true;
@@ -168,6 +174,6 @@ export async function refreshSession() {
 export async function logout(go = true) {
   const timeout = (ms: number) => new Promise((r) => setTimeout(r, ms));
   await Promise.race([fetch("/api/session", { method: "DELETE", keepalive: true }).catch(() => {}), timeout(4000)]);
-  await Promise.race([signOut(clientAuth()).catch(() => {}), timeout(1500)]);
+  await Promise.race([fb().then(({ signOut, auth }) => signOut(auth)).catch(() => {}), timeout(1500)]);
   if (go) window.location.replace("/entrar");
 }

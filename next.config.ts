@@ -1,27 +1,31 @@
 import type { NextConfig } from "next";
 
+const dev = process.env.NODE_ENV !== "production";
+const emulators = process.env.NEXT_PUBLIC_USE_EMULATORS === "true";
+
+function csp() {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline' https://apis.google.com${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    `connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com${emulators ? " http://127.0.0.1:9099 http://localhost:9099" : ""}${dev ? " ws: http://localhost:*" : ""}`,
+    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    ...(dev || emulators ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-  // CSP en modo de reporte: Next necesita scripts en línea; el siguiente paso es pasarla a nonces y aplicarla.
-  {
-    key: "Content-Security-Policy-Report-Only",
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://apis.google.com",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https:",
-      "font-src 'self' data:",
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com",
-      "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join("; "),
-  },
 ];
 
 // Ayudante de acceso de Firebase servido desde el dominio de la app (ver lib/firebase/client.ts).
@@ -38,7 +42,13 @@ const config: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // CSP aplicada en la app. Next necesita scripts en línea (sin nonces para no volver dinámicas todas las
+      // páginas); lo demás queda cerrado: sin scripts de otros dominios, sin objetos, sin marcos ajenos.
+      // El ayudante de acceso de Firebase (/__/auth) trae sus propios scripts y queda fuera.
+      { source: "/((?!__/).*)", headers: [{ key: "Content-Security-Policy", value: csp() }] },
+    ];
   },
 };
 

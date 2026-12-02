@@ -64,7 +64,7 @@ export default function Landing() {
               <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Legal">
                 <Link href="/terminos" className="hover:text-white">Términos de servicio</Link>
                 <Link href="/privacidad" className="hover:text-white">Aviso de privacidad</Link>
-                <a href="mailto:hello@amoxtli.tech" className="hover:text-white">hello@amoxtli.tech</a>
+                <a href="mailto:nir@amoxtli.tech" className="hover:text-white">nir@amoxtli.tech</a>
               </nav>
               <p>Nir® es un producto de AMOXTLI®</p>
             </div>

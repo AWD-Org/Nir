@@ -2,7 +2,8 @@
  * Datos de prueba para el emulador local (nunca en producción).
  *   npm run emulators   (en otra terminal)
  *   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed
- * Crea: superadmin@nir.test / vendedor@nir.test / dueno@nir.test (contraseña: nir-prueba-2026)
+ * Crea: superadmin@nir.test (cuenta de AMOXTLI®) / vendedor@nir.test (rol antiguo, debe perder el acceso) /
+ *       dueno@nir.test (contraseña: nir-prueba-2026)
  * y el negocio ficticio "Bar de Prueba" activo con carta y 6 tarjetas.
  */
 import { Timestamp } from "firebase-admin/firestore";
