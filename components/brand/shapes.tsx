@@ -43,7 +43,7 @@ export function Waves({
   }, [follow, reduce, mx, my]);
 
   return (
-    <svg ref={ref} viewBox="0 0 400 400" className={`pointer-events-none ${className}`} aria-hidden>
+    <svg ref={ref} viewBox="0 0 400 400" className={`pointer-events-none overflow-visible ${className}`} aria-hidden>
       {Array.from({ length: rings }, (_, i) => (
         <motion.circle
           key={i}

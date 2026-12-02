@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: "Crear cuenta", robots: { index: fals
 export default function Page() {
   return (
     <>
-      <h1 className="text-[28px] font-semibold leading-tight">Crea la cuenta de tu negocio</h1>
+      <h1 className="font-display text-[32px] leading-[1.02]">Crea tu cuenta</h1>
       <p className="mt-2 text-ink-2">
-        Arma tu página y tu carta desde hoy. Se publica cuando instalamos tus tarjetas Nir.
+        Arma tu página y tu carta desde hoy. Se publica el día que instalamos tus tarjetas.
       </p>
       <div className="mt-8">
         <Suspense>
@@ -19,7 +19,7 @@ export default function Page() {
       </div>
       <p className="mt-8 text-center text-[15px] text-ink-2">
         ¿Ya tienes cuenta?{" "}
-        <Link href="/entrar" className="font-medium text-brand-strong underline-offset-4 hover:underline">
+        <Link href="/entrar" className="font-semibold text-brand underline-offset-4 hover:underline">
           Entra
         </Link>
       </p>

@@ -2,10 +2,11 @@
 
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   GoogleAuthProvider,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
   type User,
@@ -20,8 +21,9 @@ const MESSAGES: Record<string, string> = {
   "auth/weak-password": "Usa una contraseña de al menos 8 caracteres.",
   "auth/invalid-email": "Revisa el correo.",
   "auth/too-many-requests": "Demasiados intentos. Espera unos minutos.",
-  "auth/popup-closed-by-user": "Cerraste la ventana de Google antes de terminar.",
-  "auth/popup-blocked": "Tu navegador bloqueó la ventana de Google. Permite ventanas emergentes e intenta de nuevo.",
+  "auth/redirect-cancelled-by-user": "Saliste de Google antes de terminar. Intenta de nuevo.",
+  "auth/web-storage-unsupported": "Tu navegador bloquea el almacenamiento que necesita Google. Sal del modo privado o entra con tu correo.",
+  "auth/unauthorized-domain": "Este dominio aún no está autorizado para entrar con Google. Entra con tu correo.",
   "auth/network-request-failed": "Sin conexión. Revisa tu internet.",
   "auth/account-exists-with-different-credential": "Ese correo ya tiene cuenta. Entra con correo y contraseña.",
 };
@@ -56,11 +58,52 @@ export async function registerEmail(name: string, email: string, password: strin
   return startSession(cred.user, { acceptTerms: true, displayName: name });
 }
 
-export async function loginGoogle(acceptTerms: boolean) {
+const PENDING = "nir:google";
+type Pending = { acceptTerms?: boolean; wanted?: string | null; at?: number };
+
+function readPending(): Pending | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING);
+    return raw ? (JSON.parse(raw) as Pending) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** ¿Venimos de vuelta de Google? Sirve para mostrar "terminando de entrar" sin parpadeos. */
+export function googlePending(): boolean {
+  const p = readPending();
+  return !!p && Date.now() - (p.at ?? 0) < 10 * 60 * 1000;
+}
+
+/**
+ * Google en la misma pestaña (sin ventana emergente): en celular las ventanas emergentes se bloquean o
+ * se pierden al cambiar de app. Guardamos la intención y al volver la termina `finishGoogle`.
+ */
+export async function loginGoogle(acceptTerms: boolean, wanted: string | null) {
+  try {
+    sessionStorage.setItem(PENDING, JSON.stringify({ acceptTerms, wanted, at: Date.now() } satisfies Pending));
+  } catch {
+    /* sin almacenamiento: Firebase avisará con auth/web-storage-unsupported */
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  const cred = await signInWithPopup(clientAuth(), provider);
-  return startSession(cred.user, { acceptTerms });
+  await signInWithRedirect(clientAuth(), provider);
+}
+
+/** Completa el acceso con Google al regresar. Devuelve null si no había nada pendiente. */
+export async function finishGoogle(): Promise<{ next: string; wanted: string | null } | null> {
+  const pending = readPending();
+  try {
+    const result = await getRedirectResult(clientAuth());
+    if (!result) return null;
+    const next = await startSession(result.user, { acceptTerms: !!pending?.acceptTerms });
+    return { next, wanted: pending?.wanted ?? null };
+  } finally {
+    try {
+      sessionStorage.removeItem(PENDING);
+    } catch {}
+  }
 }
 
 export async function resetPassword(email: string) {

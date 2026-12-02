@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Recuperar contraseña", robots: { in
 export default function Page() {
   return (
     <>
-      <h1 className="text-[28px] font-semibold leading-tight">Recupera tu contraseña</h1>
-      <p className="mt-2 text-ink-2">Te mandamos un enlace a tu correo para crear una nueva.</p>
+      <h1 className="font-display text-[32px] leading-[1.02]">Crea una contraseña nueva</h1>
+      <p className="mt-2 text-ink-2">Escribe tu correo y te mandamos un enlace para cambiarla.</p>
       <div className="mt-8">
         <ResetForm />
       </div>
