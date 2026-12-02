@@ -89,8 +89,8 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
             className="mt-8 flex flex-wrap items-center gap-3"
           >
             <Magnetic>
-              <a href={kitUrl} target="_blank" rel="noopener" className="btn min-h-12 rounded-full bg-jitomate px-7 text-[16px] text-ink hover:bg-white">
-                Pedir mi kit por WhatsApp
+              <a href={kitUrl} className="btn min-h-12 rounded-full bg-jitomate px-7 text-[16px] text-ink hover:bg-white">
+                Pedir mi kit
               </a>
             </Magnetic>
             <a href="#plantillas" className="btn min-h-12 rounded-full border border-white/35 px-7 text-[16px] text-white hover:border-white">

@@ -261,8 +261,8 @@ export function Closing({ kitUrl }: { kitUrl: string }) {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Magnetic>
-              <a href={kitUrl} target="_blank" rel="noopener" className="btn min-h-12 rounded-full bg-ink px-7 text-[16px] text-white hover:bg-brand">
-                Escríbenos por WhatsApp
+              <a href={kitUrl} className="btn min-h-12 rounded-full bg-ink px-7 text-[16px] text-white hover:bg-brand">
+                Pedir mi kit por correo
               </a>
             </Magnetic>
             <a href="/registro" className="btn min-h-12 rounded-full border border-ink/40 px-7 text-[16px] hover:border-ink">

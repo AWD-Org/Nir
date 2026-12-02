@@ -9,7 +9,7 @@ import { Card, Closing, Faq, Panel, Steps, Templates } from "@/components/landin
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
 import { MotionProvider } from "@/components/motion/reveal";
 import { Wordmark } from "@/components/ui/logo";
-import { kitWhatsappUrl, SITE_URL } from "@/lib/domain/links";
+import { kitMailUrl, SITE_URL } from "@/lib/domain/links";
 
 const FAQ = [
   { q: "¿Mis clientes tienen que descargar una app?", a: "No. Acercan el celular a la tarjeta o escanean su QR y tu página se abre en el navegador." },
@@ -38,7 +38,7 @@ const jsonLd = {
 };
 
 export default function Landing() {
-  const kit = kitWhatsappUrl();
+  const kit = kitMailUrl();
   return (
     <MotionProvider>
       <div className="min-h-dvh overflow-x-clip bg-surface pb-3 text-ink sm:pb-4">

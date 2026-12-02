@@ -43,7 +43,7 @@ export function Header({ kitUrl }: { kitUrl: string }) {
             Entrar
           </Link>
           <Magnetic>
-            <a href={kitUrl} target="_blank" rel="noopener" className="btn whitespace-nowrap rounded-full bg-ink px-5 text-white hover:bg-brand">
+            <a href={kitUrl} className="btn whitespace-nowrap rounded-full bg-ink px-5 text-white hover:bg-brand">
               Pedir mi kit
             </a>
           </Magnetic>

@@ -9,7 +9,7 @@ import { logout } from "@/components/auth/auth-client";
 import { NirMark } from "@/components/ui/logo";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { isPublic } from "@/lib/domain/constants";
-import { kitWhatsappUrl } from "@/lib/domain/links";
+import { kitMailUrl } from "@/lib/domain/links";
 import type { TenantStatus } from "@/lib/domain/types";
 import { exitViewAs } from "@/app/console/actions";
 
@@ -123,7 +123,7 @@ export function AdminShell({
             <p className="text-[15px] text-ink">
               <strong>Tu página está en vista previa.</strong> Arma tu carta; se publica cuando instalemos tus tarjetas Nir.
             </p>
-            <a href={kitWhatsappUrl(tenant.name)} target="_blank" rel="noopener" className="btn-primary min-h-10 text-sm">
+            <a href={kitMailUrl(tenant.name)} className="btn-primary min-h-10 text-sm">
               Pide tu kit Nir
             </a>
           </div>

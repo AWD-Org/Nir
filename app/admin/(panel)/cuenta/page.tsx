@@ -1,7 +1,7 @@
 import { CONCEPT_LABELS } from "@/lib/domain/billing";
 import { formatDate } from "@/lib/domain/dates";
 import { formatPrice } from "@/lib/domain/money";
-import { kitWhatsappUrl } from "@/lib/domain/links";
+import { kitMailUrl, SALES_EMAIL } from "@/lib/domain/links";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getPayments } from "@/lib/server/db";
 import { requireOwner } from "@/lib/server/session";
@@ -58,8 +58,8 @@ export default async function Page() {
 
       <p className="text-[15px] text-ink-2">
         Los pagos se hacen por transferencia o liga de pago. ¿Dudas con tu cuenta o necesitas más tarjetas?{" "}
-        <a href={kitWhatsappUrl(tenant.name)} target="_blank" rel="noopener" className="font-medium text-brand-strong underline-offset-4 hover:underline">
-          Escríbenos por WhatsApp
+        <a href={kitMailUrl(tenant.name)} className="font-medium text-brand underline-offset-4 hover:underline">
+          Escríbenos a {SALES_EMAIL}
         </a>
         .
       </p>
