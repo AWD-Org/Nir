@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
-import { adminDb } from "@/lib/firebase/admin";
+import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { applyDelivery, applyPayment } from "@/lib/domain/billing";
 import { cardId, cardUrl, randomSuffix } from "@/lib/cards/suffix";
 import { LIMITS } from "@/lib/domain/constants";
@@ -46,6 +46,13 @@ export async function setStatus(tenantId: string, target: "active" | "suspended"
     const update: Record<string, unknown> = { updatedAt: nowTs() };
     if (target === "active") {
       if (!t.billing.setupPaidAt) throw new ActionError("Registra primero el pago del alta (RN02).");
+      // Regla: sin correo verificado el negocio no puede operar, aunque AMOXTLI® lo active.
+      const owner = await adminAuth().getUser(t.ownerUid).catch(() => null);
+      if (!owner?.emailVerified) {
+        throw new ActionError(
+          `El dueño aún no verifica su correo${owner?.email ? ` (${owner.email})` : ""}. En su panel tiene el botón para mandarse el enlace; en cuanto lo confirme se puede activar.`,
+        );
+      }
       // Si ya corre la vigencia, el estado sale de la fecha pagada (activa, por vencer o gracia).
       if (t.billing.paidUntil) {
         next = statusFor(new Date(t.billing.paidUntil));

@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/domain/dates";
 import { formatPrice } from "@/lib/domain/money";
 import { getAudit, getCards, getDraft, getPayments, getTenant, getUser } from "@/lib/server/db";
 import { requireStaff } from "@/lib/server/session";
+import { adminAuth } from "@/lib/firebase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!tenant) notFound();
   const [owner, cards, payments, audit, draft] = await Promise.all([getUser(tenant.ownerUid), getCards(id), getPayments(id), getAudit(id, 50), getDraft(id)]);
   const b = tenant.billing;
+  const ownerVerified = await adminAuth().getUser(tenant.ownerUid).then((u) => u.emailVerified).catch(() => false);
 
   return (
     <div className="space-y-2.5">
@@ -30,9 +32,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <StatusBadge status={tenant.status} />
             <a href={`/${tenant.slug}`} target="_blank" className="num inline-flex items-center gap-1 hover:text-ink">/{tenant.slug} <ExternalLink className="h-3.5 w-3.5" /></a>
             <span>· {owner?.email}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${ownerVerified ? "bg-ok-tint text-ok" : "bg-bad-tint text-bad"}`}>
+              {ownerVerified ? "Correo verificado" : "Correo sin verificar"}
+            </span>
           </p>
         </div>
-        <StatusActions tenant={tenant} isSuper={s.role === "superadmin"} />
+        <StatusActions tenant={tenant} isSuper={s.role === "superadmin"} ownerVerified={ownerVerified} />
       </div>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

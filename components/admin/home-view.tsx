@@ -53,7 +53,7 @@ export function HomeView({ d }: { d: HomeData }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   Verifica tu correo
-                  <span className="block truncate text-[13px] text-ink-2">Confirma que {d.unverifiedEmail} es tuyo con el enlace que te mandamos.</span>
+                  <span className="block truncate text-[13px] text-ink-2">Confirma que {d.unverifiedEmail} es tuyo. Sin esto no podemos activar tu página.</span>
                 </span>
                 <VerifyEmailButton email={d.unverifiedEmail} />
               </li>

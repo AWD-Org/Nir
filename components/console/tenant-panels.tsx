@@ -42,7 +42,7 @@ function useAction() {
 
 /* ---------- Estado de la cuenta ---------- */
 
-export function StatusActions({ tenant, isSuper }: { tenant: Tenant; isSuper: boolean }) {
+export function StatusActions({ tenant, isSuper, ownerVerified }: { tenant: Tenant; isSuper: boolean; ownerVerified: boolean }) {
   const { pending, exec } = useAction();
   const router = useRouter();
   const [confirm, setConfirm] = useState<null | "suspended" | "cancelled">(null);
@@ -50,7 +50,7 @@ export function StatusActions({ tenant, isSuper }: { tenant: Tenant; isSuper: bo
   return (
     <div className="flex flex-wrap gap-2">
       {canActivate && (
-        <button className="btn-primary" disabled={pending || !tenant.billing.setupPaidAt} title={!tenant.billing.setupPaidAt ? "Registra primero el pago del alta" : undefined} onClick={() => exec(() => setStatus(tenant.id, "active"), "Cuenta activada; la página ya es pública")}>
+        <button className="btn-primary" disabled={pending || !tenant.billing.setupPaidAt || !ownerVerified} title={!tenant.billing.setupPaidAt ? "Registra primero el pago del alta" : !ownerVerified ? "El dueño aún no verifica su correo" : undefined} onClick={() => exec(() => setStatus(tenant.id, "active"), "Cuenta activada; la página ya es pública")}>
           {pending && <Working />} Activar cuenta
         </button>
       )}
@@ -61,6 +61,7 @@ export function StatusActions({ tenant, isSuper }: { tenant: Tenant; isSuper: bo
         <button className="btn-ghost text-bad" disabled={pending} onClick={() => setConfirm("cancelled")}>Cancelar cuenta</button>
       )}
       {!tenant.billing.setupPaidAt && canActivate && <p className="w-full text-sm text-ink-2">Para activar, registra primero el pago del alta (RN02).</p>}
+      {!ownerVerified && canActivate && <p className="w-full text-sm text-bad">Para activar, el dueño tiene que verificar su correo desde su panel.</p>}
       <Confirm
         open={!!confirm}
         onOpenChange={(v) => !v && setConfirm(null)}
