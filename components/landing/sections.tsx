@@ -1,0 +1,297 @@
+"use client";
+
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { Bars, Ficha, Magnetic, Tilt, Waves } from "@/components/brand/shapes";
+import { PublicView } from "@/components/public/public-view";
+import { Phone } from "@/components/ui/phone";
+import { demoPage } from "@/lib/demo";
+import { TEMPLATE_LIST } from "@/lib/themes";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** Aparece al entrar en pantalla, con un retraso para escalonar. */
+function In({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : { opacity: 0, y: 36 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.75, ease: EASE, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/* ---------- Cómo funciona: tres bloques, una figura cada uno ---------- */
+
+const STEPS = [
+  {
+    title: "Acercan el celular",
+    body: "La tarjeta en la mesa o en el mostrador abre tu página. Sin app y sin buscar el QR con la cámara.",
+    bg: "bg-brand",
+    fg: "text-maiz",
+    figure: <Waves className="absolute -right-16 -top-20 h-72 w-72 text-maiz" rings={5} dot="var(--color-maiz)" />,
+  },
+  {
+    title: "Ven todo en un toque",
+    body: "Tu carta, el botón para dejarte una reseña en Google, la clave del Wi-Fi y tus redes en una sola página.",
+    bg: "bg-petroleo",
+    fg: "text-agua",
+    figure: (
+      <motion.div
+        className="absolute -right-6 top-6 w-44"
+        animate={{ rotate: [-6, -2, -6], y: [0, -6, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <Ficha color="var(--color-agua)" cut="var(--color-petroleo)" dot="var(--color-agua)" />
+      </motion.div>
+    ),
+  },
+  {
+    title: "Tú lo cambias al momento",
+    body: "Un precio, un agotado o un platillo nuevo desde tu celular, entre servicio y servicio. Se ve en segundos.",
+    bg: "bg-jitomate",
+    fg: "text-ink",
+    figure: <Bars className="absolute right-6 top-6 h-28 w-auto text-ink" />,
+  },
+];
+
+export function Steps() {
+  return (
+    <section id="como-funciona" className="mx-3 mt-3 grid scroll-mt-24 gap-3 sm:mx-4 sm:mt-4 sm:gap-4 lg:grid-cols-3" aria-label="Cómo funciona">
+      {STEPS.map((s, i) => (
+        <In key={s.title} delay={i * 0.1}>
+          <Tilt className="h-full">
+            <article className={`relative flex min-h-[320px] h-full flex-col justify-end overflow-hidden rounded-[var(--radius-block)] p-7 sm:p-8 ${s.bg} ${s.fg}`}>
+              {s.figure}
+              <h2 className="relative font-display text-[30px] leading-[1.02]">{s.title}</h2>
+              <p className="relative mt-3 max-w-[30ch] text-[16px] leading-relaxed opacity-90">{s.body}</p>
+            </article>
+          </Tilt>
+        </In>
+      ))}
+    </section>
+  );
+}
+
+/* ---------- Plantillas: tres teléfonos con negocios de ejemplo ---------- */
+
+export function Templates() {
+  return (
+    <section id="plantillas" className="relative mx-3 mt-3 scroll-mt-24 overflow-hidden rounded-[var(--radius-block)] bg-maiz text-ink sm:mx-4 sm:mt-4" aria-labelledby="tpl-title">
+      <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:px-14 lg:py-20">
+        <In>
+          <h2 id="tpl-title" className="font-display text-[clamp(36px,4.6vw,60px)] leading-[0.98]">Tu página, con tus colores.</h2>
+          <p className="mt-5 max-w-[36ch] text-[17px] leading-relaxed">
+            Elige una de tres plantillas y ponle tu logo, tu portada y tus colores. Nir se queda en segundo plano: lo que tus clientes ven es tu negocio.
+          </p>
+          <p className="mt-4 max-w-[36ch] text-[15px] leading-relaxed opacity-80">Si una combinación de colores no se lee bien, te lo decimos antes de guardarla.</p>
+        </In>
+        <div className="-mx-6 flex snap-x snap-mandatory gap-6 overflow-x-auto px-6 pb-4 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:mx-0 lg:justify-end lg:overflow-visible lg:px-0">
+          {TEMPLATE_LIST.map((t, i) => (
+            <In key={t.id} delay={i * 0.12} className="shrink-0 snap-center">
+              <motion.figure whileHover={{ y: -14, rotate: i === 1 ? 0 : i === 0 ? -1.5 : 1.5 }} transition={{ type: "spring", stiffness: 260, damping: 20 }} className="m-0">
+                <Phone interactive={false} width={220}>
+                  <PublicView page={demoPage(t.id)} mode="preview" />
+                </Phone>
+                <figcaption className="mt-4 text-center text-[15px] font-semibold">{t.name}</figcaption>
+              </motion.figure>
+            </In>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- El panel: filas que cambian solas para mostrar el control ---------- */
+
+function PanelDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4 });
+  const reduce = useReducedMotion();
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!inView || reduce) return;
+    const id = setInterval(() => setTick((t) => t + 1), 2400);
+    return () => clearInterval(id);
+  }, [inView, reduce]);
+  const price = tick % 2 ? 89 : 85;
+  const tinga = tick % 3 !== 2;
+
+  const rows = [
+    { name: "Guacamole con totopos", price: 95, on: true, star: true },
+    { name: "Chicharrón de queso", price, on: true, changed: tick > 0 },
+    { name: "Tostadas de tinga", price: 110, on: tinga },
+  ];
+  return (
+    <div ref={ref} className="rounded-[20px] bg-surface p-4 text-ink shadow-[0_30px_60px_-24px_rgba(0,0,0,0.5)] sm:p-5">
+      <div className="flex items-center justify-between px-1 pb-3">
+        <p className="font-display text-[20px] leading-none">Botanas</p>
+        <span className="text-[13px] text-ink-2">3 productos</span>
+      </div>
+      <ul className="divide-y divide-line">
+        {rows.map((r) => (
+          <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_88px_44px] items-center gap-3 px-1 py-3">
+            <span className={`text-[15px] transition-colors ${r.on ? "" : "text-ink-3 line-through"}`}>
+              {r.name}
+              {r.star && <span className="ml-1.5 text-jitomate">★</span>}
+              <span className="block text-[12px] text-ink-2 no-underline">{r.on ? "Disponible" : "Agotado"}</span>
+            </span>
+            <span className={`num relative flex h-10 items-center justify-end overflow-hidden rounded-[10px] border px-3 text-[15px] transition-colors duration-500 ${r.changed ? "border-maiz bg-maiz" : "border-line-2"}`}>
+              <span className="mr-auto text-ink-2">$</span>
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={r.price} initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -18, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }}>
+                  {r.price}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <span className={`relative h-7 w-11 rounded-full transition-colors duration-300 ${r.on ? "bg-brand" : "bg-line"}`}>
+              <motion.span layout transition={{ type: "spring", stiffness: 500, damping: 30 }} className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow ${r.on ? "right-1" : "left-1"}`} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="px-1 pt-3 text-[12px] text-ink-2">Ejemplo animado del panel.</p>
+    </div>
+  );
+}
+
+export function Panel() {
+  return (
+    <section className="relative mx-3 mt-3 overflow-hidden rounded-[var(--radius-block)] bg-brand text-white sm:mx-4 sm:mt-4" aria-labelledby="panel-title">
+      <Waves className="absolute -bottom-56 -left-40 h-[560px] w-[560px] text-maiz" rings={6} dot={null} follow={false} />
+      <div className="relative mx-auto grid max-w-[1320px] items-center gap-10 px-6 py-14 sm:px-10 lg:grid-cols-2 lg:px-14 lg:py-20">
+        <In>
+          <h2 id="panel-title" className="font-display text-[clamp(36px,4.6vw,60px)] leading-[0.98]">Cambias un precio. Se ve en la mesa.</h2>
+          <p className="mt-5 max-w-[36ch] text-[17px] leading-relaxed text-white/85">
+            Desde tu celular cambias precios, marcas lo que se acabó, subes fotos y ajustas tu horario. Sin llamar a nadie ni reimprimir menús.
+          </p>
+          <ul className="mt-6 space-y-2 text-[16px] text-white/90">
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maiz" />Cargas tu carta completa desde un archivo.</li>
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maiz" />Ves cuántas personas te visitan por día, hora y mesa.</li>
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maiz" />Marcas tus recomendados con una estrella.</li>
+          </ul>
+        </In>
+        <In delay={0.15}>
+          <PanelDemo />
+        </In>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- La tarjeta: datos técnicos reales ---------- */
+
+export function Card() {
+  return (
+    <section className="mx-3 mt-3 grid gap-3 sm:mx-4 sm:mt-4 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-labelledby="card-title">
+      <In className="relative flex min-h-[340px] items-center justify-center overflow-hidden rounded-[var(--radius-block)] bg-paper p-8">
+        <Waves className="absolute inset-0 m-auto h-[520px] w-[520px] text-brand" rings={6} dot={null} />
+        <Tilt max={10} className="relative w-[min(340px,80%)]">
+          <Ficha className="shadow-[0_40px_70px_-30px_rgba(20,18,16,0.6)]" cut="var(--color-paper)" />
+        </Tilt>
+      </In>
+      <In delay={0.1} className="flex flex-col justify-center rounded-[var(--radius-block)] border border-line bg-surface p-7 sm:p-10">
+        <h2 id="card-title" className="font-display text-[clamp(32px,3.6vw,48px)] leading-[1]">Una tarjeta por mesa. Nada que explicar.</h2>
+        <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
+          La grabamos una sola vez con la dirección de tu negocio y la bloqueamos para que nadie la cambie. Lleva tu número de mesa y un QR por si el celular no tiene NFC.
+        </p>
+        <dl className="mt-6 divide-y divide-line border-y border-line text-[15px]">
+          {[
+            ["Tamaño", "85.6 × 54 mm"],
+            ["Lectura", "iPhone XS o posterior y Android con NFC"],
+            ["Respaldo", "QR impreso en la tarjeta"],
+            ["Grabado", "Una vez, bloqueada por AMOXTLI®"],
+          ].map(([k, v]) => (
+            <div key={k} className="flex items-baseline justify-between gap-6 py-3">
+              <dt className="text-ink-2">{k}</dt>
+              <dd className="num text-right text-[14px]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </In>
+    </section>
+  );
+}
+
+/* ---------- Preguntas frecuentes ---------- */
+
+export function Faq({ items }: { items: { q: string; a: string }[] }) {
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <section id="preguntas" className="relative mx-3 mt-3 scroll-mt-24 overflow-hidden rounded-[var(--radius-block)] bg-petroleo text-agua sm:mx-4 sm:mt-4" aria-labelledby="faq-title">
+      <div className="mx-auto grid max-w-[1320px] gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:px-14 lg:py-20">
+        <In>
+          <h2 id="faq-title" className="font-display text-[clamp(36px,4.2vw,56px)] leading-[0.98]">Lo que más nos preguntan.</h2>
+        </In>
+        <ul className="divide-y divide-agua/25 border-y border-agua/25">
+          {items.map((f, i) => {
+            const isOpen = open === i;
+            return (
+              <li key={f.q}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-${i}`}
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  className="flex w-full items-center justify-between gap-6 py-5 text-left text-[18px] font-semibold text-white sm:text-[19px]"
+                >
+                  {f.q}
+                  <motion.span animate={{ rotate: isOpen ? 45 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 20 }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-agua text-petroleo" aria-hidden>
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>
+                  </motion.span>
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div id={`faq-${i}`} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }} className="overflow-hidden">
+                      <p className="max-w-[60ch] pb-6 text-[16px] leading-relaxed">{f.a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Cierre ---------- */
+
+export function Closing({ kitUrl }: { kitUrl: string }) {
+  return (
+    <section className="relative mx-3 mt-3 overflow-hidden rounded-[var(--radius-block)] bg-jitomate text-ink sm:mx-4 sm:mt-4" aria-labelledby="cta-title">
+      <motion.div
+        className="absolute -right-10 top-1/2 hidden w-[340px] -translate-y-1/2 md:block lg:right-16"
+        animate={{ rotate: [-8, -3, -8], y: ["-50%", "-54%", "-50%"] }}
+        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <Ficha color="var(--color-ink)" cut="var(--color-jitomate)" dot="var(--color-surface)" />
+      </motion.div>
+      <div className="relative mx-auto max-w-[1320px] px-6 py-16 sm:px-10 lg:px-14 lg:py-24">
+        <In className="max-w-[640px]">
+          <h2 id="cta-title" className="font-display text-[clamp(38px,5vw,68px)] leading-[0.96]">Pide tu kit y lo dejamos listo en tu local.</h2>
+          <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed">
+            Vamos a tu negocio, cargamos tu carta y te enseñamos a cambiarla. En 48 horas tus tarjetas están en las mesas.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Magnetic>
+              <a href={kitUrl} target="_blank" rel="noopener" className="btn min-h-12 rounded-full bg-ink px-7 text-[16px] text-white hover:bg-brand">
+                Escríbenos por WhatsApp
+              </a>
+            </Magnetic>
+            <a href="/registro" className="btn min-h-12 rounded-full border border-ink/40 px-7 text-[16px] hover:border-ink">
+              Armar mi carta primero
+            </a>
+          </div>
+        </In>
+      </div>
+    </section>
+  );
+}
