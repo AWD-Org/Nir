@@ -179,7 +179,7 @@ export function Panel() {
   );
 }
 
-/* ---------- La tarjeta: datos técnicos reales ---------- */
+/* ---------- La tarjeta ---------- */
 
 export function Card() {
   return (
@@ -195,19 +195,6 @@ export function Card() {
         <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
           La grabamos una sola vez con la dirección de tu negocio y la bloqueamos para que nadie la cambie. Lleva tu número de mesa y un QR por si el celular no tiene NFC.
         </p>
-        <dl className="mt-6 divide-y divide-line border-y border-line text-[15px]">
-          {[
-            ["Tamaño", "85.6 × 54 mm"],
-            ["Lectura", "iPhone XS o posterior y Android con NFC"],
-            ["Respaldo", "QR impreso en la tarjeta"],
-            ["Grabado", "Una vez, bloqueada por AMOXTLI®"],
-          ].map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-6 py-3">
-              <dt className="text-ink-2">{k}</dt>
-              <dd className="num text-right text-[14px]">{v}</dd>
-            </div>
-          ))}
-        </dl>
       </In>
     </section>
   );
