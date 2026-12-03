@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SITE_URL } from "@/lib/domain/links";
 import { archivo, plexMono } from "./fonts";
 
-const site = process.env.NEXT_PUBLIC_PUBLIC_URL || "https://amoxtli-nir.netlify.app";
+const site = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),

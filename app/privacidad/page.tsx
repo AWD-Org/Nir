@@ -29,7 +29,7 @@ export default function Page() {
       </ul>
       <h2>Con quién se comparten</h2>
       <p>
-        Los datos se almacenan con proveedores de infraestructura (Google Firebase y Netlify) que actúan como encargados. No vendemos ni compartimos datos personales con terceros para fines comerciales.
+        Los datos se almacenan con proveedores de infraestructura (Google Firebase y Vercel) que actúan como encargados. No vendemos ni compartimos datos personales con terceros para fines comerciales.
       </p>
       <h2>Derechos ARCO</h2>
       <p>

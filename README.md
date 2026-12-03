@@ -8,7 +8,7 @@ AMOXTLI Nir: una tarjeta NFC con QR de respaldo en cada mesa abre la página del
 
 ## Stack
 
-Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Firebase Authentication (correo y Google) · Cloud Firestore (plan Spark, sin Storage: las fotos se guardan como `Bytes`) · Netlify · GitHub Actions.
+Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Firebase Authentication (correo y Google) · Cloud Firestore (plan Spark, sin Storage: las fotos se guardan como `Bytes`) · Vercel · GitHub Actions.
 
 ## Rutas
 
@@ -70,13 +70,13 @@ npx playwright test # flujo completo; necesita emuladores + seed + next start (v
 
 1. **Firebase** (`nir-dev` y `nir-prod`, plan Spark): activar Authentication con correo/contraseña y Google; dejar "una cuenta por dirección de correo"; agregar `nir.amoxtli.tech` como dominio autorizado; crear Firestore; crear la app web y una cuenta de servicio.
 2. **Reglas e índices**: `npx firebase deploy --only firestore:rules,firestore:indexes --project prod` (o el workflow *Reglas e índices de Firestore*).
-3. **Netlify** (equipo exclusivo para Nir): conectar el repo, rama de producción `main`, variables de `.env.example`, dominio `nir.amoxtli.tech` por CNAME.
+3. **Vercel** (plan Pro: Nir es de uso comercial): importar el repo, rama de producción `main`, variables de `.env.example` en Production y en Preview (rama `dev`), región de funciones cercana a Firestore y la barra de Vercel apagada en Settings > Vercel Toolbar (la CSP la bloquea). Dominio propio cuando exista: en Vercel > Domains y en `NEXT_PUBLIC_PUBLIC_URL`. Cada dominio nuevo va en Firebase > Authentication > Dominios autorizados y en el cliente OAuth de Google (`https://<dominio>/__/auth/handler`).
 4. **Roles del equipo**: cada persona crea su cuenta en `/registro` y después `FIREBASE_SERVICE_ACCOUNT_BASE64=... npm run set-role -- correo@amoxtli.tech superadmin` (o `seller`).
 5. **GitHub Actions**: secretos `NIR_URL`, `CRON_SECRET`, `FIREBASE_SERVICE_ACCOUNT_BASE64` y `BACKUP_PASSPHRASE` para estados diarios, limpieza semanal y respaldo cifrado de 30 días.
 
 ## Flujo de ramas
 
-`dev` para el trabajo diario y Deploy Previews; `main` solo con aprobación y una publicación por semana para cuidar los créditos de Netlify.
+`dev` para el trabajo diario y Deploy Previews; `main` solo con aprobación y una publicación por semana .
 
 ---
 

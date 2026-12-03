@@ -1,6 +1,9 @@
-// Provisional: mientras nir.amoxtli.tech no apunte a Netlify, los enlaces y QR usan la dirección de Netlify,
-// que sí abre. Cuando el dominio funcione, se define NEXT_PUBLIC_PUBLIC_URL=https://nir.amoxtli.tech en Netlify.
-export const SITE_URL = (process.env.NEXT_PUBLIC_PUBLIC_URL || "https://amoxtli-nir.netlify.app").replace(/\/$/, "");
+// Dirección pública para enlaces, QR y tarjetas. Se fija con NEXT_PUBLIC_PUBLIC_URL (el dominio definitivo,
+// antes de grabar la primera tarjeta). Mientras no exista, next.config pone en NEXT_PUBLIC_SITE_FALLBACK la
+// dirección de producción del hosting (Vercel o Netlify) y, en local, localhost.
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_FALLBACK || "http://localhost:3000"
+).replace(/\/$/, "");
 export const SALES_EMAIL = "nir@amoxtli.tech";
 
 /** "Pedir mi kit" → correo a ventas con asunto y mensaje prellenados (RF01, RF21). */

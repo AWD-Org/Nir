@@ -31,8 +31,13 @@ const securityHeaders = [
 // Ayudante de acceso de Firebase servido desde el dominio de la app (ver lib/firebase/client.ts).
 const FIREBASE_AUTH_HOST = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "nir-app-26fa6.firebaseapp.com";
 
+// Dirección de producción que da el hosting al compilar (Vercel: VERCEL_PROJECT_PRODUCTION_URL; Netlify: URL).
+// Solo se usa si no hay NEXT_PUBLIC_PUBLIC_URL (ver lib/domain/links.ts).
+const hostUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : process.env.URL;
+
 const config: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_SITE_FALLBACK: hostUrl || "" },
   serverExternalPackages: ["firebase-admin"],
   // El CSS va dentro del HTML: sin hojas que bloqueen el primer pintado (quien abre una carta llega en frío desde la tarjeta).
   experimental: { serverActions: { bodySizeLimit: "1mb" }, inlineCss: true },
