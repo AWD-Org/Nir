@@ -1,5 +1,6 @@
 import "server-only";
 import { adminDb } from "@/lib/firebase/admin";
+import { logAudit } from "./audit";
 import { newSecret, otpauthUri, seal, unseal, verifyCode } from "./totp";
 
 /**
@@ -26,6 +27,16 @@ async function load(uid: string): Promise<MfaDoc> {
   return { secret: null, pending: null, enabledAt: null, lastStep: -1, failures: 0, lockedUntil: 0, ...(snap.data() as Partial<MfaDoc> | undefined) };
 }
 
+/** Descifra; null si se cifró con otra MFA_ENCRYPTION_KEY (la llave cambió o el hosting es otro). */
+function tryUnseal(sealed: string | null): string | null {
+  if (!sealed) return null;
+  try {
+    return unseal(sealed);
+  } catch {
+    return null;
+  }
+}
+
 export type MfaOutcome =
   | { status: "ok" }
   | { status: "required" }
@@ -37,8 +48,15 @@ export type MfaOutcome =
  * configuración, la confirma. Cinco errores seguidos bloquean 15 minutos.
  */
 export async function checkMfa(uid: string, email: string, code?: string): Promise<MfaOutcome> {
-  const d = await load(uid);
+  let d = await load(uid);
   const now = Date.now();
+  // Si la llave cambió, lo guardado ya no se puede leer: se configura de nuevo (QR nuevo). Para llegar
+  // aquí ya se validó la contraseña y el correo verificado, igual que en la primera configuración.
+  if ((d.secret && !tryUnseal(d.secret)) || (d.pending && !tryUnseal(d.pending))) {
+    await ref(uid).set({ secret: null, pending: null, enabledAt: null, lastStep: -1 }, { merge: true });
+    await logAudit({ uid, email, emailVerified: true, name: "", role: "superadmin", tenantId: null }, null, "mfa.reset", { reason: "llave distinta" }, null).catch(() => {});
+    d = { ...d, secret: null, pending: null, enabledAt: null, lastStep: -1 };
+  }
   if (d.lockedUntil > now) {
     const min = Math.ceil((d.lockedUntil - now) / 60000);
     return { status: "invalid", message: `Demasiados intentos. Espera ${min} min.` };
@@ -46,7 +64,7 @@ export async function checkMfa(uid: string, email: string, code?: string): Promi
 
   // Configuración pendiente (primera vez).
   if (!d.secret) {
-    let pending = d.pending ? unseal(d.pending) : null;
+    let pending = tryUnseal(d.pending);
     if (!pending) {
       pending = newSecret();
       await ref(uid).set({ ...d, pending: seal(pending) }, { merge: true });
@@ -59,7 +77,7 @@ export async function checkMfa(uid: string, email: string, code?: string): Promi
   }
 
   if (!code) return { status: "required" };
-  const step = verifyCode(unseal(d.secret), code, d.lastStep);
+  const step = verifyCode(tryUnseal(d.secret)!, code, d.lastStep);
   if (step === null) return fail(uid, d, "Código incorrecto o ya usado. Escribe el que muestra tu app ahora.");
   await ref(uid).set({ lastStep: step, failures: 0, lockedUntil: 0 }, { merge: true });
   return { status: "ok" };
