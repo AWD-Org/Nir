@@ -73,7 +73,7 @@ npx playwright test # flujo completo; necesita emuladores + seed + next start (v
 3. **Ambientes**: **Vercel = producción** (rama `main`, `amoxtli-nir.vercel.app`) y **Netlify = pruebas** (rama `dev`, `amoxtli-nir.netlify.app`). Comparten el mismo proyecto de Firebase. Vercel solo construye `main` (`vercel.json`); en Netlify la rama de producción es `dev` y el sitio no se indexa (`netlify.toml`). Las dos usan la misma `MFA_ENCRYPTION_KEY`.
    **Vercel**: importar el repo, rama de producción `main`, variables de `.env.example`, región de funciones cercana a Firestore y la barra de Vercel apagada en Settings > Vercel Toolbar (la CSP la bloquea). Dominio propio cuando exista: en Vercel > Domains y en `NEXT_PUBLIC_PUBLIC_URL`. Cada dominio nuevo va en Firebase > Authentication > Dominios autorizados y en el cliente OAuth de Google (`https://<dominio>/__/auth/handler`).
 4. **Roles del equipo**: cada persona crea su cuenta en `/registro` y después `FIREBASE_SERVICE_ACCOUNT_BASE64=... npm run set-role -- correo@amoxtli.tech superadmin` (o `seller`).
-5. **GitHub Actions**: secretos `NIR_URL`, `CRON_SECRET`, `FIREBASE_SERVICE_ACCOUNT_BASE64` y `BACKUP_PASSPHRASE` para estados diarios, limpieza semanal y respaldo cifrado de 30 días.
+5. **Tareas programadas**: estados diarios y limpieza semanal en Vercel Cron (`vercel.json`, usan `CRON_SECRET` de Vercel). Respaldo cifrado de 30 días en GitHub Actions con los secretos `FIREBASE_SERVICE_ACCOUNT_BASE64` y `BACKUP_PASSPHRASE`.
 
 ## Flujo de ramas
 

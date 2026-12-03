@@ -24,3 +24,6 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ checked: snap.size, changes });
 }
+
+// Vercel Cron llama con GET y "Authorization: Bearer CRON_SECRET" (solo en producción).
+export const GET = POST;

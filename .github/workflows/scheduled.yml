@@ -1,30 +1,14 @@
 name: Tareas programadas
 
-# Requiere los secretos del repositorio: NIR_URL (https://nir.amoxtli.tech), CRON_SECRET,
-# FIREBASE_SERVICE_ACCOUNT_BASE64 y BACKUP_PASSPHRASE.
+# Respaldo cifrado de Firestore. Requiere los secretos FIREBASE_SERVICE_ACCOUNT_BASE64 y BACKUP_PASSPHRASE.
+# Las tareas de estados (diaria) y limpieza (lunes) corren en Vercel Cron: ver vercel.json.
 on:
   schedule:
-    - cron: "17 12 * * *"   # 06:17 CDMX — estados de suscripción y respaldo diario
-    - cron: "41 13 * * 1"   # lunes 07:41 CDMX — limpieza y respaldo con imágenes
+    - cron: "17 12 * * *"   # 06:17 CDMX — respaldo diario
+    - cron: "41 13 * * 1"   # lunes 07:41 CDMX — respaldo con imágenes
   workflow_dispatch:
 
 jobs:
-  estados:
-    if: github.event.schedule != '41 13 * * 1'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Actualizar estados (RN09)
-        run: |
-          curl -fsS -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.NIR_URL }}/api/cron/statuses"
-
-  limpieza:
-    if: github.event.schedule == '41 13 * * 1' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Limpieza semanal
-        run: |
-          curl -fsS -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.NIR_URL }}/api/cron/purge"
-
   respaldo:
     runs-on: ubuntu-latest
     steps:
