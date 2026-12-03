@@ -144,6 +144,6 @@ async function releaseTestBusiness(uid: string, tenantId: string): Promise<boole
   batch.delete(col.owners().doc(uid));
   batch.set(col.users().doc(uid), { tenantId: null }, { merge: true });
   await batch.commit();
-  await logAudit({ uid, email: "", emailVerified: true, name: "", role: "superadmin", tenantId: null }, tenantId, "superadmin.release_test_business", { slug }, null).catch(() => {});
+  await logAudit({ uid, email: "", emailVerified: true, name: "", role: "superadmin", tenantId: null, tenantRole: "owner" }, tenantId, "superadmin.release_test_business", { slug }, null).catch(() => {});
   return true;
 }

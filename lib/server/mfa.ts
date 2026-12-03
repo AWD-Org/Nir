@@ -54,7 +54,7 @@ export async function checkMfa(uid: string, email: string, code?: string): Promi
   // aquí ya se validó la contraseña y el correo verificado, igual que en la primera configuración.
   if ((d.secret && !tryUnseal(d.secret)) || (d.pending && !tryUnseal(d.pending))) {
     await ref(uid).set({ secret: null, pending: null, enabledAt: null, lastStep: -1 }, { merge: true });
-    await logAudit({ uid, email, emailVerified: true, name: "", role: "superadmin", tenantId: null }, null, "mfa.reset", { reason: "llave distinta" }, null).catch(() => {});
+    await logAudit({ uid, email, emailVerified: true, name: "", role: "superadmin", tenantId: null, tenantRole: "owner" }, null, "mfa.reset", { reason: "llave distinta" }, null).catch(() => {});
     d = { ...d, secret: null, pending: null, enabledAt: null, lastStep: -1 };
   }
   if (d.lockedUntil > now) {

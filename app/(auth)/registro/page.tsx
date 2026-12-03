@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
+import { SwitchLink } from "@/components/auth/switch-link";
 
 export const metadata: Metadata = {
   title: "Crear cuenta",
@@ -23,9 +24,9 @@ export default function Page() {
       </div>
       <p className="mt-8 text-center text-[15px] text-ink-2">
         ¿Ya tienes cuenta?{" "}
-        <Link href="/entrar" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <SwitchLink href="/entrar">
           Entra
-        </Link>
+        </SwitchLink>
       </p>
     </>
   );

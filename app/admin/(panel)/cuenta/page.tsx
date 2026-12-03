@@ -6,13 +6,16 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Stagger, StaggerItem } from "@/components/motion/reveal";
 import { getPayments } from "@/lib/server/db";
 import { requireOwner } from "@/lib/server/session";
+import { getTeam } from "@/lib/server/team";
+import { TeamPanel } from "@/components/admin/team-panel";
 
 export const metadata = { title: "Cuenta" };
 
 /** RF23: plan, entrega de tarjetas, próximo pago e historial (solo lectura). */
 export default async function Page() {
-  const { tenant, session } = await requireOwner();
-  const payments = await getPayments(tenant.id);
+  const { tenant, session, role, canEditPage, readOnly } = await requireOwner();
+  if (role === "manager") return <ManagerAccount business={tenant.name} email={session.email} canEditPage={canEditPage} />;
+  const [payments, team] = await Promise.all([getPayments(tenant.id), getTeam(tenant.id)]);
   const b = tenant.billing;
   return (
     <Stagger className="mx-auto max-w-[1180px] space-y-2.5">
@@ -25,6 +28,10 @@ export default async function Page() {
         <Row label="Tarjetas entregadas">{formatDate(b.cardsDeliveredAt)}</Row>
         <Row label="Próximo pago">{b.nextPaymentAt ? formatDate(b.nextPaymentAt) : "Se fija al entregar tus tarjetas"}</Row>
         <Row label="Correo de la cuenta">{session.email}</Row>
+      </StaggerItem>
+
+      <StaggerItem as="div">
+        <TeamPanel ownerEmail={session.email} members={team.members} invites={team.invites} readOnly={readOnly} />
       </StaggerItem>
 
       <StaggerItem as="section" className="panel p-3.5">
@@ -74,5 +81,23 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <span className="text-[15px] text-ink-2">{label}</span>
       <span className="text-[15px] font-medium">{children}</span>
     </div>
+  );
+}
+
+/** El gerente no ve plan ni pagos: solo su acceso. */
+function ManagerAccount({ business, email, canEditPage }: { business: string; email: string; canEditPage: boolean }) {
+  return (
+    <Stagger className="mx-auto max-w-[1180px] space-y-2.5">
+      <StaggerItem><h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Cuenta</h1></StaggerItem>
+      <StaggerItem as="section" className="panel divide-y divide-line">
+        <Row label="Negocio">{business}</Row>
+        <Row label="Tu papel">Gerente</Row>
+        <Row label="Puedes editar">{canEditPage ? "Carta y página" : "Carta"}</Row>
+        <Row label="Tu correo">{email}</Row>
+      </StaggerItem>
+      <StaggerItem as="div"><p className="text-[15px] text-ink-2">
+        El plan, los pagos y el equipo los lleva el dueño del negocio. Si necesitas más permisos, pídeselo a él.
+      </p></StaggerItem>
+    </Stagger>
   );
 }

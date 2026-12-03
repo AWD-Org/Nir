@@ -7,7 +7,7 @@ import { getDraft, getStats } from "@/lib/server/db";
 import { requireOwner } from "@/lib/server/session";
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ bienvenida?: string }> }) {
-  const { tenant, session } = await requireOwner();
+  const { tenant, session, role, canEditPage } = await requireOwner();
   // La cookie guarda el estado del momento en que se entró: si dice que no, se confirma con Firebase.
   const verified = session.emailVerified || (await adminAuth().getUser(session.uid).then((u) => u.emailVerified).catch(() => false));
   const { bienvenida } = await searchParams;
@@ -26,13 +26,14 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           week: stats.reduce((a, s) => a + (s.visits ?? 0), 0),
           items,
           unverifiedEmail: verified ? null : session.email,
+          // El gerente sin permiso de página solo ve lo que le toca (la carta).
           checklist: [
             { done: !!tenant.profile.logoImageId, label: "Sube tu logo", href: "/admin/pagina#datos" },
             { done: items >= 5, label: `Agrega tus primeros 5 productos (${Math.min(items, 5)}/5)`, href: "/admin/carta" },
             { done: !!tenant.links.googleReviewUrl, label: "Pega tu enlace de reseñas de Google", href: "/admin/pagina#enlaces" },
             { done: Object.entries(tenant.links).some(([k, v]) => k !== "googleReviewUrl" && !!v), label: "Agrega al menos una red social", href: "/admin/pagina#enlaces" },
             { done: !!tenant.profile.hours, label: "Escribe tu horario", href: "/admin/pagina#datos" },
-          ],
+          ].filter((c) => role === "owner" || canEditPage || c.href === "/admin/carta"),
         }}
       />
       {/* Bienvenida: logo y portada sobre el panel recién creado. */}

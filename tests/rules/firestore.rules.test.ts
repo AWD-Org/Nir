@@ -180,3 +180,43 @@ describe("equipo de AMOXTLI®", () => {
     await assertFails(setDoc(doc(staff(), "auditLog/e2"), { tenantId: "tB" }));
   });
 });
+
+describe("gerentes invitados", () => {
+  const manager = (uid: string, tenantId: string) => client({ sub: uid, role: "owner", tenantId, tenantRole: "manager" });
+  const seedMember = (uid: string, tenantId: string, canEditPage: boolean) =>
+    adminWrite(`members/${uid}`, { tenantId, canEditPage, email: `${uid}@x.mx` });
+
+  it("lleva la carta y ve estadísticas de su negocio", async () => {
+    await seedMember("gA", "tA", false);
+    const db = manager("gA", "tA");
+    await assertSucceeds(getDoc(doc(db, "tenants/tA/menu/draft")));
+    await assertSucceeds(setDoc(doc(db, "tenants/tA/menu/draft"), { categories: {}, items: {}, itemCount: 1 }));
+    await assertSucceeds(getDoc(doc(db, "stats/tA_20261103")));
+  });
+  it("sin permiso no edita la página; con permiso sí", async () => {
+    await seedMember("gA", "tA", false);
+    await assertFails(updateDoc(doc(manager("gA", "tA"), "tenants/tA"), { profile: { phone: "55" } }));
+    await seedMember("gA", "tA", true);
+    await assertSucceeds(updateDoc(doc(manager("gA", "tA"), "tenants/tA"), { profile: { phone: "55" } }));
+  });
+  it("no ve pagos ni tarjetas", async () => {
+    await seedMember("gA", "tA", true);
+    const db = manager("gA", "tA");
+    await assertFails(getDoc(doc(db, "payments/p1")));
+    await assertFails(getDoc(doc(db, "cards/tA_1-abcd")));
+  });
+  it("si el dueño lo quitó, ya no entra aunque su token diga el negocio", async () => {
+    const db = manager("gX", "tA"); // sin documento members/gX
+    await assertFails(getDoc(doc(db, "tenants/tA/menu/draft")));
+    await assertFails(setDoc(doc(db, "tenants/tA/menu/draft"), { categories: {}, items: {}, itemCount: 0 }));
+  });
+  it("no entra a otro negocio ni lee miembros o invitaciones", async () => {
+    await seedMember("gA", "tA", true);
+    await adminWrite("invites/abc", { tenantId: "tA", email: "x@x.mx" });
+    const db = manager("gA", "tA");
+    await assertFails(getDoc(doc(db, "tenants/tB/menu/draft")));
+    await assertFails(getDoc(doc(db, "members/gA")));
+    await assertFails(getDoc(doc(db, "invites/abc")));
+    await assertFails(setDoc(doc(db, "members/gA"), { tenantId: "tA", canEditPage: true }));
+  });
+});

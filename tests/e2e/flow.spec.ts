@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
  */
 const SHOTS = "test-results/capturas";
 const OWNER = { email: `dueno-${Date.now()}@nir.test`, password: "nir-prueba-2026" };
+const MANAGER = { email: `gerente-${Date.now()}@nir.test`, password: "nir-prueba-2026" };
 const STAFF = { email: "superadmin@nir.test", password: "nir-prueba-2026" };
 const OLD_SELLER = { email: "vendedor@nir.test", password: "nir-prueba-2026" };
 const NAME = "Taquería E2E";
@@ -283,6 +284,71 @@ test("visita 1 completa y toque de tarjeta", async ({ page }) => {
   await page.goto("/admin/estadisticas");
   await expect(page.getByText("Por tarjeta (NFC + QR)").locator("..")).toContainText("2");
   await shot(page, "admin-estadisticas");
+
+  /* Equipo: el dueño invita a su gerente por enlace */
+  await page.goto("/admin/cuenta");
+  await expect(page.getByText("1 de 3 personas")).toBeVisible();
+  await page.getByLabel("Correo de tu gerente").fill(MANAGER.email);
+  await page.getByRole("button", { name: "Crear invitación" }).click();
+  await expect(page.getByText("Invitación lista")).toBeVisible();
+  const inviteLink = (await page.locator("p.select-all").textContent())!.trim();
+  expect(inviteLink).toMatch(/\/invitacion\/[\w-]{20,}$/);
+  await expect(page.getByText("Invitación pendiente")).toBeVisible();
+  await shot(page, "admin-equipo");
+
+  /* El gerente crea su cuenta desde el enlace, verifica su correo y acepta */
+  await logout(page);
+  await page.goto(inviteLink);
+  await expect(page.getByRole("heading", { name: "Te invitaron a Nir®" })).toBeVisible();
+  await page.getByRole("link", { name: "Crear mi cuenta" }).click();
+  await page.getByLabel("Tu nombre").fill("Gerente E2E");
+  await page.getByLabel("Correo", { exact: true }).fill(MANAGER.email);
+  await page.getByLabel("Contraseña", { exact: true }).fill(MANAGER.password);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Crear mi cuenta" }).click();
+  await expect(page).toHaveURL(/\/invitacion\//);
+  await expect(page.getByRole("heading", { name: "Verifica tu correo" })).toBeVisible();
+  await verifyEmail(page, MANAGER.email);
+  await page.goto(inviteLink);
+  await expect(page.getByRole("heading", { name: "Únete al equipo" })).toBeVisible();
+  await page.getByRole("button", { name: "Aceptar invitación" }).click();
+  await expect(page).toHaveURL(/\/admin\/carta/);
+
+  /* El gerente lleva la carta, pero no la página, la cuenta ni los pagos */
+  await page.getByRole("switch", { name: "Gringa disponible" }).click();
+  await expect(page.locator("[data-sonner-toast]").getByText("Disponible", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Página", exact: true })).toHaveCount(0);
+  await page.goto("/admin/pagina");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/cuenta");
+  await expect(page.getByText("Gerente", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pagos" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Equipo" })).toHaveCount(0);
+  await shot(page, "gerente-cuenta");
+
+  /* Una cuenta gerente no crea un segundo negocio */
+  await page.goto("/admin/bienvenida");
+  await expect(page).toHaveURL(/\/admin$/);
+
+  /* El dueño le da permiso de página y luego lo quita del equipo: pierde el acceso al momento */
+  await logout(page);
+  await fillLogin(page, OWNER);
+  await expect(page).toHaveURL(/\/admin/);
+  await page.goto("/admin/cuenta");
+  await expect(page.getByText("2 de 3 personas")).toBeVisible();
+  await page.getByRole("switch", { name: `${MANAGER.email} puede editar la página` }).click();
+  await expect(page.getByText("Ahora también puede editar la página")).toBeVisible();
+  await page.getByRole("button", { name: "Quitar", exact: true }).click();
+  await page.getByRole("button", { name: "Quitar acceso" }).click();
+  await expect(page.getByText("Acceso quitado")).toBeVisible();
+  await expect(page.getByText("1 de 3 personas")).toBeVisible();
+
+  await logout(page);
+  await fillLogin(page, MANAGER);
+  await expect(page).toHaveURL(/\/admin\/bienvenida/);
+  await logout(page);
+  await fillLogin(page, OWNER);
+  await expect(page).toHaveURL(/\/admin/);
 
   /* Suspensión: la página deja de mostrarse sin perder datos (RF39) */
   await logout(page);

@@ -64,12 +64,14 @@ export async function createBusiness(input: { name: string; slug: string; accept
     const userRef = col.users().doc(s.uid);
 
     await db.runTransaction(async (tx) => {
-      const [owner, slugDoc, user] = await Promise.all([
+      const [owner, slugDoc, user, member] = await Promise.all([
         tx.get(col.owners().doc(s.uid)),
         tx.get(col.slugs().doc(slug)),
         tx.get(userRef),
+        tx.get(col.members().doc(s.uid)),
       ]);
       if (owner.exists) throw new ActionError("Ya tienes un negocio. Cada cuenta de Nir® tiene un solo negocio.");
+      if (member.exists) throw new ActionError("Esta cuenta ya es gerente de un negocio. Para crear el tuyo usa otro correo.");
       if (slugDoc.exists) throw new ActionError("Ese nombre ya está en uso. Prueba con otro.");
       const terms = user.data()?.termsAcceptedAt;
       if (!terms && !input.acceptTerms) throw new ActionError("Acepta los términos y el aviso de privacidad para continuar.");
@@ -126,7 +128,7 @@ const tenantRef = (id: string) => col.tenants().doc(id);
 
 export async function saveProfile(input: { name: string; phone: string; address: string; hours: string }) {
   return run(async () => {
-    const ctx = await ownerForAction();
+    const ctx = await ownerForAction("page");
     const p = profileSchema.safeParse(input);
     if (!p.success) throw new ActionError(firstIssue(p.error));
     const update: Record<string, unknown> = {
@@ -147,7 +149,7 @@ export async function saveProfile(input: { name: string; phone: string; address:
 
 export async function saveLinks(input: { googleReviewUrl: string; instagram: string; facebook: string; tiktok: string; whatsapp: string }) {
   return run(async () => {
-    const ctx = await ownerForAction();
+    const ctx = await ownerForAction("page");
     const p = linksSchema.safeParse(input);
     if (!p.success) throw new ActionError(firstIssue(p.error));
     const links = { ...p.data, whatsapp: p.data.whatsapp.replace(/[\s+-]/g, "") };
@@ -158,7 +160,7 @@ export async function saveLinks(input: { googleReviewUrl: string; instagram: str
 
 export async function saveWifi(input: { enabled: boolean; ssid: string; password: string }) {
   return run(async () => {
-    const ctx = await ownerForAction();
+    const ctx = await ownerForAction("page");
     const p = wifiSchema.safeParse(input);
     if (!p.success) throw new ActionError(firstIssue(p.error));
     await tenantRef(ctx.tenant.id).update({ wifi: p.data, updatedAt: nowTs() });
@@ -168,7 +170,7 @@ export async function saveWifi(input: { enabled: boolean; ssid: string; password
 
 export async function saveButtons(input: { key: string; enabled: boolean }[]) {
   return run(async () => {
-    const ctx = await ownerForAction();
+    const ctx = await ownerForAction("page");
     const p = buttonsSchema.safeParse(input);
     if (!p.success) throw new ActionError("Revisa los botones.");
     await tenantRef(ctx.tenant.id).update({ buttons: p.data, updatedAt: nowTs() });
@@ -178,7 +180,7 @@ export async function saveButtons(input: { key: string; enabled: boolean }[]) {
 
 export async function saveTheme(input: TenantTheme) {
   return run(async () => {
-    const ctx = await ownerForAction();
+    const ctx = await ownerForAction("page");
     const p = themeSchema.safeParse(input);
     if (!p.success) throw new ActionError(firstIssue(p.error));
     const issues = themeIssues(p.data);
@@ -192,9 +194,10 @@ export async function saveTheme(input: TenantTheme) {
 
 export async function uploadImage(form: FormData) {
   return run(async () => {
-    const ctx = await ownerForAction();
     const kind = String(form.get("kind"));
     if (!["logo", "cover", "item"].includes(kind)) throw new ActionError("Tipo de imagen inválido.");
+    // Fotos de productos: carta. Logo y portada: página.
+    const ctx = await ownerForAction(kind === "item" ? "menu" : "page");
     const full = form.get("full");
     const thumb = form.get("thumb");
     if (!(full instanceof Blob) || !(thumb instanceof Blob)) throw new ActionError("Falta la imagen.");
@@ -225,7 +228,7 @@ export async function uploadImage(form: FormData) {
 
 export async function removeProfileImage(kind: "logo" | "cover") {
   return run(async () => {
-    const ctx = await ownerForAction();
+    const ctx = await ownerForAction("page");
     await tenantRef(ctx.tenant.id).update({ [`profile.${kind}ImageId`]: null, updatedAt: nowTs() });
     await afterChange(ctx, `image.${kind}.remove`);
   });

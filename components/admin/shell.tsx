@@ -61,13 +61,19 @@ export function AdminShell({
   tenant,
   readOnly,
   userEmail,
+  manager = false,
+  canEditPage = true,
   children,
 }: {
   tenant: { name: string; slug: string; status: TenantStatus };
   readOnly: boolean;
   userEmail: string;
+  /** Gerente invitado: sin "Página" (salvo permiso) y sin la venta del kit. */
+  manager?: boolean;
+  canEditPage?: boolean;
   children: React.ReactNode;
 }) {
+  const nav = NAV.filter((n) => n.href !== "/admin/pagina" || canEditPage);
   const path = usePathname();
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
   const live = isPublic(tenant.status);
@@ -95,7 +101,7 @@ export function AdminShell({
           <div className="mt-1.5"><StatusBadge status={tenant.status} /></div>
         </div>
         <nav className="flex flex-1 flex-col gap-0.5 px-2" aria-label="Secciones">
-          {NAV.map(({ href, label, icon }) => (
+          {nav.map(({ href, label, icon }) => (
             <IconLink
               key={href}
               href={href}
@@ -146,9 +152,11 @@ export function AdminShell({
               <span className="hidden md:inline"> Arma tu carta; se publica cuando instalemos tus tarjetas Nir®.</span>
               <span className="md:hidden"> Se publica al instalar tus tarjetas.</span>
             </p>
-            <a href={kitMailUrl(tenant.name)} className="btn-primary min-h-9 shrink-0 rounded-full px-4 text-sm">
-              Pide tu kit Nir®
-            </a>
+            {!manager && (
+              <a href={kitMailUrl(tenant.name)} className="btn-primary min-h-9 shrink-0 rounded-full px-4 text-sm">
+                Pide tu kit Nir®
+              </a>
+            )}
           </div>
         )}
         {readOnly && (
@@ -161,8 +169,8 @@ export function AdminShell({
       </div>
 
       {/* Barra inferior (móvil) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Secciones">
-        {NAV.map(({ href, label, icon }) => (
+      <nav className={`fixed inset-x-0 bottom-0 z-30 grid ${nav.length === 5 ? "grid-cols-5" : "grid-cols-4"} border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden`} aria-label="Secciones">
+        {nav.map(({ href, label, icon }) => (
           <IconLink
             key={href}
             href={href}

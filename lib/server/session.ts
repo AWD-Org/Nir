@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { adminAuth } from "@/lib/firebase/admin";
 import { isEditable } from "@/lib/domain/constants";
-import type { Role, Tenant } from "@/lib/domain/types";
-import { getTenant, getUser } from "./db";
+import { can, type Perm } from "@/lib/domain/team";
+import type { Role, Tenant, TenantRole } from "@/lib/domain/types";
+import { col, getTenant, getUser } from "./db";
 
 export const SESSION_COOKIE = "__session";
 export const SESSION_DAYS = 7;
@@ -18,6 +19,8 @@ export interface Session {
   name: string;
   role: Role;
   tenantId: string | null;
+  /** Papel en su negocio: dueño o gerente invitado. */
+  tenantRole: TenantRole;
 }
 
 /** Solo existe una cuenta de equipo: la de AMOXTLI® (superadmin). */
@@ -39,10 +42,12 @@ export const getSession = cache(async (): Promise<Session | null> => {
     if (isSuperEmail && d.role !== "superadmin") return null;
     const role: Role = d.role === "superadmin" && isSuperEmail ? "superadmin" : "owner";
     let tenantId = (d.tenantId as string | undefined) ?? null;
+    let tenantRole: TenantRole = d.tenantRole === "manager" ? "manager" : "owner";
     if (!tenantId && role === "owner") {
-      // La cookie se creó antes de que existiera el negocio: se lee del perfil (1 lectura).
+      // La cookie se creó antes de que existiera el negocio (o la invitación): se lee del perfil (1 lectura).
       const u = await getUser(d.uid);
       tenantId = u?.tenantId ?? null;
+      if ((u as { tenantRole?: string } | null)?.tenantRole === "manager") tenantRole = "manager";
     }
     return {
       uid: d.uid,
@@ -51,6 +56,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       name: (d.name as string | undefined) ?? d.email ?? "",
       role,
       tenantId,
+      tenantRole,
     };
   } catch {
     return null;
@@ -74,32 +80,59 @@ export interface OwnerContext {
   tenant: Tenant;
   /** Cuenta suspendida o cancelada: el admin queda en solo lectura (RN09). */
   readOnly: boolean;
+  /** Dueño o gerente, y si el gerente puede editar la página. */
+  role: TenantRole;
+  canEditPage: boolean;
+  can: (perm: Perm) => boolean;
+}
+
+/**
+ * Papel real en el negocio. El dueño se confirma con el negocio (ownerUid); un gerente, con su
+ * documento members/{uid} (si el dueño lo quitó, ya no entra aunque su sesión siga viva).
+ */
+async function membership(session: Session, tenant: Tenant): Promise<{ role: TenantRole; canEditPage: boolean } | null> {
+  if (tenant.ownerUid === session.uid) return { role: "owner", canEditPage: true };
+  const m = await col.members().doc(session.uid).get();
+  if (!m.exists || m.data()!.tenantId !== tenant.id) return null;
+  return { role: "manager", canEditPage: !!m.data()!.canEditPage };
+}
+
+function context(session: Session, tenant: Tenant, m: { role: TenantRole; canEditPage: boolean }): OwnerContext {
+  return { session, tenant, readOnly: !isEditable(tenant.status), role: m.role, canEditPage: m.canEditPage, can: (p) => can(m.role, m.canEditPage, p) };
 }
 
 /**
  * Para páginas del admin: solo el dueño entra a su propio negocio. AMOXTLI® no entra al panel de los
  * negocios (evita cambios por error y malentendidos); administra cuentas desde la consola.
  */
-export async function requireOwner(): Promise<OwnerContext> {
+export const requireOwner = cache(async (need?: Perm): Promise<OwnerContext> => {
   const session = await requireSession("/admin");
   if (isStaffRole(session.role)) redirect("/console");
   if (!session.tenantId) redirect("/admin/bienvenida");
   const tenant = await getTenant(session.tenantId);
   if (!tenant) redirect("/admin/bienvenida");
-  return { session, tenant, readOnly: !isEditable(tenant.status) };
-}
+  const m = await membership(session, tenant);
+  // Ya no es del equipo (lo quitaron): fuera, a entrar de nuevo.
+  if (!m) redirect("/api/salir");
+  const ctx = context(session, tenant, m);
+  if (need && !ctx.can(need)) redirect("/admin");
+  return ctx;
+});
 
 /** Para Server Actions: mismo contexto, pero lanza errores en lugar de redirigir. */
-export async function ownerForAction(): Promise<OwnerContext> {
+export async function ownerForAction(need: Perm = "menu"): Promise<OwnerContext> {
   const session = await getSession();
   if (!session) throw new ActionError("Tu sesión terminó. Vuelve a entrar.");
   if (isStaffRole(session.role)) throw new ActionError("La cuenta de AMOXTLI® no edita negocios.");
   if (!session.tenantId) throw new ActionError("Primero crea tu negocio.");
   const tenant = await getTenant(session.tenantId);
   if (!tenant) throw new ActionError("No encontramos tu negocio.");
-  const readOnly = !isEditable(tenant.status);
-  if (readOnly) throw new ActionError("Tu cuenta está suspendida. Registra tu pago para volver a editar.");
-  return { session, tenant, readOnly };
+  const m = await membership(session, tenant);
+  if (!m) throw new ActionError("Ya no tienes acceso a este negocio.");
+  const ctx = context(session, tenant, m);
+  if (!ctx.can(need)) throw new ActionError(need === "page" ? "El dueño no te dio permiso de editar la página." : "Solo el dueño del negocio puede hacer esto.");
+  if (ctx.readOnly) throw new ActionError("Tu cuenta está suspendida. Registra tu pago para volver a editar.");
+  return ctx;
 }
 
 export async function staffForAction(): Promise<Session> {

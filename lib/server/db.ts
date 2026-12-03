@@ -24,6 +24,10 @@ const withId = <T>(snap: DocumentSnapshot): T | null =>
 export const col = {
   users: () => adminDb().collection("users"),
   owners: () => adminDb().collection("owners"),
+  /** Gerentes invitados: members/{uid} → { tenantId, canEditPage, … }. Una cuenta, un negocio. */
+  members: () => adminDb().collection("members"),
+  /** Invitaciones por enlace: invites/{sha256(token)}. */
+  invites: () => adminDb().collection("invites"),
   tenants: () => adminDb().collection("tenants"),
   slugs: () => adminDb().collection("slugs"),
   cards: () => adminDb().collection("cards"),

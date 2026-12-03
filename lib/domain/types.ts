@@ -2,6 +2,8 @@
 // Firestore; lib/server/db.ts convierte Timestamps <-> ISO al leer y escribir.
 
 export type Role = "owner" | "superadmin";
+/** Papel dentro de un negocio: el dueño (lo creó) o un gerente invitado. */
+export type TenantRole = "owner" | "manager";
 export type TenantStatus = "preview" | "active" | "due" | "grace" | "suspended" | "cancelled";
 export type ButtonKey = "menu" | "reviews" | "social" | "wifi";
 export type SocialKey = "instagram" | "facebook" | "tiktok" | "whatsapp";

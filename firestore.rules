@@ -11,6 +11,17 @@ service cloud.firestore {
     // Una sola cuenta de equipo: la de AMOXTLI® (superadmin). Ve cuentas; no edita el contenido de un negocio.
     function staff() { return signedIn() && role() == 'superadmin'; }
     function myTenant(t) { return signedIn() && request.auth.token.tenantId == t; }
+    // Gerente invitado: lleva la carta; la página solo si el dueño lo activó; nada de cuenta ni pagos.
+    function manager() { return request.auth.token.tenantRole == 'manager'; }
+    function ownerOf(t) { return myTenant(t) && !manager(); }
+    function member(t) {
+      return exists(/databases/$(db)/documents/members/$(request.auth.uid))
+        && get(/databases/$(db)/documents/members/$(request.auth.uid)).data.tenantId == t;
+    }
+    function inTeam(t) { return ownerOf(t) || (myTenant(t) && manager() && member(t)); }
+    function canEditPage(t) {
+      return ownerOf(t) || (inTeam(t) && get(/databases/$(db)/documents/members/$(request.auth.uid)).data.canEditPage == true);
+    }
     function onlyChanges(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
@@ -30,20 +41,20 @@ service cloud.firestore {
     }
 
     match /tenants/{t} {
-      allow read: if myTenant(t) || staff();
-      allow update: if myTenant(t) && writable(t)
+      allow read: if inTeam(t) || staff();
+      allow update: if canEditPage(t) && writable(t)
         && onlyChanges(['profile', 'links', 'wifi', 'buttons', 'theme', 'updatedAt']);
 
       match /menu/{doc} {
-        allow read: if myTenant(t) && doc == 'draft';
+        allow read: if inTeam(t) && doc == 'draft';
         allow write: if doc == 'draft'
-          && myTenant(t) && writable(t)
+          && inTeam(t) && writable(t)
           && request.resource.data.itemCount is int
           && request.resource.data.itemCount <= 300;
       }
 
       match /public/{doc} {
-        allow read: if (myTenant(t) || staff()) && doc == 'page';
+        allow read: if (inTeam(t) || staff()) && doc == 'page';
       }
     }
 
@@ -52,17 +63,17 @@ service cloud.firestore {
     }
 
     match /cards/{c} {
-      allow read: if staff() || myTenant(resource.data.tenantId);
+      allow read: if staff() || ownerOf(resource.data.tenantId);
       allow write: if false; // solo el servidor
     }
 
     match /payments/{p} {
-      allow read: if staff() || myTenant(resource.data.tenantId);
+      allow read: if staff() || ownerOf(resource.data.tenantId);
       allow write: if false; // solo el servidor
     }
 
     match /stats/{s} {
-      allow read: if staff() || myTenant(resource.data.tenantId);
+      allow read: if staff() || inTeam(resource.data.tenantId);
     }
 
     match /images/{i} {

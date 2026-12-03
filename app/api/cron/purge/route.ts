@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Firestore, Query } from "firebase-admin/firestore";
-import { adminDb } from "@/lib/firebase/admin";
+import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { addDays, addMonths, dayKey } from "@/lib/domain/dates";
 import type { MenuDraft, Tenant } from "@/lib/domain/types";
 import { authorized } from "@/lib/server/cron";
@@ -57,6 +57,14 @@ export async function POST(req: Request) {
       await deleteQuery(db, col.images().where("tenantId", "==", t.id));
       await deleteQuery(db, col.cards().where("tenantId", "==", t.id));
       await deleteQuery(db, col.stats().where("tenantId", "==", t.id));
+      await deleteQuery(db, col.invites().where("tenantId", "==", t.id));
+      // Gerentes: se quedan sin negocio (pueden crear el suyo o aceptar otra invitación).
+      const members = await col.members().where("tenantId", "==", t.id).get();
+      for (const m of members.docs) {
+        await m.ref.delete();
+        await col.users().doc(m.id).set({ tenantId: null, tenantRole: null }, { merge: true });
+        await adminAuth().setCustomUserClaims(m.id, { role: "owner" }).catch(() => {});
+      }
       const slugs = await col.slugs().where("tenantId", "==", t.id).get();
       const batch = db.batch();
       slugs.docs.forEach((s) => batch.delete(s.ref));

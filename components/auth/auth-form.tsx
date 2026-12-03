@@ -73,7 +73,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   const go = (next: string, wanted = wantedNext()) => {
     const target = safeNext(wanted);
-    router.replace(target && next !== "/admin/bienvenida" ? target : next);
+    // Una cuenta nueva va a crear su negocio, salvo que venga de una invitación de equipo.
+    const invite = target?.startsWith("/invitacion/");
+    router.replace(target && (next !== "/admin/bienvenida" || invite) ? target : next);
     router.refresh();
   };
 
