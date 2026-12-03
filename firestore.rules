@@ -12,7 +12,7 @@ service cloud.firestore {
     function staff() { return signedIn() && role() == 'superadmin'; }
     function myTenant(t) { return signedIn() && request.auth.token.tenantId == t; }
     // Gerente invitado: lleva la carta; la página solo si el dueño lo activó; nada de cuenta ni pagos.
-    function manager() { return request.auth.token.tenantRole == 'manager'; }
+    function manager() { return request.auth.token.get('tenantRole', '') == 'manager'; }
     function ownerOf(t) { return myTenant(t) && !manager(); }
     function member(t) {
       return exists(/databases/$(db)/documents/members/$(request.auth.uid))
