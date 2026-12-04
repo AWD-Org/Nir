@@ -7,7 +7,7 @@ import { applyDelivery, applyPayment } from "@/lib/domain/billing";
 import { cardId, cardUrl, randomSuffix } from "@/lib/cards/suffix";
 import { LIMITS } from "@/lib/domain/constants";
 import { SITE_URL } from "@/lib/domain/links";
-import { firstIssue, paymentSchema } from "@/lib/domain/schemas";
+import { firstIssue, paymentSchema, profileSchema } from "@/lib/domain/schemas";
 import { slugify, validateSlug } from "@/lib/domain/slug";
 import { statusFor } from "@/lib/domain/status";
 import type { Card, Tenant, TenantStatus } from "@/lib/domain/types";
@@ -230,3 +230,61 @@ export async function changeSlug(tenantId: string, raw: string) {
   });
 }
 
+/* ---------- Liberar dirección (negocio sin activar) ---------- */
+
+/**
+ * Le quita su dirección a un negocio que nunca se activó y no tiene tarjetas (por ejemplo, alguien que
+ * apartó el nombre de un restaurante real). Recibe una dirección nueva al azar y la anterior queda libre,
+ * sin redirección, para dársela al dueño real.
+ */
+export async function releaseSlug(tenantId: string) {
+  return run(async () => {
+    const s = await staffForAction();
+    if (s.role !== "superadmin") throw new ActionError("Solo un superadmin puede liberar direcciones.");
+    const t = await tenantOr404(tenantId);
+    if (t.status !== "preview" || t.activatedAt) throw new ActionError("Solo se libera la dirección de un negocio que nunca se activó.");
+    const hasCards = !(await col.cards().where("tenantId", "==", tenantId).limit(1).get()).empty;
+    if (hasCards) throw new ActionError("Este negocio ya tiene tarjetas con esa dirección; no se puede liberar.");
+
+    const base = t.slug.slice(0, 33).replace(/-+$/, "");
+    const old = (await col.slugs().where("tenantId", "==", tenantId).get()).docs.map((d) => d.id);
+    let next = "";
+    await adminDb().runTransaction(async (tx) => {
+      for (let i = 0; i < 6 && !next; i++) {
+        const cand = `${base}-${randomSuffix(4).toLowerCase()}`;
+        if (validateSlug(cand)) continue;
+        if (!(await tx.get(col.slugs().doc(cand))).exists) next = cand;
+      }
+      if (!next) throw new ActionError("No pudimos generar una dirección nueva. Intenta de nuevo.");
+      old.forEach((id) => tx.delete(col.slugs().doc(id)));
+      tx.create(col.slugs().doc(next), { tenantId, current: true, createdAt: nowTs() });
+      tx.update(col.tenants().doc(tenantId), { slug: next, updatedAt: nowTs() });
+    });
+    old.forEach((id) => revalidateTag(`slug:${id}`));
+    revalidateTag(`slug:${next}`);
+    revalidateTag("slugs");
+    await logAudit(s, tenantId, "slug.release", { slug: t.slug, freed: old }, { slug: next });
+    await publishTenant(tenantId);
+    refresh(tenantId);
+    return { freed: t.slug, slug: next };
+  });
+}
+
+/* ---------- Cambiar nombre del negocio ---------- */
+
+/** El dueño cambia su nombre mientras no hay tarjetas; después, solo AMOXTLI® desde aquí. */
+export async function renameTenant(tenantId: string, raw: string) {
+  return run(async () => {
+    const s = await staffForAction();
+    if (s.role !== "superadmin") throw new ActionError("Solo un superadmin puede cambiar el nombre de un negocio.");
+    const t = await tenantOr404(tenantId);
+    const p = profileSchema.shape.name.safeParse(raw);
+    if (!p.success) throw new ActionError(firstIssue(p.error));
+    if (p.data === t.name) throw new ActionError("Es el mismo nombre.");
+    await col.tenants().doc(tenantId).update({ name: p.data, updatedAt: nowTs() });
+    await logAudit(s, tenantId, "tenant.rename", { name: t.name }, { name: p.data });
+    await publishTenant(tenantId);
+    revalidatePath(`/${t.slug}`);
+    refresh(tenantId);
+  });
+}

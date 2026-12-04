@@ -9,6 +9,7 @@ import { Ban, Download, Eye, Nfc, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/confirm";
 import { CONCEPT_LABELS } from "@/lib/domain/billing";
+import { STATUS_LABELS } from "@/lib/domain/constants";
 import { formatDate } from "@/lib/domain/dates";
 import { parsePrice } from "@/lib/domain/money";
 import type { Card, PaymentConcept, Tenant } from "@/lib/domain/types";
@@ -18,7 +19,7 @@ import { SITE_URL } from "@/lib/domain/links";
 
 /** La dirección de la tarjeta se arma con el dominio vigente, no con el que había al generarla. */
 const urlOf = (c: Card) => cardUrl(SITE_URL, c.slug, c.table, c.suffix);
-import { changeSlug, disableCard, generateCards, markCardWritten, recordDelivery, recordPayment, setStatus } from "@/app/console/actions";
+import { changeSlug, disableCard, generateCards, markCardWritten, recordDelivery, recordPayment, releaseSlug, renameTenant, setStatus } from "@/app/console/actions";
 
 type R = { ok: true; data?: unknown } | { ok: false; error: string };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
@@ -40,18 +41,36 @@ function useAction() {
 
 /* ---------- Estado de la cuenta ---------- */
 
-export function StatusActions({ tenant, isSuper, ownerVerified }: { tenant: Tenant; isSuper: boolean; ownerVerified: boolean }) {
+export interface Similar {
+  id: string;
+  name: string;
+  slug: string;
+  status: Tenant["status"];
+}
+
+export function StatusActions({ tenant, isSuper, ownerVerified, similar = [] }: { tenant: Tenant; isSuper: boolean; ownerVerified: boolean; similar?: Similar[] }) {
   const { pending, exec } = useAction();
   const router = useRouter();
   const [confirm, setConfirm] = useState<null | "suspended" | "cancelled">(null);
+  const [askActivate, setAskActivate] = useState(false);
   const canActivate = ["preview", "suspended"].includes(tenant.status);
+  const activate = () => exec(() => setStatus(tenant.id, "active"), "Cuenta activada; la página ya es pública");
   return (
     <div className="flex flex-wrap gap-2">
+      {canActivate && similar.length > 0 && <SimilarWarning similar={similar} />}
       {canActivate && (
-        <button className="btn-primary" disabled={pending || !tenant.billing.setupPaidAt || !ownerVerified} title={!tenant.billing.setupPaidAt ? "Registra primero el pago del alta" : !ownerVerified ? "El dueño aún no verifica su correo" : undefined} onClick={() => exec(() => setStatus(tenant.id, "active"), "Cuenta activada; la página ya es pública")}>
+        <button className="btn-primary" disabled={pending || !tenant.billing.setupPaidAt || !ownerVerified} title={!tenant.billing.setupPaidAt ? "Registra primero el pago del alta" : !ownerVerified ? "El dueño aún no verifica su correo" : undefined} onClick={() => (similar.length ? setAskActivate(true) : activate())}>
           {pending && <Working />} Activar cuenta
         </button>
       )}
+      <Confirm
+        open={askActivate}
+        onOpenChange={setAskActivate}
+        title="¿Es el dueño real?"
+        description={`Hay ${similar.length === 1 ? "otro negocio" : `${similar.length} negocios`} con nombre parecido a “${tenant.name}”. Activa solo si confirmaste en persona que esta cuenta es del dueño.`}
+        confirmLabel="Sí, activar"
+        onConfirm={activate}
+      />
       {["active", "due", "grace"].includes(tenant.status) && (
         <button className="btn-danger" disabled={pending} onClick={() => setConfirm("suspended")}>Suspender</button>
       )}
@@ -68,6 +87,24 @@ export function StatusActions({ tenant, isSuper, ownerVerified }: { tenant: Tena
         confirmLabel={confirm === "cancelled" ? "Cancelar cuenta" : "Suspender"}
         onConfirm={() => exec(() => setStatus(tenant.id, confirm!), confirm === "cancelled" ? "Cuenta cancelada" : "Cuenta suspendida")}
       />
+    </div>
+  );
+}
+
+/** Aviso antes de activar: otro negocio con nombre parecido puede ser una suplantación o un duplicado. */
+function SimilarWarning({ similar }: { similar: Similar[] }) {
+  return (
+    <div className="w-full rounded-[var(--radius-ctl)] border border-warn/40 bg-warn-tint p-3 text-[15px]" role="status">
+      <p className="font-semibold">Nombre parecido a {similar.length === 1 ? "otro negocio" : `${similar.length} negocios`}</p>
+      <ul className="mt-1.5 space-y-1">
+        {similar.map((x) => (
+          <li key={x.id}>
+            <a href={`/console/negocios/${x.id}`} className="font-medium underline underline-offset-4">{x.name}</a>{" "}
+            <span className="num text-ink-2">/{x.slug}</span> <span className="text-ink-2">· {STATUS_LABELS[x.status]}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-ink-2">Antes de activar, confirma que esta cuenta es del dueño real. Si alguien apartó la dirección de otro, libérala abajo.</p>
     </div>
   );
 }
@@ -253,14 +290,49 @@ export function CardsPanel({ tenant, cards }: { tenant: Tenant; cards: Card[] })
 
 /* ---------- Cambio de slug (solo superadmin) ---------- */
 
-export function SlugForm({ tenantId, slug }: { tenantId: string; slug: string }) {
+export function SlugForm({ tenantId, slug, canRelease = false }: { tenantId: string; slug: string; canRelease?: boolean }) {
   const { pending, exec } = useAction();
   const [value, setValue] = useState(slug);
+  const [ask, setAsk] = useState(false);
   return (
+    <>
+    {canRelease && (
+      <div className="mb-4 rounded-[var(--radius-ctl)] border border-line p-3">
+        <p className="text-[15px] font-medium">Liberar /{slug}</p>
+        <p className="mt-1 text-sm text-ink-2">Este negocio no se ha activado y no tiene tarjetas. Si apartó el nombre de otro restaurante, libera la dirección: recibe una al azar y /{slug} queda disponible, sin redirección.</p>
+        <button type="button" className="btn-secondary mt-2.5" disabled={pending} onClick={() => setAsk(true)}>
+          {pending && <Working />} Liberar dirección
+        </button>
+        <Confirm
+          open={ask}
+          onOpenChange={setAsk}
+          danger
+          title={`¿Liberar /${slug}?`}
+          description="El negocio recibe una dirección nueva al azar y esta queda libre para otro. Queda en la auditoría."
+          confirmLabel="Liberar"
+          onConfirm={() => exec(() => releaseSlug(tenantId), `Listo: /${slug} quedó libre`)}
+        />
+      </div>
+    )}
     <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => changeSlug(tenantId, value), "Dirección cambiada; la anterior redirige a la nueva"); }}>
       <Field id="slug-new" label="Nueva dirección" className="min-w-0 flex-1" inputClassName="num" value={value} onChange={(e) => setValue(e.target.value.toLowerCase())} />
       <button className="btn-secondary min-h-14" disabled={pending || value === slug}>Cambiar</button>
       <p className="w-full text-sm text-ink-2">Las tarjetas grabadas con la dirección anterior siguen funcionando.</p>
+    </form>
+    </>
+  );
+}
+
+/* ---------- Nombre del negocio ---------- */
+
+export function RenameForm({ tenantId, name }: { tenantId: string; name: string }) {
+  const { pending, exec } = useAction();
+  const [value, setValue] = useState(name);
+  return (
+    <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); exec(() => renameTenant(tenantId, value), "Nombre cambiado"); }}>
+      <Field id="name-new" label="Nombre del negocio" className="min-w-0 flex-1" maxLength={60} value={value} onChange={(e) => setValue(e.target.value)} />
+      <button className="btn-secondary min-h-14" disabled={pending || value.trim() === name}>{pending && <Working />} Guardar</button>
+      <p className="w-full text-sm text-ink-2">Se ve en la página al instante. No cambia la dirección ni las tarjetas ya grabadas.</p>
     </form>
   );
 }

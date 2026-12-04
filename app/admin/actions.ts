@@ -38,7 +38,7 @@ export async function checkSlug(raw: string) {
   if (problem) return { slug, available: false, message: problem };
   const snap = await col.slugs().doc(slug).get();
   return snap.exists
-    ? { slug, available: false, message: "Ese nombre ya está en uso. Prueba con otro." }
+    ? { slug, available: false, message: "Esa dirección ya está en uso. Si es tu negocio, escríbenos a nir@amoxtli.tech." }
     : { slug, available: true, message: "Disponible" };
 }
 
@@ -72,7 +72,7 @@ export async function createBusiness(input: { name: string; slug: string; accept
       ]);
       if (owner.exists) throw new ActionError("Ya tienes un negocio. Cada cuenta de Nir® tiene un solo negocio.");
       if (member.exists) throw new ActionError("Esta cuenta ya es gerente de un negocio. Para crear el tuyo usa otro correo.");
-      if (slugDoc.exists) throw new ActionError("Ese nombre ya está en uso. Prueba con otro.");
+      if (slugDoc.exists) throw new ActionError("Esa dirección ya está en uso. Si es tu negocio, escríbenos a nir@amoxtli.tech.");
       const terms = user.data()?.termsAcceptedAt;
       if (!terms && !input.acceptTerms) throw new ActionError("Acepta los términos y el aviso de privacidad para continuar.");
 

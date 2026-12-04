@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { AuditTable } from "@/components/console/audit-table";
-import { CardsPanel, DeliveryForm, PaymentForm, SlugForm, StatusActions } from "@/components/console/tenant-panels";
+import { CardsPanel, DeliveryForm, PaymentForm, RenameForm, SlugForm, StatusActions, type Similar } from "@/components/console/tenant-panels";
+import { similarNames } from "@/lib/domain/similar";
+import { col } from "@/lib/server/db";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CONCEPT_LABELS } from "@/lib/domain/billing";
 import { formatDate } from "@/lib/domain/dates";
@@ -21,6 +23,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const [owner, cards, payments, audit, draft] = await Promise.all([getUser(tenant.ownerUid), getCards(id), getPayments(id), getAudit(id, 50), getDraft(id)]);
   const b = tenant.billing;
   const ownerVerified = await adminAuth().getUser(tenant.ownerUid).then((u) => u.emailVerified).catch(() => false);
+  // Otros negocios con nombre parecido (aviso al activar). Solo nombre, dirección y estado.
+  const others = await col.tenants().select("name", "slug", "status").get();
+  const similar: Similar[] = others.docs
+    .filter((d) => d.id !== id && similarNames(tenant.name, String(d.data().name ?? "")))
+    .map((d) => ({ id: d.id, name: String(d.data().name), slug: String(d.data().slug), status: d.data().status }));
 
   return (
     <div className="space-y-2.5">
@@ -37,7 +44,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </span>
           </p>
         </div>
-        <StatusActions tenant={tenant} isSuper={s.role === "superadmin"} ownerVerified={ownerVerified} />
+        <StatusActions tenant={tenant} isSuper={s.role === "superadmin"} ownerVerified={ownerVerified} similar={similar} />
       </div>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -84,7 +91,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {s.role === "superadmin" && (
         <section className="panel p-3.5">
           <h2 className="mb-4 font-semibold">Dirección del negocio</h2>
-          <SlugForm tenantId={id} slug={tenant.slug} />
+          <SlugForm tenantId={id} slug={tenant.slug} canRelease={tenant.status === "preview" && !tenant.activatedAt && cards.length === 0} />
+        </section>
+      )}
+
+      {s.role === "superadmin" && (
+        <section className="panel p-3.5">
+          <h2 className="mb-4 font-semibold">Nombre del negocio</h2>
+          <RenameForm tenantId={id} name={tenant.name} />
         </section>
       )}
 
