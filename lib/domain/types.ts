@@ -200,6 +200,8 @@ export interface DayStats {
   tenantId: string;
   date: string; // AAAAMMDD
   visits: number;
+  /** Personas aproximadas: primera visita del día de cada celular (marca anónima en el celular). */
+  people?: number;
   byHour: Record<string, number>;
   byTable: Record<string, number>;
   bySource: Partial<Record<Source, number>>;

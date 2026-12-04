@@ -1099,7 +1099,7 @@ interface Tracker {
 }
 
 function useTracker(slug: string, enabled: boolean): Tracker {
-  const state = useRef({ visit: false, clicks: {} as Record<string, number>, social: {} as Record<string, number> });
+  const state = useRef({ visit: false, person: false, clicks: {} as Record<string, number>, social: {} as Record<string, number> });
 
   useEffect(() => {
     if (!enabled) return;
@@ -1109,12 +1109,24 @@ function useTracker(slug: string, enabled: boolean): Tracker {
     } else {
       state.current.visit = true;
     }
+    // Personas (aprox.): una marca anónima en este celular, "ya contado hoy en este negocio".
+    // No sale del celular nada más que un sí/no; sin cookies ni identificadores.
+    try {
+      const key = `nir:p:${slug}`;
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+      if (localStorage.getItem(key) !== today) {
+        localStorage.setItem(key, today);
+        state.current.person = true;
+      }
+    } catch {
+      /* sin almacenamiento (modo privado estricto): no se cuenta como persona */
+    }
     const flush = () => {
       const s = state.current;
-      if (!s.visit && !Object.keys(s.clicks).length && !Object.keys(s.social).length) return;
-      const body = JSON.stringify({ slug, visit: s.visit, clicks: s.clicks, social: s.social });
+      if (!s.visit && !s.person && !Object.keys(s.clicks).length && !Object.keys(s.social).length) return;
+      const body = JSON.stringify({ slug, visit: s.visit, person: s.person, clicks: s.clicks, social: s.social });
       // Se envía lo acumulado y se reinicia, para no contar dos veces si el comensal regresa.
-      state.current = { visit: false, clicks: {}, social: {} };
+      state.current = { visit: false, person: false, clicks: {}, social: {} };
       if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
         fetch("/api/track", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
       }

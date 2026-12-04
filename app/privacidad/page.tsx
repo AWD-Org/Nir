@@ -18,7 +18,7 @@ export default function Page() {
       </ul>
       <h2>Datos de los comensales</h2>
       <p>
-        Nir® no pide registro ni recaba nombre, teléfono, correo ni la dirección IP completa de quien abre la página de un negocio, y no usa cookies de rastreo. Solo se guardan contadores agregados: número de visitas por día, hora y mesa, el medio de llegada (NFC, QR o enlace) y los botones que se tocan.
+        Nir® no pide registro ni recaba nombre, teléfono, correo ni la dirección IP completa de quien abre la página de un negocio, y no usa cookies de rastreo. Solo se guardan contadores agregados: número de visitas por día, hora y mesa, el medio de llegada (NFC, QR o enlace) y los botones que se tocan. Para estimar cuántas personas distintas la abren al día, la página guarda en el propio celular una marca con la fecha de la última visita a ese negocio; no se envía ningún identificador. La dirección IP se usa solo un momento para frenar abusos y no se guarda.
       </p>
       <h2>Para qué usamos los datos</h2>
       <ul>

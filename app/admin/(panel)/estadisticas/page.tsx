@@ -25,13 +25,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       <StaggerItem className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Estadísticas</h1>
-          <p className="mt-1 text-[15px] text-ink-2">Solo contamos visitas y toques; nunca datos de tus comensales.</p>
+          <p className="mt-1 text-[15px] text-ink-2">Solo contamos visitas y toques; nunca datos de tus comensales. Personas: cada celular cuenta una vez al día.</p>
         </div>
         <SegmentedLinks label="Rango" items={RANGES.map((n) => ({ href: `/admin/estadisticas?r=${n}`, label: `${n} días`, active: n === range }))} />
       </StaggerItem>
 
-      <StaggerItem as="section" className="grid grid-cols-3 gap-2 sm:gap-3">
+      <StaggerItem as="section" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <Tile label="Visitas" value={<CountUp value={s.total} />} />
+        <Tile label="Personas (aprox.)" value={<CountUp value={s.people} />} />
         <Tile label="Por tarjeta (NFC + QR)" value={<CountUp value={s.bySource.nfc + s.bySource.qr} />} />
         <Tile label="Hora más fuerte" value={s.total ? `${String(peak).padStart(2, "0")}:00` : "—"} />
       </StaggerItem>

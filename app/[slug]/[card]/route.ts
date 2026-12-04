@@ -3,6 +3,7 @@ import { parseCardCode } from "@/lib/cards/suffix";
 import { isPublic } from "@/lib/domain/constants";
 import { getCardIndex, getPublicPage, resolveSlug } from "@/lib/server/public-data";
 import { recordHit } from "@/lib/server/stats";
+import { clientIp, isBot, overLimit } from "@/lib/server/traffic";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   if (!status || status === "disabled" || !page || !isPublic(page.status)) return unavailable();
 
   const source = req.nextUrl.searchParams.get("s") === "qr" ? "qr" : "nfc";
-  after(() => recordHit({ tenantId: info.tenantId, visit: { source, table: code.table } }).catch((e) => console.error("hit", e)));
+  // Robots, vistas previas y toques en bucle redirigen igual, pero no cuentan.
+  const counts = !isBot(req.headers.get("user-agent")) && !overLimit(clientIp(req.headers), slug);
+  if (counts) after(() => recordHit({ tenantId: info.tenantId, visit: { source, table: code.table } }).catch((e) => console.error("hit", e)));
 
   return noStore(NextResponse.redirect(new URL(`/${slug}#t`, req.url), 302));
 }

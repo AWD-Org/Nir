@@ -157,3 +157,16 @@ describe("página pública", () => {
     expect(p.menu.categories[0].items.map((i) => i.name)).toEqual(["Primera", "Segunda"]);
   });
 });
+
+import { summarize } from "@/lib/domain/stats";
+describe("estadísticas: personas aproximadas", () => {
+  it("suma personas por día y en total; días viejos sin el campo cuentan 0", () => {
+    const s = summarize(["20261201", "20261202"], [
+      { tenantId: "t", date: "20261201", visits: 10, byHour: {}, byTable: {}, bySource: {}, clicks: {}, social: {} },
+      { tenantId: "t", date: "20261202", visits: 7, people: 4, byHour: {}, byTable: {}, bySource: {}, clicks: {}, social: {} },
+    ]);
+    expect(s.total).toBe(17);
+    expect(s.people).toBe(4);
+    expect(s.byDay).toEqual([{ date: "20261201", visits: 10, people: 0 }, { date: "20261202", visits: 7, people: 4 }]);
+  });
+});
