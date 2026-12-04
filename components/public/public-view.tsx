@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { BUTTON_LABELS, SOCIAL_LABELS, TAGS } from "@/lib/domain/constants";
 import { formatPrice } from "@/lib/domain/money";
@@ -284,7 +284,7 @@ function LinkButton({ k, page, go, tracker, highlighted }: { k: ButtonKey; page:
 
 /* ---------- Secciones ---------- */
 
-function SectionBar({ title, back, displayClass }: { title: string; back: () => void; displayClass: string }) {
+function SectionBar({ title, back, displayClass, action }: { title: string; back: () => void; displayClass: string; action?: React.ReactNode }) {
   return (
     <div data-section-bar className="flex items-center gap-2 px-3 pb-2 pt-3">
       <button type="button" onClick={back} className="flex h-11 w-11 items-center justify-center" aria-label="Volver al inicio" style={{ borderRadius: "var(--radius)" }}>
@@ -295,7 +295,22 @@ function SectionBar({ title, back, displayClass }: { title: string; back: () => 
       <h2 className={`min-w-0 text-[24px] leading-tight ${displayClass}`} style={{ fontFamily: "var(--display)", fontWeight: displayClass ? 800 : 400 }}>
         {title}
       </h2>
+      {action && <div className="ml-auto">{action}</div>}
     </div>
+  );
+}
+
+/** Minúsculas y sin acentos: "Café" encuentra "cafe" y al revés. */
+const fold = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+/** Desde cuántos productos vale la pena buscar. */
+const SEARCH_FROM = 8;
+
+function SearchIcon({ className = "h-[22px] w-[22px]" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4 4" />
+    </svg>
   );
 }
 
@@ -312,14 +327,42 @@ function MenuSection({
   back: () => void;
   mode: "live" | "preview";
 }) {
-  const cats = page.menu.categories;
-  const [active, setActive] = useState(cats[0]?.id);
+  const all = page.menu.categories;
+  // Buscador y filtros: solo con cartas de cierto tamaño o con etiquetas, y solo las etiquetas que existen.
+  const itemCount = useMemo(() => all.reduce((n, c) => n + c.items.length, 0), [all]);
+  const tagsHere = useMemo(() => TAGS.filter((t) => all.some((c) => c.items.some((i) => i.tags.includes(t.id)))), [all]);
+  const canSearch = itemCount >= SEARCH_FROM || tagsHere.length > 0;
+  const [searching, setSearching] = useState(false);
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const query = useDeferredValue(q);
+  const filtering = searching && (query.trim() !== "" || picked.length > 0);
+  const cats = useMemo(() => {
+    if (!filtering) return all;
+    const words = fold(query.trim()).split(/\s+/).filter(Boolean);
+    return all
+      .map((c) => {
+        const catText = fold(c.name);
+        return {
+          ...c,
+          items: c.items.filter((i) => {
+            if (picked.some((t) => !i.tags.includes(t))) return false;
+            if (!words.length) return true;
+            const text = `${catText} ${fold(i.name)} ${fold(i.description)} ${i.variants.map((v) => fold(v.name)).join(" ")}`;
+            return words.every((w) => text.includes(w));
+          }),
+        };
+      })
+      .filter((c) => c.items.length);
+  }, [all, filtering, query, picked]);
+  const found = useMemo(() => cats.reduce((n, c) => n + c.items.length, 0), [cats]);
+  const [active, setActive] = useState(all[0]?.id);
   const [detail, setDetail] = useState<PublicItem | null>(null);
   // En la página real, la ficha ocupa un paso del historial: el botón "atrás" del celular la cierra
   // en lugar de sacar al comensal de la carta.
   const openDetail = useCallback(
     (i: PublicItem) => {
-      if (mode === "live" && !history.state?.nirDetail) history.pushState({ nirDetail: true }, "", location.hash || "#carta");
+      if (mode === "live" && !history.state?.nirDetail) history.pushState({ nirDetail: true, nirSearch: !!history.state?.nirSearch }, "", location.hash || "#carta");
       setDetail(i);
     },
     [mode],
@@ -369,6 +412,42 @@ function MenuSection({
     bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
   }, [active]);
 
+  const toTop = () => {
+    const el = mainRef.current;
+    if (!el) return;
+    const scroller = scrollParent(el);
+    if (scroller === window) window.scrollTo({ top: 0, behavior: "instant" });
+    else (scroller as HTMLElement).scrollTo({ top: 0, behavior: "instant" });
+  };
+  const endSearch = useCallback(() => {
+    setSearching(false);
+    setQ("");
+    setPicked([]);
+  }, []);
+  // Como la ficha: buscar ocupa un paso del historial, así "atrás" cierra la búsqueda y no la carta.
+  const openSearch = () => {
+    if (mode === "live" && !history.state?.nirSearch) history.pushState({ nirSearch: true }, "", location.hash || "#carta");
+    setSearching(true);
+    toTop();
+  };
+  const closeSearch = () => {
+    if (mode === "live" && history.state?.nirSearch) history.back();
+    else endSearch();
+    toTop();
+  };
+  useEffect(() => {
+    if (mode !== "live") return;
+    const onPop = () => {
+      if (!history.state?.nirSearch && !history.state?.nirDetail) endSearch();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [mode, endSearch]);
+  const toggleTag = (id: string) => {
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+    toTop();
+  };
+
   const jump = (id: string) => {
     const el = document.getElementById(`cat-${id}`);
     if (!el) return;
@@ -396,8 +475,29 @@ function MenuSection({
   return (
     <>
       <div ref={barRef} data-sticky-bar className="sticky top-0 z-10" style={{ background: "var(--bg)" }}>
-        <SectionBar title="Carta" back={back} displayClass={displayClass} />
-        {cats.length > 1 && (
+        {searching ? (
+          <SearchBar q={q} setQ={setQ} close={closeSearch} tags={tagsHere} picked={picked} toggle={toggleTag} />
+        ) : (
+          <SectionBar
+            title="Carta"
+            back={back}
+            displayClass={displayClass}
+            action={
+              canSearch && (
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label={tagsHere.length ? "Buscar o filtrar en la carta" : "Buscar en la carta"}
+                  className="flex h-11 w-11 items-center justify-center"
+                  style={{ borderRadius: "var(--radius)" }}
+                >
+                  <SearchIcon />
+                </button>
+              )
+            }
+          />
+        )}
+        {!searching && cats.length > 1 && (
           <div ref={chipsRef} className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]" role="tablist" aria-label="Categorías">
             {cats.map((c) => {
               const on = c.id === active;
@@ -426,13 +526,116 @@ function MenuSection({
       </div>
 
       <main ref={mainRef} className="flex-1 px-4 pb-16">
-        {cats.length === 0 && <p className="px-2 py-10 text-[16px] text-[var(--muted)]">La carta se está preparando.</p>}
+        {filtering ? (
+          <p className="px-2 pt-4 text-[14px] text-[var(--muted)]" role="status" aria-live="polite">
+            {found === 0 ? "" : found === 1 ? "1 producto" : `${found} productos`}
+          </p>
+        ) : null}
+        {filtering && found === 0 && (
+          <div className="px-2 py-12 text-center">
+            <p className="text-[17px] font-medium">No encontramos nada{query.trim() ? ` con “${query.trim()}”` : " con esos filtros"}.</p>
+            <p className="mt-1 text-[15px] text-[var(--muted)]">Prueba con otra palabra o quita un filtro.</p>
+            <button
+              type="button"
+              onClick={closeSearch}
+              className="mt-5 border px-4 py-2.5 text-[15px] font-medium"
+              style={{ borderRadius: "var(--radius)", borderColor: "var(--line)" }}
+            >
+              Ver toda la carta
+            </button>
+          </div>
+        )}
+        {!filtering && cats.length === 0 && <p className="px-2 py-10 text-[16px] text-[var(--muted)]">La carta se está preparando.</p>}
         {cats.map((c) => (
           <CategoryBlock key={c.id} cat={c} style={style} displayClass={displayClass} img={img} onOpen={openDetail} />
         ))}
       </main>
       {detail && <ItemDetail item={detail} img={img} displayClass={displayClass} anchor={mainRef} onClose={closeDetail} />}
     </>
+  );
+}
+
+/** Campo de búsqueda en el lugar del título, con las etiquetas de la carta como filtros. */
+function SearchBar({
+  q,
+  setQ,
+  close,
+  tags,
+  picked,
+  toggle,
+}: {
+  q: string;
+  setQ: (v: string) => void;
+  close: () => void;
+  tags: { id: string; label: string }[];
+  picked: string[];
+  toggle: (id: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className="px-3 pb-3 pt-3">
+      <div className="flex items-center gap-2">
+        <label
+          className="flex h-11 min-w-0 flex-1 items-center gap-2 border px-3"
+          style={{ borderRadius: "var(--radius)", borderColor: "var(--line)", background: "var(--surface)" }}
+        >
+          <SearchIcon className="h-5 w-5 shrink-0 text-[var(--muted)]" />
+          <span className="sr-only">Buscar en la carta</span>
+          <input
+            ref={input}
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") close();
+              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            }}
+            placeholder="Busca un platillo o bebida"
+            className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[var(--muted)] [&::-webkit-search-cancel-button]:hidden"
+          />
+          {q && (
+            <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda" className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center text-[var(--muted)]">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          )}
+        </label>
+        <button type="button" onClick={close} className="h-11 shrink-0 px-2 text-[15px] font-medium">
+          Cancelar
+        </button>
+      </div>
+      {tags.length > 0 && (
+        <div className="-mx-3 mt-2.5 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none]" role="group" aria-label="Filtrar por">
+          {tags.map((t) => {
+            const on = picked.includes(t.id);
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(t.id)}
+                className="shrink-0 whitespace-nowrap border px-3.5 py-1.5 text-[14px] font-medium"
+                style={{
+                  borderRadius: "var(--radius)",
+                  borderColor: on ? "var(--text)" : "var(--line)",
+                  background: on ? "var(--text)" : "transparent",
+                  color: on ? "var(--bg)" : "var(--text)",
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
