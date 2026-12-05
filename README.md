@@ -70,14 +70,14 @@ npx playwright test # flujo completo; necesita emuladores + seed + next start (v
 
 1. **Firebase** (`nir-dev` y `nir-prod`, plan Spark): activar Authentication con correo/contraseña y Google; dejar "una cuenta por dirección de correo"; agregar `nir.amoxtli.tech` como dominio autorizado; crear Firestore; crear la app web y una cuenta de servicio.
 2. **Reglas e índices**: `npx firebase deploy --only firestore:rules,firestore:indexes --project prod` (o el workflow *Reglas e índices de Firestore*).
-3. **Ambientes**: **Vercel = producción** (rama `main`, `amoxtli-nir.vercel.app`) y **Netlify = pruebas** (rama `dev`, `amoxtli-nir.netlify.app`). Comparten el mismo proyecto de Firebase. Vercel solo construye `main` (`vercel.json`); en Netlify la rama de producción es `dev` y el sitio no se indexa (`netlify.toml`). Las dos usan la misma `MFA_ENCRYPTION_KEY`.
+3. **Ambientes en Vercel**: **producción** = rama `main` (`amoxtli-nir.vercel.app`); **pruebas** = rama `dev` (Preview, dirección fija `amoxtli-nir-git-dev-…vercel.app`). Vercel solo construye esas dos ramas (`vercel.json`). Comparten el mismo proyecto de Firebase y la misma `MFA_ENCRYPTION_KEY`; las variables van en Production y Preview.
    **Vercel**: importar el repo, rama de producción `main`, variables de `.env.example`, región de funciones cercana a Firestore y la barra de Vercel apagada en Settings > Vercel Toolbar (la CSP la bloquea). Dominio propio cuando exista: en Vercel > Domains y en `NEXT_PUBLIC_PUBLIC_URL`. Cada dominio nuevo va en Firebase > Authentication > Dominios autorizados y en el cliente OAuth de Google (`https://<dominio>/__/auth/handler`).
 4. **Roles del equipo**: cada persona crea su cuenta en `/registro` y después `FIREBASE_SERVICE_ACCOUNT_BASE64=... npm run set-role -- correo@amoxtli.tech superadmin` (o `seller`).
 5. **Tareas programadas**: estados diarios y limpieza semanal en Vercel Cron (`vercel.json`, usan `CRON_SECRET` de Vercel). Respaldo cifrado de 30 días en GitHub Actions con los secretos `FIREBASE_SERVICE_ACCOUNT_BASE64` y `BACKUP_PASSPHRASE`.
 
 ## Flujo de ramas
 
-`dev` para el trabajo diario: se publica en Netlify (pruebas). `main` es producción en Vercel: solo con aprobación explícita.
+`dev` para el trabajo diario: se publica en Vercel como Preview (pruebas). `main` es producción en Vercel: solo con aprobación explícita.
 
 ---
 
