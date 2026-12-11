@@ -46,6 +46,8 @@ export function ImagePicker({
       if (!r.ok) throw new Error(r.error);
       onChange(r.data!.imageId);
       setPending(null);
+      // Pide ambos tamaños una vez desde aquí: la CDN los guarda y el primer comensal no espera.
+      for (const size of ["thumb", "full"]) void fetch(`/img/${r.data!.imageId}/${size}`).catch(() => null);
       toast.success(kind === "item" ? "Foto lista" : "Imagen guardada");
     } catch (e) {
       setLocal(null);

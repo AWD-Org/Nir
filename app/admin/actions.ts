@@ -1,13 +1,10 @@
 "use server";
 
 import { FieldValue } from "firebase-admin/firestore";
-import { headers } from "next/headers";
-import { after } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { emptyBilling } from "@/lib/domain/billing";
 import { DEFAULT_BUTTONS, LIMITS, TERMS_VERSION } from "@/lib/domain/constants";
 import { newId } from "@/lib/domain/id";
-import { SITE_URL } from "@/lib/domain/links";
 import {
   announcementsSchema,
   buttonsSchema,
@@ -259,12 +256,6 @@ export async function uploadImage(form: FormData) {
       createdAt: nowTs(),
       createdBy: ctx.session.uid,
     });
-    // Calienta la caché de la CDN: así el primer comensal no espera a que se lea de la base.
-    const host = (await headers()).get("host");
-    if (host && /^[a-z0-9.-]+(:\d+)?$/i.test(host) && (host.endsWith(".vercel.app") || host === new URL(SITE_URL).host || host.startsWith("localhost"))) {
-      const base = `${host.startsWith("localhost") ? "http" : "https"}://${host}`;
-      after(() => Promise.all(["thumb", "full"].map((s) => fetch(`${base}/img/${imageId}/${s}`).then((r) => r.arrayBuffer()).catch(() => null))));
-    }
     if (kind === "logo" || kind === "cover") {
       await tenantRef(ctx.tenant.id).update({ [`profile.${kind}ImageId`]: imageId, updatedAt: nowTs() });
       await afterChange(ctx, `image.${kind}`);
