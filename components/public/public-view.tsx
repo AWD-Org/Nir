@@ -730,6 +730,33 @@ function Price({ cents, was }: { cents: number; was?: number }) {
   );
 }
 
+/** Recuadro de la promoción en la ficha: etiqueta grande, nombre, hasta cuándo y qué significa. */
+function PromoNote({ item, displayClass }: { item: PublicItem; displayClass: string }) {
+  const p = promoOf(item)!;
+  const meaning = p.tag === "2×1" ? "Pides dos y pagas uno." : p.tag === "Precio especial" ? "El precio especial ya está aplicado." : "El descuento ya está aplicado en el precio.";
+  return (
+    <div
+      className="mt-5 flex items-center gap-4 border p-4"
+      style={{
+        background: "color-mix(in srgb, var(--accent) 10%, var(--bg))",
+        borderColor: "color-mix(in srgb, var(--accent) 40%, transparent)",
+        borderRadius: "min(var(--radius), 18px)",
+      }}
+    >
+      <span
+        className={`shrink-0 text-[30px] leading-none ${displayClass}`}
+        style={{ ...displayStyle(displayClass), color: "color-mix(in srgb, var(--accent) 80%, var(--text))" }}
+      >
+        {p.tag === "Precio especial" ? "Especial" : p.tag}
+      </span>
+      <div className="min-w-0">
+        {p.title && <p className="text-[16px] font-semibold leading-snug">{p.title}</p>}
+        <p className="text-[14px] leading-snug text-[var(--muted)]">{[p.until, meaning].filter(Boolean).join(" · ")}</p>
+      </div>
+    </div>
+  );
+}
+
 /** Etiqueta de promoción: teñida con el acento y con texto que pasa contraste en las tres plantillas. */
 function PromoChip({ item, className = "" }: { item: PublicItem; className?: string }) {
   const p = promoOf(item);
@@ -864,31 +891,33 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
             />
           </div>
         )}
-        <div className="px-5 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))] pt-4">
-          {item.featured && (
-            <p className="mb-1 flex items-center text-[13px] font-semibold" style={{ color: "var(--accent)" }}>
-              <FavStar />
-              Recomendado de la casa
+        <div className={`px-5 pb-[max(2.75rem,calc(env(safe-area-inset-bottom)+2rem))] ${item.imageId ? "pt-5" : "pt-1"}`}>
+          {/* Nombre y precio arriba; lo demás en bloques con aire. */}
+          <h2 className={`text-[30px] leading-[1.08] ${displayClass}`} style={displayStyle(displayClass)}>
+            {item.name}
+          </h2>
+          {item.variants.length === 0 && (
+            <p className="mt-2 text-[22px] font-semibold tabular-nums" style={priceColor(off)}>
+              <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
             </p>
           )}
-          {promoOf(item) && (
-            <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <PromoChip item={item} />
-              {promoOf(item)!.title && <span className="text-[15px] font-semibold">{promoOf(item)!.title}</span>}
-              {promoOf(item)!.until && <span className="text-[14px] text-[var(--muted)]">{promoOf(item)!.until}</span>}
+          {(item.featured || off) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {item.featured && (
+                <span className="inline-flex items-center px-2.5 py-1 text-[13px] font-semibold" style={{ background: "var(--surface)", borderRadius: "var(--radius)" }}>
+                  <FavStar />
+                  Recomendado de la casa
+                </span>
+              )}
+              {off && (
+                <span className="border px-2.5 py-1 text-[13px] font-semibold" style={{ borderRadius: "var(--radius)", borderColor: "var(--text)" }}>
+                  Agotado
+                </span>
+              )}
             </div>
           )}
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className={`text-[28px] leading-[1.1] ${displayClass}`} style={displayStyle(displayClass)}>
-              {item.name}
-            </h2>
-            {item.variants.length === 0 && (
-              <span className="shrink-0 text-[20px] font-semibold tabular-nums" style={priceColor(off)}>
-                <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
-              </span>
-            )}
-          </div>
-          {item.description && <p className="mt-2 text-[16px] leading-relaxed text-[var(--muted)]">{item.description}</p>}
+          {item.description && <p className="mt-4 text-[16px] leading-relaxed text-[var(--muted)]">{item.description}</p>}
+
           {item.variants.length > 0 && (
             <ul className="mt-4 border-t" style={{ borderColor: "var(--line)" }}>
               {item.variants.map((v) => (
@@ -901,6 +930,7 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
               ))}
             </ul>
           )}
+          {promoOf(item) && <PromoNote item={item} displayClass={displayClass} />}
           {item.options?.map((g, gi) => (
             <section key={gi} className="mt-6" aria-label={g.name}>
               <div className="flex items-baseline justify-between gap-4">
@@ -921,7 +951,7 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
               </ul>
             </section>
           ))}
-          <Badges item={item} />
+          <Badges item={item} showOff={false} />
         </div>
       </div>
     </div>,
@@ -1064,8 +1094,8 @@ function CategoryBlock({ cat, style, displayClass, img, onOpen }: { cat: PublicC
   );
 }
 
-function Badges({ item }: { item: PublicItem }) {
-  const off = !item.available;
+function Badges({ item, showOff = true }: { item: PublicItem; showOff?: boolean }) {
+  const off = !item.available && showOff;
   if (!item.tags.length && !off) return null;
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
