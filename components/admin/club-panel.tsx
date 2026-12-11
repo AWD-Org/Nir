@@ -224,8 +224,22 @@ export function ClubPanel({
             {overview.recent.length === 0 ? (
               <p className="mt-4 rounded-xl bg-paper px-4 py-6 text-center text-[15px] text-ink-2">Aún nadie tiene tarjeta. Aparecen aquí en cuanto alguien la empieza desde tu página.</p>
             ) : (
-              <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla con desplazamiento">
-                <table className="w-full min-w-[460px] text-left text-[15px]">
+              <>
+                <ul className="mt-3 divide-y divide-line sm:hidden">
+                  {overview.recent.map((m) => (
+                    <li key={m.id} className="flex items-baseline justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{m.name}</p>
+                        <p className="text-[14px] text-ink-2">
+                          {m.stamps}/{saved.goal} sellos · {m.visits} {m.visits === 1 ? "visita" : "visitas"}
+                          {m.rewards ? ` · ${m.redeemed} de ${m.rewards} premios canjeados` : ""}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[14px] text-ink-2">{fmtDay(m.lastAt)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <table className="mt-3 hidden w-full text-left text-[15px] sm:table">
                   <thead className="text-[13px] text-ink-2">
                     <tr className="border-b border-line">
                       <th className="py-2 pr-3 font-medium">Cliente</th>
@@ -249,7 +263,7 @@ export function ClubPanel({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </>
             )}
           </section>
         </div>

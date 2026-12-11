@@ -1367,7 +1367,7 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
         <h3 className={`line-clamp-3 text-[17px] leading-snug ${displayClass}`} style={displayStyle(displayClass)}>
           <Name item={item} />
         </h3>
-        {item.description && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{item.description}</p>}
+        {item.description && <p className="mt-1 line-clamp-2 text-[14px] leading-snug text-[var(--muted)]">{item.description}</p>}
         {promoOf(item) && <PromoChip item={item} className="mt-2 self-start" />}
         <p className="mt-auto pt-2 text-[15px] font-semibold tabular-nums" style={priceColor(off)}>
           {off ? <span className="text-[13px] font-semibold uppercase tracking-wide">Agotado</span> : (
@@ -1389,10 +1389,17 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
       <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug">
         <Name item={item} />
       </h3>
-      {item.description && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{item.description}</p>}
-      <p className="mt-1 text-[15px] font-semibold tabular-nums" style={priceColor(off)}>
-        {item.variants.length > 0 && <span className="font-normal text-[var(--muted)]">desde </span>}
-        <Price cents={fromPrice(item)} was={fromWas(item)} />
+      {item.description && <p className="mt-0.5 line-clamp-2 text-[14px] leading-snug text-[var(--muted)]">{item.description}</p>}
+      {/* El precio va al pie: en cada fila de la cuadrícula los precios quedan a la misma altura. */}
+      <p className="mt-auto pt-1 text-[15px] font-semibold tabular-nums" style={priceColor(off)}>
+        {off ? (
+          <span className="text-[13px] font-semibold uppercase tracking-wide">Agotado</span>
+        ) : (
+          <>
+            {item.variants.length > 0 && <span className="font-normal text-[var(--muted)]">desde </span>}
+            <Price cents={fromPrice(item)} was={fromWas(item)} />
+          </>
+        )}
       </p>
     </div>
   );

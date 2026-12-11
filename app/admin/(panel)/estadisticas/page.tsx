@@ -111,9 +111,23 @@ function Tile({ label, value }: { label: string; value: React.ReactNode }) {
 function Highlights({ rows }: { rows: { id: string; kind: string; name: string; gone: boolean; v: number; t: number }[] }) {
   const list = rows.filter((r) => !r.gone || r.v || r.t).sort((a, b) => b.v - a.v || b.t - a.t);
   if (!list.length) return <p className="mt-3 text-[15px] text-ink-2">Aún no tienes avisos ni promociones. Créalos en Página y en Carta; aquí verás cuánta gente los ve y los toca.</p>;
+  const pct = (r: { v: number; t: number }) => (r.v ? `${Math.round((r.t / r.v) * 100)}` : "—");
   return (
-    <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla con desplazamiento">
-      <table className="w-full min-w-[420px] text-left text-[15px]">
+    <>
+      {/* Celular: una fila por aviso, con los números abajo (una tabla no cabe sin desplazarse de lado). */}
+      <ul className="mt-3 divide-y divide-line sm:hidden">
+        {list.map((r) => (
+          <li key={r.id} className="py-3">
+            <p className={r.gone ? "text-ink-2" : "font-medium"}>
+              {r.name} <span className="text-[13px] font-normal text-ink-3">{r.kind}</span>
+            </p>
+            <p className="mt-1 text-[14px] text-ink-2">
+              <span className="num text-ink">{r.v}</span> vistas · <span className="num text-ink">{r.t}</span> toques{r.v ? ` · ${pct(r)} de cada 100` : ""}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <table className="mt-3 hidden w-full text-left text-[15px] sm:table">
         <thead className="text-[13px] text-ink-2">
           <tr className="border-b border-line">
             <th className="py-2 pr-3 font-medium">Nombre</th>
@@ -131,12 +145,12 @@ function Highlights({ rows }: { rows: { id: string; kind: string; name: string; 
               </td>
               <td className="num py-2.5 pr-3 text-right">{r.v}</td>
               <td className="num py-2.5 pr-3 text-right">{r.t}</td>
-              <td className="num py-2.5 text-right text-ink-2">{r.v ? `${Math.round((r.t / r.v) * 100)}` : "—"}</td>
+              <td className="num py-2.5 text-right text-ink-2">{pct(r)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
 
