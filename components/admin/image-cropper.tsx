@@ -15,7 +15,10 @@ export function ImageCropper({
   onConfirm,
   busy,
   circle,
+  allowFit,
 }: {
+  /** Logo: permite alejar hasta que quepa completo (lo que sobra queda transparente). */
+  allowFit?: boolean;
   file: File;
   /** Logo: muestra el círculo con el que se recorta en las plantillas redondas. */
   circle?: boolean;
@@ -53,25 +56,30 @@ export function ImageCropper({
   const fh = box / aspect;
   // Escala para que la foto cubra el marco con zoom 1.
   const base = nat && fw ? Math.max(fw / nat.w, fh / nat.h) : 1;
+  // Con allowFit se puede alejar hasta que la foto quepa completa dentro del marco.
+  const minZoom = allowFit && nat && fw ? Math.min(1, Math.min(fw / nat.w, fh / nat.h) / base) : 1;
   const scale = base * zoom;
   const iw = nat ? nat.w * scale : 0;
   const ih = nat ? nat.h * scale : 0;
+  // Si la foto es más chica que el marco en un eje, queda centrada en ese eje.
   const clamp = (p: { x: number; y: number }, w = iw, h = ih) => ({
-    x: Math.min(0, Math.max(fw - w, p.x)),
-    y: Math.min(0, Math.max(fh - h, p.y)),
+    x: w <= fw ? (fw - w) / 2 : Math.min(0, Math.max(fw - w, p.x)),
+    y: h <= fh ? (fh - h) / 2 : Math.min(0, Math.max(fh - h, p.y)),
   });
 
-  // Al cargar o cambiar el tamaño del marco, centra la foto.
-  useEffect(() => {
+  // Al cargar o cambiar el tamaño del marco, centra la foto (el logo empieza completo).
+  const reset = () => {
     if (!nat || !fw) return;
-    setPos(clamp({ x: (fw - nat.w * base) / 2, y: (fh - nat.h * base) / 2 }, nat.w * base, nat.h * base));
-    setZoom(1);
-  }, [nat, fw]); // eslint-disable-line react-hooks/exhaustive-deps
+    const z0 = minZoom;
+    setZoom(z0);
+    setPos(clamp({ x: (fw - nat.w * base * z0) / 2, y: (fh - nat.h * base * z0) / 2 }, nat.w * base * z0, nat.h * base * z0));
+  };
+  useEffect(reset, [nat, fw]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Cambia el zoom manteniendo fijo el punto (cx, cy) del marco. */
   function zoomTo(next: number, cx = fw / 2, cy = fh / 2) {
     if (!nat) return;
-    const z = Math.min(4, Math.max(1, next));
+    const z = Math.min(4, Math.max(minZoom, next));
     const s2 = base * z;
     const ratio = s2 / scale;
     const p = { x: cx - (cx - pos.x) * ratio, y: cy - (cy - pos.y) * ratio };
@@ -143,8 +151,13 @@ export function ImageCropper({
         onPointerUp={onUp}
         onPointerCancel={onUp}
         onKeyDown={onKey}
-        className="relative w-full cursor-grab touch-none select-none overflow-hidden rounded-[var(--radius-ctl)] bg-ink outline-none focus-visible:ring-2 focus-visible:ring-ink/30 active:cursor-grabbing"
-        style={{ aspectRatio: String(aspect), maxWidth: aspect === 1 ? 360 : undefined }}
+        className="relative w-full cursor-grab touch-none select-none overflow-hidden rounded-[var(--radius-ctl)] outline-none focus-visible:ring-2 focus-visible:ring-ink/30 active:cursor-grabbing"
+        style={{
+          aspectRatio: String(aspect),
+          maxWidth: aspect === 1 ? 360 : undefined,
+          // Cuadrícula de transparencia: lo que no cubre la foto queda sin fondo.
+          background: allowFit ? "repeating-conic-gradient(#e7e7ea 0% 25%, #fff 0% 50%) 50% / 16px 16px" : "var(--color-ink)",
+        }}
       >
         {url && (
           <img
@@ -178,7 +191,7 @@ export function ImageCropper({
         </button>
         <input
           type="range"
-          min={1}
+          min={minZoom}
           max={4}
           step={0.01}
           value={zoom}
@@ -193,15 +206,15 @@ export function ImageCropper({
           type="button"
           className="btn-ghost w-11 shrink-0 px-0"
           title="Centrar"
-          aria-label="Centrar y quitar zoom"
-          onClick={() => nat && (setZoom(1), setPos(clamp({ x: (fw - nat.w * base) / 2, y: (fh - nat.h * base) / 2 }, nat.w * base, nat.h * base)))}
+          aria-label="Centrar"
+          onClick={reset}
         >
           <RotateCcw className="h-4 w-4" />
         </button>
       </div>
       <p className="text-[13px] text-ink-2">
         {circle
-          ? "Arrastra para acomodar y acerca con la barra. En las plantillas redondas se ve solo lo que queda dentro del círculo."
+          ? "Arrastra para acomodar y usa la barra para acercar o alejar hasta que el logo quepa completo. En las plantillas redondas se ve lo que queda dentro del círculo."
           : "Arrastra la foto para acomodarla y acerca con la barra. Lo que queda en el cuadro es lo que verá el comensal."}
       </p>
       <div className="flex gap-2">

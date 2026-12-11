@@ -75,22 +75,27 @@ export function ImagePicker({
     return (
       <div className={aspect === "wide" ? "w-full" : "w-full sm:w-[300px]"}>
         <span className="label">{label}</span>
-        <ImageCropper file={pending} aspect={aspectRatio} circle={kind === "logo"} busy={busy} onCancel={() => setPending(null)} onConfirm={(crop) => onFile(pending, crop)} />
+        <ImageCropper file={pending} aspect={aspectRatio} circle={kind === "logo"} allowFit={kind === "logo"} busy={busy} onCancel={() => setPending(null)} onConfirm={(crop) => onFile(pending, crop)} />
       </div>
     );
   }
   const box = aspect === "wide" ? "aspect-[16/9] w-full" : "h-28 w-28";
+  const tool =
+    "flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-ink shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ink";
 
   return (
     <div>
       <span className="label">{label}</span>
-      <div className={aspect === "wide" ? "flex flex-col items-start gap-2" : "flex flex-wrap items-end gap-x-3 gap-y-2"}>
+      <div className={`${box} group relative shrink-0`}>
         <button
           type="button"
           disabled={disabled || busy}
           onClick={() => input.current?.click()}
-          className={`${box} group relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-line-2 bg-paper text-ink-2 transition-colors hover:border-ink hover:text-ink disabled:cursor-not-allowed`}
+          className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg border text-ink-2 transition-colors hover:text-ink disabled:cursor-not-allowed ${
+            src ? "border-line bg-paper" : "border-dashed border-line-2 bg-paper hover:border-ink"
+          }`}
           aria-label={src ? `Cambiar ${label.toLowerCase()}` : `Subir ${label.toLowerCase()}`}
+          title={src ? "Toca para cambiarla" : undefined}
         >
           {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}
           {busy && (
@@ -99,15 +104,20 @@ export function ImagePicker({
             </span>
           )}
         </button>
-        {src && !disabled && !busy && (imageId || local) && (
-          <button type="button" className="btn-ghost min-h-10 px-3 text-sm" onClick={adjust} disabled={!imageId}>
-            <Crop className="h-4 w-4" /> Ajustar
-          </button>
-        )}
-        {src && onRemove && !disabled && (
-          <button type="button" className="btn-ghost min-h-10 px-3 text-sm" onClick={() => { setLocal(null); onRemove(); }}>
-            <Trash2 className="h-4 w-4" /> Quitar
-          </button>
+        {/* Acciones discretas sobre la imagen: ajustar y quitar. */}
+        {src && !disabled && !busy && (
+          <div className="absolute right-1.5 top-1.5 flex gap-1.5">
+            {imageId && (
+              <button type="button" className={tool} onClick={adjust} aria-label={`Ajustar ${label.toLowerCase()}`} title="Ajustar">
+                <Crop className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {onRemove && (
+              <button type="button" className={tool} onClick={() => { setLocal(null); onRemove(); }} aria-label={`Quitar ${label.toLowerCase()}`} title="Quitar">
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         )}
       </div>
       <input

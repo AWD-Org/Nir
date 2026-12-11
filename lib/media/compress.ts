@@ -48,7 +48,10 @@ async function encode(src: ImageBitmap | HTMLImageElement, maxPx: number, maxByt
     canvas.height = h;
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(src, sx, sy, cw, ch, 0, 0, w, h);
+    // Se dibuja la foto completa desplazada: así el recorte puede salirse de la foto
+    // (logo alejado para que quepa completo) y lo que sobra queda transparente.
+    const k = w / cw;
+    ctx.drawImage(src, -sx * k, -sy * k, src.width * k, src.height * k);
     for (const q of [0.82, 0.72, 0.62, 0.5, 0.4]) {
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", q));
       if (!blob) throw new Error("Tu navegador no puede convertir la imagen.");

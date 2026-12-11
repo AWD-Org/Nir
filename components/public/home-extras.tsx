@@ -47,7 +47,7 @@ export function OpenNow({ schedule }: { schedule: WeekSchedule }) {
           }}
         />
         <span className="font-semibold">{status ? (status.open ? "Abierto" : "Cerrado") : "Horario"}</span>
-        {status?.detail && <span className="truncate text-[var(--muted)]">{status.detail}</span>}
+        {status?.detail && <span className="text-[var(--muted)]">{status.detail}</span>}
         <span className="sr-only">. Ver horario de la semana</span>
         <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
           <path d="m6 9 6 6 6-6" />
@@ -118,8 +118,8 @@ export function Announcements({
               </h2>
               {a.body && <p className="mt-1.5 text-[15px] leading-snug" style={{ color: "color-mix(in srgb, var(--text) 78%, transparent)" }}>{a.body}</p>}
               {item && (
-                <p className="mt-3 flex items-center gap-1.5 text-[15px] font-semibold" style={{ color: "color-mix(in srgb, var(--accent) 78%, var(--text))" }}>
-                  <span className="truncate">{item.name}</span>
+                <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[15px] font-semibold" style={{ color: "color-mix(in srgb, var(--accent) 78%, var(--text))" }}>
+                  <span>{item.name}</span>
                   <span aria-hidden className="shrink-0">·</span>
                   <span className="shrink-0 tabular-nums">{formatPrice(item.variants.length ? Math.min(...item.variants.map((v) => v.priceCents)) : item.priceCents)}</span>
                   <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
