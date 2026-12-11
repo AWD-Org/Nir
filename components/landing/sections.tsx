@@ -191,9 +191,11 @@ function ClubDemo() {
   const inView = useInView(ref, { amount: 0.5 });
   const reduce = useReducedMotion();
   const GOAL = 8;
-  const [n, setN] = useState(reduce ? 5 : 1);
+  // Empieza igual en el servidor y en el navegador; con movimiento reducido se queda fijo a medio camino.
+  const [n, setN] = useState(1);
   useEffect(() => {
-    if (!inView || reduce) return;
+    if (reduce) return setN(5);
+    if (!inView) return;
     // Un sello cada segundo; al completar, un respiro con el premio y vuelve a empezar.
     const id = setInterval(() => setN((x) => (x >= GOAL + 2 ? 1 : x + 1)), 1000);
     return () => clearInterval(id);
