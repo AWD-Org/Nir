@@ -3,6 +3,13 @@ import { unstable_cache } from "next/cache";
 import { fromFs, col, pageRef } from "./db";
 import type { CardStatus, PublicPage } from "@/lib/domain/types";
 
+/**
+ * La caché de datos de Vercel sobrevive a los deploys y es distinta en producción y en pruebas.
+ * Como ambos ambientes comparten la base, un cambio hecho desde dev no invalidaría la copia de
+ * producción: con el id del deploy en la llave, cada deploy arranca con datos frescos.
+ */
+const DEPLOY = process.env.VERCEL_DEPLOYMENT_ID ?? "local";
+
 export interface SlugInfo {
   tenantId: string;
   current: boolean;
@@ -21,7 +28,7 @@ export const resolveSlug = (slug: string) =>
       const t = await col.tenants().doc(tenantId).get();
       return { tenantId, current: false, currentSlug: (t.data()?.slug as string) ?? slug };
     },
-    ["slug", slug],
+    ["slug", slug, DEPLOY],
     { tags: ["slugs", `slug:${slug}`], revalidate: 86_400 },
   )();
 
@@ -32,7 +39,7 @@ export const getPublicPage = (tenantId: string) =>
       const snap = await pageRef(tenantId).get();
       return snap.exists ? fromFs<PublicPage>(snap.data()) : null;
     },
-    ["page", tenantId],
+    ["page", tenantId, DEPLOY],
     { tags: [`page:${tenantId}`], revalidate: 86_400 },
   )();
 
@@ -48,6 +55,6 @@ export const getCardIndex = (tenantId: string) =>
       }
       return out;
     },
-    ["cards", tenantId],
+    ["cards", tenantId, DEPLOY],
     { tags: [`cards:${tenantId}`], revalidate: 86_400 },
   )();
