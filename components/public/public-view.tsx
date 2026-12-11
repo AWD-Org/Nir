@@ -34,9 +34,11 @@ interface Props {
   highlight?: ButtonKey;
   /** Solo vistas previas: abre una sección cada vez que cambia `n` (el comensal puede seguir navegando). */
   open?: { view: View; n: number };
+  /** false: no cuenta visitas (páginas de ejemplo). */
+  track?: boolean;
 }
 
-export function PublicView({ page, mode = "live", resolveImage, forceView, highlight, open }: Props) {
+export function PublicView({ page, mode = "live", resolveImage, forceView, highlight, open, track = true }: Props) {
   const theme = useMemo(() => resolveTheme(page.theme), [page.theme]);
   const [ownView, setView] = useState<View>("home");
   const view = mode === "preview" && forceView ? forceView : ownView;
@@ -51,7 +53,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
   const moved = useRef(false);
   if (forceView && forceView !== "home") moved.current = true;
   const anim = !moved.current ? "" : view === "home" ? "anim-in-left" : "anim-in-right";
-  const tracker = useTracker(page.slug, mode === "live");
+  const tracker = useTracker(page.slug, mode === "live" && track);
   const img = resolveImage ?? imgSrc;
   const rootRef = useRef<HTMLDivElement>(null);
 
