@@ -111,7 +111,7 @@ export function Scanner() {
       <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="min-w-0">
           <p className="text-[13px] text-white/60">Escáner de tarjetas</p>
-          <p className="truncate text-[18px] font-semibold">{business || "Nir®"}</p>
+          <h1 className="truncate text-[18px] font-semibold">{business || "Nir®"}</h1>
         </div>
       </header>
 

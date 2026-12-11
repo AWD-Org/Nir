@@ -21,6 +21,8 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       <HomeView
         d={{
           name: tenant.name,
+          // Solo el nombre de pila; si la cuenta no tiene nombre (solo correo), no se saluda con el correo.
+          person: session.name && !session.name.includes("@") ? session.name.trim().split(/\s+/)[0] : null,
           slug: tenant.slug,
           live: isPublic(tenant.status),
           today: stats.find((s) => s.date === dayKey())?.visits ?? 0,

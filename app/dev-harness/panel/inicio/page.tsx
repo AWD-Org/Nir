@@ -7,7 +7,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     <>
       <HomeView
         d={{
-          name: "Cantina El Ejemplo", slug: "cantina-el-ejemplo", live: false, today: 12, week: 86, items: 14, unverifiedEmail: "dueno@ejemplo.mx",
+          name: "Cantina El Ejemplo", person: "Eli", slug: "cantina-el-ejemplo", live: false, today: 12, week: 86, items: 14, unverifiedEmail: "dueno@ejemplo.mx",
           checklist: [
             { done: true, label: "Sube tu logo", href: "#" },
             { done: true, label: "Agrega tus primeros 5 productos (5/5)", href: "#" },

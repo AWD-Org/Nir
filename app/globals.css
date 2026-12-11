@@ -283,3 +283,16 @@ details[open] > :not(summary) { animation: rise 0.35s var(--ease-out-soft); }
   0%, 100% { opacity: 0.55; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.06); }
 }
+
+/* Pantallas táctiles: ningún botón por debajo de 44 px de alto, aunque el diseño de escritorio lo pida más compacto.
+   Va fuera de las capas para ganarle a las utilidades (min-h-9) sin usar !important. */
+@media (pointer: coarse) {
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-dark {
+    min-height: 44px;
+  }
+}

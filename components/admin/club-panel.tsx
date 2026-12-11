@@ -224,7 +224,7 @@ export function ClubPanel({
             {overview.recent.length === 0 ? (
               <p className="mt-4 rounded-xl bg-paper px-4 py-6 text-center text-[15px] text-ink-2">Aún nadie tiene tarjeta. Aparecen aquí en cuanto alguien la empieza desde tu página.</p>
             ) : (
-              <div className="mt-3 overflow-x-auto">
+              <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla con desplazamiento">
                 <table className="w-full min-w-[460px] text-left text-[15px]">
                   <thead className="text-[13px] text-ink-2">
                     <tr className="border-b border-line">

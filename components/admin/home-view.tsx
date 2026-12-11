@@ -7,6 +7,8 @@ import { publicUrl } from "@/lib/domain/links";
 
 export type HomeData = {
   name: string;
+  /** Nombre de quien entra (de su cuenta); sin él, el saludo no lleva nombre. */
+  person?: string | null;
   slug: string;
   live: boolean;
   today: number;
@@ -25,7 +27,8 @@ export function HomeView({ d }: { d: HomeData }) {
   return (
     <Stagger className="mx-auto max-w-[1180px] space-y-2.5">
       <StaggerItem>
-        <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">Hola, {d.name}</h1>
+        <h1 className="font-display text-[26px] leading-[1.05] sm:text-[30px]">{d.person ? `Hola, ${d.person}` : "Hola"}</h1>
+        <p className="mt-1 text-[15px] text-ink-2">{d.name}</p>
       </StaggerItem>
 
       <StaggerItem as="section" className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Visitas">

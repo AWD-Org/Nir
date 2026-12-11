@@ -216,7 +216,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
         {register && (
           <label className="flex cursor-pointer items-start gap-3 text-[15px] text-ink-2">
-            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-brand)]" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+            <input type="checkbox" className="mt-0 h-6 w-6 shrink-0 accent-[var(--color-brand)]" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
             <span>
               Acepto los{" "}
               <Link href="/terminos" className="text-ink underline underline-offset-4" target="_blank">términos de servicio</Link> y el{" "}

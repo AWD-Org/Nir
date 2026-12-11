@@ -128,6 +128,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
     <ThemeVars.Provider value={style}>
     <External.Provider value={onExternal ?? null}>
     <TrackCtx.Provider value={tracker}>
+    <LiveCtx.Provider value={mode === "live"}>
     <div ref={rootRef} style={style} className="anim-fade min-h-full w-full overflow-x-clip" data-template={theme.template.id}>
       {mode === "live" && (
         // El navegador del celular pinta su barra superior, la inferior y el rebote del scroll con el fondo del documento.
@@ -144,6 +145,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
         {view === "wifi" && <WifiSection page={page} displayClass={displayClass} back={() => go("home")} />}
       </div>
     </div>
+    </LiveCtx.Provider>
     </TrackCtx.Provider>
     </External.Provider>
     </ThemeVars.Provider>
@@ -212,7 +214,7 @@ function Home({
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col px-6 pb-8 pt-4">
+      <Main className="flex flex-1 flex-col px-6 pb-8 pt-4">
         <Title className={`anim-rise text-[34px] leading-[1.05] ${displayClass}`} style={{ fontFamily: "var(--display)", fontWeight: template === "noche" ? 800 : 400 }}>
           {page.name}
         </Title>
@@ -263,7 +265,7 @@ function Home({
             , un producto de AMOXTLI®
           </p>
         </footer>
-      </main>
+      </Main>
     </>
   );
 }
@@ -356,6 +358,7 @@ function LinkButton({ k, page, go, tracker, highlighted }: { k: ButtonKey; page:
 /* ---------- Secciones ---------- */
 
 function SectionBar({ title, back, displayClass, action }: { title: string; back: () => void; displayClass: string; action?: React.ReactNode }) {
+  const Title = useContext(LiveCtx) ? "h1" : "h2";
   return (
     <div data-section-bar className="flex items-center gap-2 px-3 pb-2 pt-3">
       <button type="button" onClick={back} className="flex h-11 w-11 items-center justify-center" aria-label="Volver al inicio" style={{ borderRadius: "var(--radius)" }}>
@@ -363,9 +366,9 @@ function SectionBar({ title, back, displayClass, action }: { title: string; back
           <path d="m15 6-6 6 6 6" />
         </svg>
       </button>
-      <h2 className={`min-w-0 text-[24px] leading-tight ${displayClass}`} style={{ fontFamily: "var(--display)", fontWeight: displayClass ? 800 : 400 }}>
+      <Title className={`min-w-0 text-[24px] leading-tight ${displayClass}`} style={{ fontFamily: "var(--display)", fontWeight: displayClass ? 800 : 400 }}>
         {title}
-      </h2>
+      </Title>
       {action && <div className="ml-auto">{action}</div>}
     </div>
   );
@@ -600,7 +603,7 @@ function MenuSection({
                   role="tab"
                   aria-selected={on}
                   onClick={() => jump(c.id)}
-                  className="shrink-0 whitespace-nowrap border px-4 py-2 text-[15px] font-medium"
+                  className="flex min-h-11 shrink-0 items-center whitespace-nowrap border px-4 text-[15px] font-medium"
                   style={{
                     borderRadius: "var(--radius)",
                     borderColor: on ? "var(--text)" : "var(--line)",
@@ -617,7 +620,7 @@ function MenuSection({
         <div className="h-px w-full" style={{ background: "var(--line)" }} />
       </div>
 
-      <main ref={mainRef} className="flex-1 px-4 pb-16">
+      <Main ref={mainRef} className="flex-1 px-4 pb-16">
         {filtering ? (
           <p className="px-2 pt-4 text-[14px] text-[var(--muted)]" role="status" aria-live="polite">
             {found === 0 ? "" : found === 1 ? "1 producto" : `${found} productos`}
@@ -645,7 +648,7 @@ function MenuSection({
             <CategoryBlock key={c.id} cat={c} style={style} displayClass={displayClass} img={img} onOpen={openDetail} />
           )
         ))}
-      </main>
+      </Main>
       {detail && <ItemDetail item={detail} img={img} displayClass={displayClass} anchor={mainRef} onClose={closeDetail} />}
     </>
   );
@@ -1192,7 +1195,7 @@ function ClassicItem({ item, index, onOpen }: { item: PublicItem; index: number;
   const off = !item.available;
   const leader = <span className="mb-[0.45em] min-w-6 flex-1 border-b-2 border-dotted" style={{ borderColor: "var(--line)" }} aria-hidden />;
   return (
-    <div {...tap(onOpen)} className="anim-rise cursor-pointer" style={{ opacity: off ? 0.6 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
+    <div {...tap(onOpen)} className="anim-rise cursor-pointer" style={{ "--i": Math.min(index, 8) } as CSSProperties}>
       {/* items-end: si el nombre ocupa dos renglones, los puntos y el precio van con el último */}
       <div className="flex items-end gap-2">
         <h3 className={`text-[17px] font-semibold leading-snug ${off ? "line-through decoration-1" : ""}`}>
@@ -1206,10 +1209,10 @@ function ClassicItem({ item, index, onOpen }: { item: PublicItem; index: number;
             </span>
           </>
         ) : (
-          off && <span className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">Agotado</span>
+          off && <span className="text-[13px] font-semibold uppercase tracking-wide">Agotado</span>
         )}
       </div>
-      {item.variants.length === 0 && off && <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">Agotado</p>}
+      {item.variants.length === 0 && off && <p className="text-[13px] font-semibold uppercase tracking-wide">Agotado</p>}
       {promoOf(item) && <PromoChip item={item} className="mt-1" />}
       {item.description && <p className="mt-0.5 text-[15px] italic leading-relaxed text-[var(--muted)]">{item.description}</p>}
       {item.variants.length > 0 && (
@@ -1283,7 +1286,6 @@ function CardItem({ item, index, img, noPhotos, displayClass, onOpen }: { item: 
         borderColor: "var(--line)",
         borderRadius: "clamp(12px, var(--radius), 22px)",
         boxShadow: "0 1px 2px rgba(0,0,0,.05), 0 14px 30px -18px rgba(0,0,0,.45)",
-        opacity: off ? 0.65 : 1,
         "--i": Math.min(index, 8),
       } as CSSProperties}
     >
@@ -1346,7 +1348,7 @@ function CardItem({ item, index, img, noPhotos, displayClass, onOpen }: { item: 
             ))}
           </div>
         )}
-        {off && !showPhoto && <p className="mt-2 text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">Agotado</p>}
+        {off && !showPhoto && <p className="mt-2 text-[13px] font-semibold uppercase tracking-wide">Agotado</p>}
       </div>
     </div>
   );
@@ -1360,7 +1362,7 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
       <div
         {...tap(onOpen)}
         className="anim-rise relative flex min-h-[132px] min-w-0 cursor-pointer flex-col p-3"
-        style={{ background: "var(--surface)", borderRadius: PHOTO_RADIUS, opacity: off ? 0.65 : 1, "--i": Math.min(index, 8) } as CSSProperties}
+        style={{ background: "var(--surface)", borderRadius: PHOTO_RADIUS, "--i": Math.min(index, 8) } as CSSProperties}
       >
         <h3 className={`line-clamp-3 text-[17px] leading-snug ${displayClass}`} style={displayStyle(displayClass)}>
           <Name item={item} />
@@ -1368,7 +1370,7 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
         {item.description && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{item.description}</p>}
         {promoOf(item) && <PromoChip item={item} className="mt-2 self-start" />}
         <p className="mt-auto pt-2 text-[15px] font-semibold tabular-nums" style={priceColor(off)}>
-          {off ? <span className="text-[13px] uppercase tracking-wide">Agotado</span> : (
+          {off ? <span className="text-[13px] font-semibold uppercase tracking-wide">Agotado</span> : (
             <span>
               {item.variants.length > 0 && <span className="font-normal text-[var(--muted)]">desde </span>}
               <Price cents={fromPrice(item)} was={fromWas(item)} />
@@ -1379,7 +1381,7 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
     );
   }
   return (
-    <div {...tap(onOpen)} className="anim-rise flex min-w-0 cursor-pointer flex-col" style={{ opacity: off ? 0.65 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
+    <div {...tap(onOpen)} className="anim-rise flex min-w-0 cursor-pointer flex-col" style={{ "--i": Math.min(index, 8) } as CSSProperties}>
       <div className="relative">
         <PhotoOrInitial item={item} img={img} size="thumb" className="aspect-square w-full" displayClass={displayClass} />
         {promoOf(item) && <PromoChip item={item} className="absolute right-2 top-2 shadow-sm" />}
@@ -1399,7 +1401,7 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
 function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; index: number; onOpen: () => void }) {
   const off = !item.available;
   return (
-    <div {...tap(onOpen)} className="anim-rise flex cursor-pointer gap-4 border-b px-2 py-4" style={{ borderColor: "var(--line)", opacity: off ? 0.6 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
+    <div {...tap(onOpen)} className="anim-rise flex cursor-pointer gap-4 border-b px-2 py-4" style={{ borderColor: "var(--line)", "--i": Math.min(index, 8) } as CSSProperties}>
       <div className="min-w-0 flex-1">
         <div className="flex items-end justify-between gap-3">
           <h3 className="text-[17px] font-semibold leading-snug">
@@ -1462,7 +1464,7 @@ function SocialSection({ page, displayClass, back, tracker }: { page: PublicPage
   return (
     <>
       <SectionBar title="Redes sociales" back={back} displayClass={displayClass} />
-      <main className="flex flex-col gap-3 px-6 pb-10 pt-4">
+      <Main className="flex flex-col gap-3 px-6 pb-10 pt-4">
         {entries.map(([k, v], n) => (
           <a
             key={k}
@@ -1484,7 +1486,7 @@ function SocialSection({ page, displayClass, back, tracker }: { page: PublicPage
             <span className="min-w-0 max-w-[45%] truncate text-[15px] text-[var(--muted)]">{k === "whatsapp" ? "Enviar mensaje" : v.replace(/^https?:\/\/(www\.)?/, "")}</span>
           </a>
         ))}
-      </main>
+      </Main>
     </>
   );
 }
@@ -1504,7 +1506,7 @@ function WifiSection({ page, displayClass, back }: { page: PublicPage; displayCl
   return (
     <>
       <SectionBar title="Wi-Fi" back={back} displayClass={displayClass} />
-      <main className="px-6 pb-10 pt-4">
+      <Main className="px-6 pb-10 pt-4">
         <dl className="border-[1.5px] p-5" style={{ borderColor: "var(--line)", borderRadius: "var(--radius)", background: "var(--surface)" }}>
           <dt className="text-[15px] text-[var(--muted)]">Red</dt>
           <dd className="mt-1 break-all text-[20px] font-semibold">{page.wifi.ssid}</dd>
@@ -1528,7 +1530,7 @@ function WifiSection({ page, displayClass, back }: { page: PublicPage; displayCl
         <p aria-live="polite" className="sr-only">
           {copied ? "Contraseña copiada" : ""}
         </p>
-      </main>
+      </Main>
     </>
   );
 }
@@ -1545,6 +1547,12 @@ interface Tracker {
 
 /** El contador llega a la carta y a los avisos sin pasarlo de mano en mano. */
 const TrackCtx = createContext<Tracker | null>(null);
+/** Página real o vista previa: en la real, el título de cada sección es el h1 de la página. */
+const LiveCtx = createContext(false);
+
+/** En la página real es el <main>; dentro de una vista previa (que ya vive en otro main) es un div. */
+const Main = (({ ref, ...p }: React.HTMLAttributes<HTMLElement> & { ref?: React.Ref<HTMLElement> }) =>
+  useContext(LiveCtx) ? <main ref={ref} {...p} /> : <div ref={ref as React.Ref<HTMLDivElement>} {...p} />) as (p: React.HTMLAttributes<HTMLElement> & { ref?: React.Ref<HTMLElement | null> }) => React.ReactElement;
 
 function useTracker(slug: string, enabled: boolean): Tracker {
   type Counts = Record<string, { v?: number; t?: number }>;

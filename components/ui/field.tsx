@@ -26,10 +26,10 @@ const box = (error?: string | null) =>
     error ? "border-bad focus-within:border-bad focus-within:ring-bad/15" : "border-line-2 hover:border-ink-3 focus-within:border-ink focus-within:ring-ink/10"
   }`;
 
-const UP = "top-[9px] translate-y-0 text-[12px]";
+const UP = "top-[7px] translate-y-0 text-[13px]";
 const labelBase =
   "pointer-events-none absolute left-3 origin-left truncate pr-3 text-ink-2 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] max-w-[calc(100%-1.5rem)]";
-const floatOnPeer = `top-1/2 -translate-y-1/2 text-[15px] peer-focus:top-[9px] peer-focus:translate-y-0 peer-focus:text-[12px] peer-focus:text-ink peer-[:not(:placeholder-shown)]:top-[9px] peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[12px]`;
+const floatOnPeer = `top-1/2 -translate-y-1/2 text-[15px] peer-focus:top-[7px] peer-focus:translate-y-0 peer-focus:text-[13px] peer-focus:text-ink peer-[:not(:placeholder-shown)]:top-[7px] peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[13px]`;
 
 function Below({ id, hint, error }: { id: string; hint?: React.ReactNode; error?: string | null }) {
   return (
@@ -110,7 +110,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttrib
         />
         <label
           htmlFor={fid}
-          className={`${labelBase} top-[18px] text-[15px] peer-focus:top-[9px] peer-focus:text-[12px] peer-focus:text-ink peer-[:not(:placeholder-shown)]:top-[9px] peer-[:not(:placeholder-shown)]:text-[12px]`}
+          className={`${labelBase} top-[18px] text-[15px] peer-focus:top-[7px] peer-focus:text-[13px] peer-focus:text-ink peer-[:not(:placeholder-shown)]:top-[7px] peer-[:not(:placeholder-shown)]:text-[13px]`}
         >
           {label}
         </label>

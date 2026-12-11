@@ -21,7 +21,7 @@ export function Switch({
       onCheckedChange={onCheckedChange}
       disabled={disabled}
       aria-label={label}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-transparent transition-colors disabled:opacity-50 ${
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-transparent transition-colors disabled:opacity-50 after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] ${
         checked ? (tone === "ok" ? "bg-ok" : "bg-brand-strong") : "bg-line-2"
       }`}
     >

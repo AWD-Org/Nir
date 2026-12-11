@@ -7,7 +7,7 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, 
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertTriangle, Check, GripVertical, Plus, Smartphone, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
 import { SocialIcon } from "@/components/public/social-icons";
@@ -26,6 +26,138 @@ import { WhenFields } from "./when-fields";
 
 type Result = { ok: true } | { ok: false; error: string };
 
+/* ---------- Un solo guardar para toda la página ---------- */
+
+type Entry = { title: string; dirty: boolean; blocked: string | null; save: () => Promise<Result> };
+const SaveCtx = createContext<((id: string, e: Entry | null) => void) | null>(null);
+
+const NAV: [string, string][] = [
+  ["datos", "Datos"],
+  ["horario", "Horario"],
+  ["avisos", "Avisos"],
+  ["enlaces", "Reseñas y redes"],
+  ["wifi", "Wi-Fi"],
+  ["botones", "Botones"],
+  ["diseno", "Diseño"],
+];
+
+/** Cada sección se anota con sus cambios; la barra de abajo guarda todas las que cambiaron. */
+function useSaveRegistry() {
+  const entries = useRef(new Map<string, Entry>());
+  const [, bump] = useState(0);
+  const set = useCallback((id: string, e: Entry | null) => {
+    const prev = entries.current.get(id);
+    if (e) entries.current.set(id, e);
+    else entries.current.delete(id);
+    if (prev?.dirty !== e?.dirty || prev?.blocked !== e?.blocked) bump((n) => n + 1);
+  }, []);
+  const dirty = [...entries.current.entries()].filter(([, e]) => e.dirty);
+  return { set, dirty };
+}
+
+function SectionNav({ dirtyIds }: { dirtyIds: Set<string> }) {
+  const [active, setActive] = useState("datos");
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const els = NAV.map(([id]) => document.getElementById(id)).filter((x): x is HTMLElement => !!x);
+    const io = new IntersectionObserver(
+      (list) => {
+        const top = list.filter((x) => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) setActive(top.target.id);
+      },
+      { rootMargin: "-140px 0px -55% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  // La pestaña activa siempre a la vista en la barra que se desliza de lado.
+  useEffect(() => {
+    bar.current?.querySelector<HTMLElement>(`[data-nav="${active}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
+  return (
+    <nav aria-label="Secciones de tu página" className="sticky top-[61px] z-20 -mx-3 bg-paper/95 px-3 py-2 backdrop-blur-md md:top-0 md:-mx-5 md:px-5">
+      <div ref={bar} className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        {NAV.map(([id, label]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            data-nav={id}
+            aria-current={active === id ? "true" : undefined}
+            className={`relative flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-medium transition-colors ${active === id ? "bg-ink text-white" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
+          >
+            {label}
+            {dirtyIds.has(id) && <span className="h-2 w-2 rounded-full bg-jitomate" aria-label="con cambios sin guardar" />}
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function SaveBar({ dirty }: { dirty: [string, Entry][] }) {
+  const [busy, run] = useBusy();
+  const blocked = dirty.find(([, e]) => e.blocked);
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const saveAll = () =>
+    run(async () => {
+      for (const [id, e] of dirty) {
+        const r = await e.save();
+        if (!r.ok) {
+          toast.error(`${e.title}: ${r.error}`);
+          go(id);
+          return;
+        }
+      }
+      toast.success(dirty.length > 1 ? "Todo guardado y publicado" : "Guardado y publicado");
+    });
+  if (!dirty.length) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-40 flex justify-center px-3 md:bottom-5 md:left-56">
+      <div role="region" aria-label="Cambios sin guardar" className="anim-rise pointer-events-auto flex w-full max-w-[680px] items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-[0_18px_40px_-12px_rgba(20,18,16,0.35)]">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold">{blocked ? "Revisa antes de guardar" : "Cambios sin guardar"}</p>
+          {blocked ? (
+            <button type="button" onClick={() => go(blocked[0])} className="block max-w-full truncate text-left text-[14px] text-bad underline-offset-2 hover:underline">
+              {blocked[1].title}: {blocked[1].blocked}
+            </button>
+          ) : (
+            <p className="truncate text-[14px] text-ink-2">{dirty.map(([, e]) => e.title).join(" · ")}</p>
+          )}
+        </div>
+        <button type="button" className="btn-primary shrink-0" onClick={saveAll} disabled={busy || !!blocked}>
+          {busy && <Working />}
+          Guardar y publicar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Con cambios sin guardar: avisa antes de cerrar, recargar o irse a otra parte del panel. */
+function useLeaveGuard(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.getAttribute("href")?.startsWith("#")) return;
+      if (!window.confirm("Tienes cambios sin guardar en tu página. ¿Salir sin guardarlos?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [active]);
+}
+
 export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Tenant; draft: MenuDraft; readOnly: boolean; hasCards: boolean }) {
   const [t, setT] = useState(initial);
   const [showPreview, setShowPreview] = useState(false);
@@ -33,9 +165,12 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
   const [openMenu, setOpenMenu] = useState<{ view: "menu"; n: number } | undefined>();
   const showMenu = () => setOpenMenu((o) => ({ view: "menu", n: (o?.n ?? 0) + 1 }));
   const preview = useMemo(() => buildPublicPage(t, draft), [t, draft]);
+  const registry = useSaveRegistry();
+  useLeaveGuard(registry.dirty.length > 0);
 
   return (
-    <div className="mx-auto grid max-w-[1180px] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
+    <SaveCtx.Provider value={registry.set}>
+    <div className="mx-auto grid max-w-[1180px] gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
       <div className="min-w-0 space-y-2.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -46,6 +181,7 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
             <Smartphone className="h-4 w-4" /> Ver como comensal
           </button>
         </div>
+        <SectionNav dirtyIds={new Set(registry.dirty.map(([id]) => id))} />
 
         <ProfileSection t={t} setT={setT} readOnly={readOnly} hasCards={hasCards} />
         <ScheduleSection t={t} setT={setT} readOnly={readOnly} />
@@ -62,7 +198,7 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
           <Phone>
             <PublicView key={preview.theme.templateId} page={preview} mode="preview" open={openMenu} />
           </Phone>
-          <p className="mt-3 text-center text-sm text-ink-2">Se publica al guardar cada sección.</p>
+          <p className="mt-3 text-center text-sm text-ink-2">Se publica al guardar.</p>
         </div>
       </aside>
 
@@ -71,7 +207,9 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
           <PublicView page={preview} mode="preview" open={openMenu} />
         </div>
       </Sheet>
+      {!readOnly && <SaveBar dirty={registry.dirty} />}
     </div>
+    </SaveCtx.Provider>
   );
 }
 
@@ -96,35 +234,25 @@ function Section({
   dirty?: boolean;
   disabledReason?: string | null;
 }) {
-  const [pending, start] = useBusy();
-  const [saved, setSaved] = useState(false);
+  const register = useContext(SaveCtx);
+  const saveRef = useRef(onSave);
+  saveRef.current = onSave;
+  useEffect(() => {
+    if (!register || !onSave || readOnly) return;
+    register(id, { title, dirty: !!dirty, blocked: dirty ? (disabledReason ?? null) : null, save: () => saveRef.current!() });
+  }, [register, id, title, dirty, disabledReason, readOnly, onSave]);
+  useEffect(() => () => register?.(id, null), [register, id]);
   return (
-    <section id={id} className="panel anim-rise scroll-mt-24 p-3.5 sm:p-4" aria-labelledby={`${id}-title`}>
+    <section id={id} className="panel anim-rise scroll-mt-32 p-3.5 sm:p-4 md:scroll-mt-20" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="text-lg font-semibold">{title}</h2>
       {description && <p className="mt-1 text-[15px] text-ink-2">{description}</p>}
       <fieldset disabled={readOnly} className="mt-4 min-w-0 space-y-2.5">{children}</fieldset>
-      {onSave && !readOnly && (
-        <div className="mt-4 flex items-center justify-end gap-3 border-t border-line pt-3">
-          {disabledReason && <p className="mr-auto flex items-center gap-1.5 text-sm text-bad"><AlertTriangle className="h-4 w-4" />{disabledReason}</p>}
-          {saved && !dirty && <span className="anim-pop flex items-center gap-1 text-sm text-ok"><Check className="h-4 w-4" />Publicado</span>}
-          <button
-            className="btn-primary"
-            disabled={pending || !dirty || !!disabledReason}
-            onClick={() =>
-              start(async () => {
-                const r = await onSave();
-                if (!r.ok) toast.error(r.error);
-                else {
-                  toast.success("Guardado y publicado");
-                  setSaved(true);
-                }
-              })
-            }
-          >
-            {pending && <Working />}
-            Guardar
-          </button>
-        </div>
+      {/* Se guarda con la barra de abajo; aquí solo se avisa si algo impide guardar esta sección. */}
+      {onSave && !readOnly && dirty && disabledReason && (
+        <p className="mt-4 flex items-center gap-1.5 border-t border-line pt-3 text-sm text-bad">
+          <AlertTriangle className="h-4 w-4" />
+          {disabledReason}
+        </p>
       )}
     </section>
   );

@@ -129,6 +129,19 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
             <p className="mt-1 text-[15px] text-ink-2">
               <span className="num">{count}</span> de <span className="num">{LIMITS.items}</span> productos · los cambios se publican al guardar
             </p>
+            {/* Qué es cada control de las filas: sin esto, la estrella y el interruptor no se entienden a la primera. */}
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-2">
+              <span className="inline-flex items-center gap-1.5">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+                  <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" />
+                </svg>
+                Recomendado de la casa
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-3.5 w-6 rounded-full bg-ok" aria-hidden />
+                Disponible (apágalo si se acabó)
+              </span>
+            </p>
           </div>
           {/* En celular: tres botones iguales con el ícono arriba y texto corto; en pantallas grandes, en fila. */}
           <div className="grid w-full auto-cols-fr grid-flow-col gap-2 sm:flex sm:w-auto">
@@ -484,7 +497,7 @@ function ItemRow({
       {item.variants.length === 0 ? (
         <PriceInput cents={item.priceCents} disabled={readOnly} name={item.name} onSave={onPrice} />
       ) : (
-        <span className="num hidden w-24 text-right text-sm text-ink-2 sm:block">{item.variants.length} precios</span>
+        <span className="hidden w-24 text-right text-sm text-ink-2 sm:block">{item.variants.length} precios</span>
       )}
       <button
         type="button"

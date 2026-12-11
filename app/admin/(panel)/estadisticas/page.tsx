@@ -112,7 +112,7 @@ function Highlights({ rows }: { rows: { id: string; kind: string; name: string; 
   const list = rows.filter((r) => !r.gone || r.v || r.t).sort((a, b) => b.v - a.v || b.t - a.t);
   if (!list.length) return <p className="mt-3 text-[15px] text-ink-2">Aún no tienes avisos ni promociones. Créalos en Página y en Carta; aquí verás cuánta gente los ve y los toca.</p>;
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla con desplazamiento">
       <table className="w-full min-w-[420px] text-left text-[15px]">
         <thead className="text-[13px] text-ink-2">
           <tr className="border-b border-line">

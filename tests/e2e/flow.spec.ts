@@ -193,11 +193,11 @@ test("visita 1 completa y toque de tarjeta", async ({ page }) => {
   /* Página (RF16, RF17) */
   await page.goto("/admin/pagina");
   await page.getByLabel("Enlace para reseñas de Google").fill("https://evil.com/review");
-  await page.locator("#enlaces").getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar y publicar" }).click();
   await expect(page.getByText(/enlace que da Google/)).toBeVisible();
   await page.getByLabel("Enlace para reseñas de Google").fill("https://g.page/r/taqueria-e2e/review");
   await page.locator("#l-instagram").fill("@taqueriae2e");
-  await page.locator("#enlaces").getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar y publicar" }).click();
   await expect(page.getByText("Guardado y publicado")).toBeVisible();
   await shot(page, "admin-pagina");
 
