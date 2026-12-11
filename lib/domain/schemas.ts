@@ -48,7 +48,7 @@ export const themeSchema = z.object({
   primaryColor: hex,
   accentColor: hex,
   // Un estilo retirado (por ejemplo "destacada") se guarda como el predeterminado.
-  menuStyle: z.enum(["lista", "clasica", "cuadricula"]).optional().catch(undefined),
+  menuStyle: z.enum(["lista", "clasica", "cuadricula", "tarjetas"]).optional().catch(undefined),
 });
 
 export const variantSchema = z.object({
@@ -120,6 +120,7 @@ export const announcementSchema = z
     title: str(60).min(1, "Escribe el título del aviso"),
     body: str(200),
     itemId: z.string().max(60).nullable(),
+    imageId: z.string().regex(/^[A-Za-z0-9_-]{8,40}$/).nullable().optional(),
     startDate: ymd.nullable(),
     endDate: ymd.nullable(),
     days: z.array(z.number().int().min(0).max(6)).max(7),

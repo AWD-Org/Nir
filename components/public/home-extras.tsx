@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { announcementLive, DAY_KEYS, DAY_LABELS, dayText, openStatus, WEEK_ORDER, zoned } from "@/lib/domain/schedule";
 import { formatPrice } from "@/lib/domain/money";
 import type { Announcement, PublicItem, WeekSchedule } from "@/lib/domain/types";
@@ -75,8 +75,9 @@ export function OpenNow({ schedule }: { schedule: WeekSchedule }) {
 const always = (a: Announcement) => a.enabled && !a.startDate && !a.endDate && !a.days.length && !a.from && !a.to;
 
 /**
- * Avisos del negocio: tarjetas teñidas con el color de acento de la plantilla, título con la
- * tipografía de la marca y, si llevan a un producto, su foto, nombre y precio (toda la tarjeta se toca).
+ * Avisos del negocio. Con foto (propia o del producto al que llevan): la foto a todo lo ancho y el
+ * texto encima. Sin foto: tarjeta teñida con el acento y el título en la tipografía de la marca.
+ * Si hay varios, se deslizan de lado con puntos de posición.
  */
 export function Announcements({
   items,
@@ -95,62 +96,92 @@ export function Announcements({
   onOpenItem: (id: string) => void;
 }) {
   const now = useNow();
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
   const shown = items.filter((a) => (preview ? a.enabled : now ? announcementLive(a, now) : always(a)));
   if (!shown.length) return null;
+  const many = shown.length > 1;
+  const radius = "min(var(--radius), 20px)";
+  const display = { fontFamily: "var(--display)", fontWeight: displayClass ? 800 : 400 } as const;
+
   return (
-    <section aria-label="Avisos" className="mt-6 flex flex-col gap-3">
-      {shown.map((a, i) => {
-        const item = a.itemId ? products[a.itemId] : undefined;
-        const box = {
-          background: "color-mix(in srgb, var(--accent) 12%, var(--bg))",
-          borderColor: "color-mix(in srgb, var(--accent) 45%, transparent)",
-          borderRadius: "min(var(--radius), 18px)",
-          "--i": i + 1,
-        } as React.CSSProperties;
-        const body = (
-          <>
-            <div className="min-w-0 flex-1">
-              <h2
-                className={`text-[22px] leading-[1.1] ${displayClass}`}
-                style={{ fontFamily: "var(--display)", fontWeight: displayClass ? 800 : 400 }}
-              >
+    <section aria-label="Avisos" className="mt-6">
+      <div
+        ref={track}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const w = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.clientWidth;
+          setAt(Math.round(el.scrollLeft / (w + 12)));
+        }}
+        className={many ? "-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 [scrollbar-width:none]" : ""}
+      >
+        {shown.map((a, i) => {
+          const item = a.itemId ? products[a.itemId] : undefined;
+          const photo = a.imageId ?? item?.imageId ?? null;
+          const price = item ? (item.variants.length ? Math.min(...item.variants.map((v) => v.priceCents)) : item.priceCents) : 0;
+          const link = item && (
+            <span
+              className="mt-3 inline-flex max-w-full items-center gap-1.5 self-start px-3.5 py-2 text-[14px] font-semibold"
+              style={
+                photo
+                  ? { background: "rgba(255,255,255,.95)", color: "#111", borderRadius: "999px" }
+                  : { background: "var(--accent)", color: "var(--bg)", borderRadius: "min(var(--radius), 999px)" }
+              }
+            >
+              <span className="truncate">{item.name}</span>
+              <span className="whitespace-nowrap tabular-nums">· {formatPrice(price)}</span>
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </span>
+          );
+          const content = photo ? (
+            <div className="relative h-full min-h-[210px] overflow-hidden" style={{ borderRadius: radius, background: "var(--surface)" }}>
+              <img src={img(photo, "full")} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.78) 100%)" }} />
+              <div className="relative flex h-full min-h-[210px] flex-col justify-end p-4 text-white">
+                <h2 className={`line-clamp-2 text-[26px] leading-[1.05] ${displayClass}`} style={display}>
+                  {a.title}
+                </h2>
+                {a.body && <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug text-white/90">{a.body}</p>}
+                {link}
+              </div>
+            </div>
+          ) : (
+            <div
+              className="flex h-full min-h-[150px] flex-col justify-end border p-4"
+              style={{
+                borderRadius: radius,
+                borderColor: "color-mix(in srgb, var(--accent) 45%, transparent)",
+                background: "linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, var(--bg)), color-mix(in srgb, var(--accent) 8%, var(--bg)))",
+              }}
+            >
+              <h2 className={`text-[24px] leading-[1.08] ${displayClass}`} style={display}>
                 {a.title}
               </h2>
-              {a.body && <p className="mt-1.5 text-[15px] leading-snug" style={{ color: "color-mix(in srgb, var(--text) 78%, transparent)" }}>{a.body}</p>}
-              {item && (
-                <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[15px] font-semibold" style={{ color: "color-mix(in srgb, var(--accent) 78%, var(--text))" }}>
-                  <span>{item.name}</span>
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <span aria-hidden>·</span>
-                    <span className="tabular-nums">{formatPrice(item.variants.length ? Math.min(...item.variants.map((v) => v.priceCents)) : item.priceCents)}</span>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
-                  </span>
-                </p>
-              )}
+              {a.body && <p className="mt-1.5 text-[15px] leading-snug" style={{ color: "color-mix(in srgb, var(--text) 80%, transparent)" }}>{a.body}</p>}
+              {link}
             </div>
-            {item?.imageId && (
-              <img src={img(item.imageId, "thumb")} alt="" className="h-[76px] w-[76px] shrink-0 object-cover" style={{ borderRadius: "min(var(--radius), 12px)" }} />
-            )}
-          </>
-        );
-        return item ? (
-          <button
-            key={a.id}
-            type="button"
-            onClick={() => onOpenItem(item.id)}
-            className="anim-rise flex w-full items-center gap-4 border p-4 text-left transition-transform active:scale-[0.99]"
-            style={box}
-          >
-            {body}
-          </button>
-        ) : (
-          <article key={a.id} className="anim-rise flex items-center gap-4 border p-4" style={box}>
-            {body}
-          </article>
-        );
-      })}
+          );
+          const cls = `anim-rise block text-left ${many ? "w-[86%] shrink-0 snap-start" : "w-full"}`;
+          return item ? (
+            <button key={a.id} type="button" onClick={() => onOpenItem(item.id)} className={`${cls} transition-transform active:scale-[0.99]`} style={{ "--i": i + 1 } as React.CSSProperties}>
+              {content}
+            </button>
+          ) : (
+            <article key={a.id} className={cls} style={{ "--i": i + 1 } as React.CSSProperties}>
+              {content}
+            </article>
+          );
+        })}
+      </div>
+      {many && (
+        <div className="mt-3 flex justify-center gap-1.5" aria-hidden>
+          {shown.map((a, i) => (
+            <span key={a.id} className="h-1.5 rounded-full transition-all" style={{ width: i === at ? 18 : 6, background: i === at ? "var(--accent)" : "var(--line)" }} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

@@ -9,7 +9,7 @@ export type ButtonKey = "menu" | "reviews" | "social" | "wifi";
 export type SocialKey = "instagram" | "facebook" | "tiktok" | "whatsapp";
 export type TemplateId = "noche" | "mercado" | "claro";
 /** Cómo se acomodan los productos en la carta (independiente de la plantilla de colores). */
-export type MenuStyle = "lista" | "clasica" | "cuadricula";
+export type MenuStyle = "lista" | "clasica" | "cuadricula" | "tarjetas";
 export type CardStatus = "produced" | "delivered" | "disabled";
 export type PaymentConcept = "setup" | "monthly" | "annual" | "cards";
 export type PaymentMethod = "transfer" | "stripe_link";
@@ -47,6 +47,8 @@ export interface Announcement {
   body: string;
   /** Producto de la carta al que lleva el aviso. */
   itemId: string | null;
+  /** Foto propia del aviso (si no hay, se usa la del producto). */
+  imageId?: string | null;
   /** YYYY-MM-DD, inclusivas, en hora del negocio. */
   startDate: string | null;
   endDate: string | null;

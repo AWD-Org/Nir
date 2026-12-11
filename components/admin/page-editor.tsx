@@ -432,6 +432,18 @@ function AnnouncementsSection({ t, setT, readOnly, draft }: SectionProps & { dra
                   ))}
                 </Select>
               )}
+              <div>
+                <ImagePicker
+                  kind="banner"
+                  aspect="wide"
+                  label="Foto (opcional)"
+                  imageId={a.imageId ?? null}
+                  disabled={readOnly}
+                  onChange={(id) => edit(i, { imageId: id })}
+                  onRemove={() => edit(i, { imageId: null })}
+                />
+                {!a.imageId && <p className="hint mt-1">Sin foto, se usa la del producto al que lleva (si tiene).</p>}
+              </div>
               <details className="group rounded-[var(--radius-ctl)] bg-paper px-3 open:pb-3">
                 <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-medium">Cuándo se ve</summary>
                 <WhenFields value={a} onChange={(patch) => edit(i, patch)} />
@@ -670,7 +682,7 @@ function ThemeSection({ t, setT, readOnly, onMenuStyle }: SectionProps & { onMen
       </div>
       <div>
         <p className="label">Estilo de la carta</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Estilo de la carta">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Estilo de la carta">
           {MENU_STYLES.map((m) => {
             const on = (MENU_STYLES.some((x) => x.id === t.theme.menuStyle) ? t.theme.menuStyle : "lista") === m.id;
             return (
@@ -755,6 +767,19 @@ function MenuStyleThumb({ style, r }: { style: MenuStyle; r: ResolvedTheme }) {
             {price}
           </div>
         ))}
+      {style === "tarjetas" && (
+        <div className="grid grid-cols-2 gap-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="overflow-hidden" style={{ background: r.surface, borderRadius: 5, boxShadow: "0 2px 6px rgba(0,0,0,.18)" }}>
+              <span className="block h-7 w-full" style={{ background: r.text, opacity: 0.14 }} />
+              <div className="space-y-1 p-1.5">
+                {bar("75%")}
+                {price}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {style === "cuadricula" && (
         <div className="grid grid-cols-3 gap-2">
           {[0, 1, 2].map((i) => (

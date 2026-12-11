@@ -733,7 +733,16 @@ function Price({ cents, was }: { cents: number; was?: number }) {
 /** Recuadro de la promoción en la ficha: etiqueta grande, nombre, hasta cuándo y qué significa. */
 function PromoNote({ item, displayClass }: { item: PublicItem; displayClass: string }) {
   const p = promoOf(item)!;
-  const meaning = p.tag === "2×1" ? "Pides dos y pagas uno." : p.tag === "Precio especial" ? "El precio especial ya está aplicado." : "El descuento ya está aplicado en el precio.";
+  const pi = item as PromoItem;
+  const saved = pi.variants.length
+    ? Math.max(0, ...pi.variants.map((v) => (v.wasCents ?? v.priceCents) - v.priceCents))
+    : (pi.wasCents ?? pi.priceCents) - pi.priceCents;
+  const meaning =
+    p.tag === "2×1"
+      ? "Pides dos y pagas uno."
+      : saved > 0
+        ? `Ahorras ${pi.variants.length > 1 ? "hasta " : ""}${formatPrice(saved)}${pi.variants.length ? "" : " en cada uno"}.`
+        : "El descuento ya está aplicado en el precio.";
   return (
     <div
       className="mt-5 flex items-center gap-4 border p-4"
@@ -858,49 +867,56 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
         className="relative mx-auto max-h-[90%] w-full max-w-[480px] overflow-y-auto overscroll-contain"
         style={{ background: "var(--bg)", color: "var(--text)", borderRadius: "min(var(--radius), 22px) min(var(--radius), 22px) 0 0", animation: "sheet-up 0.34s cubic-bezier(0.22, 1, 0.36, 1)" }}
       >
-        <div className="sticky top-0 z-10 flex h-12 items-center justify-center">
-          <span className="h-1 w-10 rounded-full" style={{ background: "var(--line)" }} aria-hidden />
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="absolute right-2 top-1.5 flex h-10 w-10 items-center justify-center rounded-full"
-            style={{ background: "var(--bg)", color: "var(--text)" }}
-            aria-label="Cerrar"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </div>
-        {item.imageId && (
-          <div className="px-4">
-            {/* Cuadrada, igual que en el ajustador del panel. La miniatura (ya en caché) se ve mientras carga la grande. */}
-            <img
-              src={img(item.imageId, "full")}
-              alt={item.name}
-              decoding="async"
-              className="aspect-square max-h-[55dvh] w-full object-cover"
-              style={{
-                borderRadius: PHOTO_RADIUS,
-                filter: off ? "grayscale(1)" : undefined,
-                backgroundImage: `url(${img(item.imageId, "thumb")})`,
-                backgroundSize: "cover",
-                backgroundColor: "var(--surface)",
-              }}
-            />
+        {/* Barra y botón de cerrar flotan sobre la foto (que va de orilla a orilla) y se quedan al desplazar. */}
+        <div className="sticky top-0 z-10 h-0">
+          <div className="absolute inset-x-0 top-0 flex h-12 items-center justify-center">
+            <span className="h-1 w-10 rounded-full" style={{ background: item.imageId ? "rgba(255,255,255,.75)" : "var(--line)" }} aria-hidden />
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={onClose}
+              className="absolute right-2.5 top-2 flex h-10 w-10 items-center justify-center rounded-full"
+              style={item.imageId ? { background: "rgba(0,0,0,.45)", color: "#fff" } : { background: "var(--bg)", color: "var(--text)" }}
+              aria-label="Cerrar"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
           </div>
+        </div>
+        {item.imageId ? (
+          // Cuadrada, igual que en el ajustador del panel. La miniatura (ya en caché) se ve mientras carga la grande.
+          <img
+            src={img(item.imageId, "full")}
+            alt={item.name}
+            decoding="async"
+            className="aspect-square max-h-[52dvh] w-full object-cover"
+            style={{
+              filter: off ? "grayscale(1)" : undefined,
+              backgroundImage: `url(${img(item.imageId, "thumb")})`,
+              backgroundSize: "cover",
+              backgroundColor: "var(--surface)",
+            }}
+          />
+        ) : (
+          <div className="h-12" aria-hidden />
         )}
         <div className={`px-5 pb-[max(2.75rem,calc(env(safe-area-inset-bottom)+2rem))] ${item.imageId ? "pt-5" : "pt-1"}`}>
           {/* Nombre y precio arriba; lo demás en bloques con aire. */}
-          <h2 className={`text-[30px] leading-[1.08] ${displayClass}`} style={displayStyle(displayClass)}>
-            {item.name}
-          </h2>
-          {item.variants.length === 0 && (
-            <p className="mt-2 text-[22px] font-semibold tabular-nums" style={priceColor(off)}>
-              <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
-            </p>
-          )}
+          <div className="flex items-start justify-between gap-3">
+            <h2 className={`min-w-0 text-[30px] leading-[1.08] ${displayClass}`} style={displayStyle(displayClass)}>
+              {item.name}
+            </h2>
+            {item.variants.length === 0 && (
+              <span
+                className="mt-0.5 shrink-0 whitespace-nowrap border px-3 py-1.5 text-[19px] font-semibold tabular-nums"
+                style={{ ...priceColor(off), borderColor: "var(--line)", borderRadius: "min(var(--radius), 999px)" }}
+              >
+                <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
+              </span>
+            )}
+          </div>
           {(item.featured || off) && (
             <div className="mt-3 flex flex-wrap gap-2">
               {item.featured && (
@@ -1066,6 +1082,21 @@ function CategoryBlock({ cat, style, displayClass, img, onOpen }: { cat: PublicC
       </section>
     );
   }
+  if (style === "tarjetas") {
+    const noPhotos = !cat.items.some((x) => x.imageId);
+    return (
+      <section id={`cat-${cat.id}`} className="pt-7">
+        <h2 className={`px-1 text-[22px] ${displayClass}`} style={displayStyle(displayClass)}>
+          {cat.name}
+        </h2>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {cat.items.map((i, n) => (
+            <CardItem key={i.id} item={i} index={n} img={img} noPhotos={noPhotos} onOpen={() => onOpen(i)} />
+          ))}
+        </div>
+      </section>
+    );
+  }
   if (style === "cuadricula") {
     return (
       <section id={`cat-${cat.id}`} className="pt-7">
@@ -1157,10 +1188,10 @@ function ClassicItem({ item, index, onOpen }: { item: PublicItem; index: number;
 }
 
 /** Foto del producto; si no tiene, un mosaico neutro con cubiertos para que la composición no tenga huecos. */
-function PhotoOrInitial({ item, img, size, className }: { item: PublicItem; img: Img; size: "thumb" | "full"; className: string; displayClass?: string }) {
+function PhotoOrInitial({ item, img, size, className, flat }: { item: PublicItem; img: Img; size: "thumb" | "full"; className: string; displayClass?: string; flat?: boolean }) {
   const off = !item.available;
   return (
-    <div className={`relative overflow-hidden ${className}`} style={{ borderRadius: PHOTO_RADIUS, background: "var(--surface)" }}>
+    <div className={`relative overflow-hidden ${className}`} style={{ borderRadius: flat ? 0 : PHOTO_RADIUS, background: "var(--surface)" }}>
       {item.imageId ? (
         <img
           src={img(item.imageId, size)}
@@ -1186,6 +1217,61 @@ function PhotoOrInitial({ item, img, size, className }: { item: PublicItem; img:
           Agotado
         </span>
       )}
+    </div>
+  );
+}
+
+/** Estilo Tarjetas: tarjeta elevada con foto grande, nombre, descripción corta y precio al pie. */
+function CardItem({ item, index, img, noPhotos, onOpen }: { item: PublicItem; index: number; img: Img; noPhotos: boolean; onOpen: () => void }) {
+  const off = !item.available;
+  const p = promoOf(item);
+  return (
+    <div
+      {...tap(onOpen)}
+      className="anim-rise flex min-w-0 cursor-pointer flex-col overflow-hidden border"
+      style={{
+        background: "var(--surface)",
+        borderColor: "var(--line)",
+        borderRadius: PHOTO_RADIUS,
+        boxShadow: "0 1px 2px rgba(0,0,0,.05), 0 10px 24px -14px rgba(0,0,0,.35)",
+        opacity: off ? 0.65 : 1,
+        "--i": Math.min(index, 8),
+      } as CSSProperties}
+    >
+      {!noPhotos && (
+        <div className="relative">
+          <PhotoOrInitial item={item} img={img} size="thumb" className="aspect-[4/3] w-full" flat />
+          {p && !off && (
+            // Cinta en diagonal en la esquina: la promoción se ve aunque el comensal solo mire fotos.
+            <span className="pointer-events-none absolute right-0 top-0 h-[68px] w-[68px] overflow-hidden" aria-hidden>
+              <span
+                className="absolute right-[-30px] top-[14px] w-[110px] rotate-45 py-0.5 text-center text-[11px] font-bold uppercase tracking-wide shadow-sm"
+                style={{ background: "var(--accent)", color: "var(--bg)" }}
+              >
+                {p.tag === "Precio especial" ? "Especial" : p.tag}
+              </span>
+            </span>
+          )}
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-3">
+        {p && (noPhotos || off) && <PromoChip item={item} className="mb-1.5 self-start" />}
+        {p && !noPhotos && !off && <span className="sr-only">{p.tag}</span>}
+        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">
+          <Name item={item} />
+        </h3>
+        {item.description && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{item.description}</p>}
+        <p className="mt-auto pt-2.5 text-[16px] font-semibold tabular-nums" style={priceColor(off)}>
+          {off ? (
+            <span className="text-[13px] uppercase tracking-wide">Agotado</span>
+          ) : (
+            <>
+              {item.variants.length > 0 && <span className="text-[13px] font-normal text-[var(--muted)]">desde </span>}
+              <Price cents={fromPrice(item)} was={fromWas(item)} />
+            </>
+          )}
+        </p>
+      </div>
     </div>
   );
 }
