@@ -40,7 +40,7 @@ type Spec = {
   announcements: AnnSpec[];
 };
 
-type PromoSpec = { id: string; title: string; kind: Promotion["kind"]; value: number; items?: string[]; categories?: string[] };
+type PromoSpec = { id: string; title: string; kind: Promotion["kind"]; value: number; items?: string[]; categories?: string[]; photo?: string };
 type AnnSpec = { id: string; title: string; body: string; itemId?: string; photo?: string };
 
 const all = (open: string, close: string, days: (keyof WeekSchedule)[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]): WeekSchedule => {
@@ -173,7 +173,7 @@ export const DEMOS: Spec[] = [
     ],
     promotions: [
       { id: "p1", title: "Noche de pastor", kind: "2x1", value: 0, items: ["pastor"] },
-      { id: "p2", title: "", kind: "price", value: 55, items: ["gringa"] },
+      { id: "p2", title: "", kind: "price", value: 55, items: ["gringa"], photo: U("1618040996337-56904b7850b9") },
     ],
     announcements: [
       { id: "a1", title: "Salsas de molcajete", body: "Verde, roja y de árbol, hechas todos los días.", photo: U("1713374989663-e5b165462fef") },
@@ -246,7 +246,7 @@ export const DEMOS: Spec[] = [
         ],
       },
     ],
-    promotions: [{ id: "p1", title: "Café de la mañana", kind: "percent", value: 20, items: ["americano", "capuchino"] }],
+    promotions: [{ id: "p1", title: "Café de la mañana", kind: "percent", value: 20, items: ["americano", "capuchino"], photo: U("1559496417-e7f25cb247f3") }],
     announcements: [
       { id: "a1", title: "Pan recién horneado", body: "Croissants y conchas desde las 7:30.", itemId: "croissant" },
       { id: "a2", title: "Trabaja aquí", body: "Wi-Fi rápido y enchufes en todas las mesas." },
@@ -298,7 +298,7 @@ export const DEMOS: Spec[] = [
         ],
       },
     ],
-    promotions: [{ id: "p1", title: "Temporada de aguachile", kind: "percent", value: 15, categories: ["aguachiles"] }],
+    promotions: [{ id: "p1", title: "Temporada de aguachile", kind: "percent", value: 15, categories: ["aguachiles"], photo: U("1636552550525-185c9efb8a62") }],
     announcements: [
       { id: "a1", title: "Charola para compartir", body: "Aguachile, ceviche y tostadas para cuatro.", photo: U("1636552550525-185c9efb8a62") },
       { id: "a2", title: "Tacos de pescado", body: "Capeados al momento, estilo Ensenada.", itemId: "tacospescado" },
@@ -344,6 +344,7 @@ export function demoPublicPage(giro: string): PublicPage | null {
     from: null,
     to: null,
     enabled: true,
+    imageId: p.photo ?? null,
   }));
   const announcements: Announcement[] = d.announcements.map((a) => ({
     id: a.id,
@@ -364,7 +365,7 @@ export function demoPublicPage(giro: string): PublicPage | null {
     slug: `demo-${d.giro}`,
     ownerUid: "demo",
     status: "active",
-    profile: { phone: "", address: d.address, hours: "", schedule: d.schedule, logoImageId: null, coverImageId: d.cover },
+    profile: { phone: "", address: d.address, hours: "", schedule: d.schedule, logoImageId: `svg:${d.giro}`, coverImageId: d.cover },
     links: { googleReviewUrl: "", instagram: "", facebook: "", tiktok: "", whatsapp: "" },
     wifi: d.wifi ? { enabled: true, ...d.wifi } : { enabled: false, ssid: "", password: "" },
     buttons: DEFAULT_BUTTONS.map((b) => ({ ...b, enabled: b.key === "menu" || (b.key === "wifi" && !!d.wifi) })),
