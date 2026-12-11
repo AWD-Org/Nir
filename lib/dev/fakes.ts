@@ -10,7 +10,7 @@ export function fakeTenant(): Tenant {
     profile: { phone: "55 0000 0000", address: "Negocio de ejemplo", hours: "Mar a dom, 13:00 a 01:00", logoImageId: null, coverImageId: null,
       schedule: { sun: [{ open: "13:00", close: "22:00" }], mon: [], tue: [{ open: "13:00", close: "01:00" }], wed: [{ open: "13:00", close: "01:00" }], thu: [{ open: "13:00", close: "01:00" }], fri: [{ open: "13:00", close: "17:00" }, { open: "19:00", close: "02:00" }], sat: [{ open: "13:00", close: "02:00" }] } },
     announcements: [
-      { id: "a1", title: "Martes de mezcal al 2×1", body: "Todo el día en copas de espadín.", itemId: "i4", startDate: null, endDate: null, days: [], from: null, to: null, enabled: true },
+      { id: "a1", title: "Martes de mezcal al 2×1", body: "Todo el día en copas de espadín.", itemId: "i4", startDate: null, endDate: null, days: [2, 4, 5], from: "18:00", to: "22:00", enabled: true },
       { id: "a2", title: "Hoy cerramos a las 22:00", body: "", itemId: null, startDate: null, endDate: null, days: [], from: null, to: null, enabled: true },
     ],
     links: { googleReviewUrl: "https://g.page/r/ejemplo/review", instagram: "ejemplo", facebook: "", tiktok: "", whatsapp: "5215500000000" },

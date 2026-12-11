@@ -101,7 +101,7 @@ function Section({
     <section id={id} className="panel anim-rise scroll-mt-24 p-3.5 sm:p-4" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="text-lg font-semibold">{title}</h2>
       {description && <p className="mt-1 text-[15px] text-ink-2">{description}</p>}
-      <fieldset disabled={readOnly} className="mt-4 space-y-2.5">{children}</fieldset>
+      <fieldset disabled={readOnly} className="mt-4 min-w-0 space-y-2.5">{children}</fieldset>
       {onSave && !readOnly && (
         <div className="mt-4 flex items-center justify-end gap-3 border-t border-line pt-3">
           {disabledReason && <p className="mr-auto flex items-center gap-1.5 text-sm text-bad"><AlertTriangle className="h-4 w-4" />{disabledReason}</p>}
@@ -412,9 +412,9 @@ function AnnouncementsSection({ t, setT, readOnly, draft }: SectionProps & { dra
             <li key={a.id} className="space-y-2.5 rounded-[var(--radius-ctl)] border border-line p-3">
               <div className="flex min-h-11 items-center gap-3">
                 <Switch checked={a.enabled} onCheckedChange={(v) => edit(i, { enabled: v })} label={`Aviso ${i + 1} encendido`} />
-                <span className="min-w-0 flex-1 truncate text-[15px]">
-                  <span className="font-medium">{a.enabled ? "Encendido" : "Apagado"}</span>
-                  <span className="text-ink-2"> · {announcementWhen(a)}</span>
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block text-[15px] font-medium">{a.enabled ? "Encendido" : "Apagado"}</span>
+                  <span className="block text-[13px] text-ink-2">{announcementWhen(a)}</span>
                 </span>
                 <button type="button" className="btn-ghost w-11 shrink-0 px-0" aria-label={`Borrar aviso ${i + 1}`} onClick={() => setList(list.filter((_, j) => j !== i))}>
                   <Trash2 className="h-4 w-4" />

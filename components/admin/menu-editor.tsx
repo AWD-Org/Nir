@@ -688,7 +688,7 @@ function ItemSheet({
         }
       >
         <form id="item-form" onSubmit={submit} className="space-y-4">
-          <fieldset disabled={readOnly} className="space-y-4">
+          <fieldset disabled={readOnly} className="min-w-0 space-y-4">
             <Field id="i-name" label="Nombre del producto" maxLength={80} value={form.name} onChange={(e) => set("name", e.target.value)} autoFocus={!id} />
             <TextArea id="i-desc" label="Descripción (opcional)" maxLength={280} value={form.description} onChange={(e) => set("description", e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
