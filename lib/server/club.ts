@@ -337,7 +337,8 @@ export async function clubOverview(tenantId: string, now = new Date()) {
   const from = dayKey(new Date(now.getTime() - 29 * 86_400_000));
   const [members, statsQ] = await Promise.all([
     col.clubMembers().where("tenantId", "==", tenantId).limit(500).get(),
-    col.stats().where("tenantId", "==", tenantId).where("date", ">=", from).get(),
+    // Mismo orden que el índice existente (tenantId, date desc): sin orderBy, Firestore pide otro índice.
+    col.stats().where("tenantId", "==", tenantId).where("date", ">=", from).orderBy("date", "desc").get(),
   ]);
   const list = members.docs.map((d) => fromFs<ClubMember>({ id: d.id, ...d.data() }));
   const sum = { joins: 0, stamps: 0, rewards: 0, redeems: 0 };
