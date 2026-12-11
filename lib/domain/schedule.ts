@@ -43,8 +43,10 @@ export function hasSchedule(s: WeekSchedule | null | undefined): s is WeekSchedu
 
 export interface OpenStatus {
   open: boolean;
-  /** Texto corto: "Abierto · cierra a las 23:00", "Cerrado · abre mañana a las 13:00". */
+  /** Texto completo: "Abierto · cierra a las 23:00", "Cerrado · abre mañana a las 13:00". */
   label: string;
+  /** Lo que va junto a "Abierto"/"Cerrado", corto: "Hasta las 23:00", "Cierra en 20 min", "Abre mañana 13:00". */
+  detail: string;
 }
 
 /**
@@ -55,28 +57,36 @@ export function openStatus(s: WeekSchedule, now: Date, tz = TIMEZONE): OpenStatu
   const { dow, min } = zoned(now, tz);
   const today = s[DAY_KEYS[dow]] ?? [];
   const yesterday = s[DAY_KEYS[(dow + 6) % 7]] ?? [];
+  const isOpen = (close: string, left: number): OpenStatus => ({
+    open: true,
+    label: `Abierto · cierra a ${at(close)}`,
+    detail: left <= 60 ? `Cierra en ${left} min` : `Hasta ${at(close)}`,
+  });
 
   // Turno de ayer que sigue abierto pasada la medianoche.
   for (const r of yesterday) {
-    if (crosses(r) && min < toMin(r.close)) return { open: true, label: `Abierto · cierra a ${at(r.close)}` };
+    if (crosses(r) && min < toMin(r.close)) return isOpen(r.close, toMin(r.close) - min);
   }
   for (const r of today) {
     const o = toMin(r.open);
     const c = toMin(r.close);
-    if (crosses(r) ? min >= o : min >= o && min < c) return { open: true, label: `Abierto · cierra a ${at(r.close)}` };
+    if (crosses(r) ? min >= o : min >= o && min < c) return isOpen(r.close, (crosses(r) ? c + 1440 : c) - min);
   }
   // Siguiente apertura: hoy más tarde o en los próximos 7 días.
   const later = today.map((r) => toMin(r.open)).filter((o) => o > min).sort((a, b) => a - b)[0];
-  if (later !== undefined) return { open: false, label: `Cerrado · abre hoy a ${at(fromMin(later))}` };
+  if (later !== undefined) {
+    const t = fromMin(later);
+    return { open: false, label: `Cerrado · abre hoy a ${at(t)}`, detail: later - min <= 60 ? `Abre en ${later - min} min` : `Abre hoy ${t}` };
+  }
   for (let k = 1; k <= 7; k++) {
     const d = (dow + k) % 7;
     const first = (s[DAY_KEYS[d]] ?? []).map((r) => toMin(r.open)).sort((a, b) => a - b)[0];
     if (first !== undefined) {
       const when = k === 1 ? "mañana" : `el ${DAY_LABELS[DAY_KEYS[d]].toLowerCase()}`;
-      return { open: false, label: `Cerrado · abre ${when} a ${at(fromMin(first))}` };
+      return { open: false, label: `Cerrado · abre ${when} a ${at(fromMin(first))}`, detail: `Abre ${when} ${fromMin(first)}` };
     }
   }
-  return { open: false, label: "Cerrado" };
+  return { open: false, label: "Cerrado", detail: "" };
 }
 
 /** "a la 01:00" / "a las 13:00". */

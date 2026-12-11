@@ -101,3 +101,7 @@ Space Grotesk + mono en lugar de Montserrat; radio 0.5rem en lugar de pill/48px;
 
 ## Agent Prompt Guide
 "Diseña como una herramienta de trabajo mexicana, clara y plana: Space Grotesk, números en JetBrains Mono, rosa AMOXTLI® #D60451 solo en la acción principal, filas en lugar de tarjetas, sin subtítulos decorativos ni numeración, estados vacíos con una acción, y la identidad del negocio por encima de la de Nir en todo lo que ve el comensal."
+
+## Página pública: horario y avisos (10 de diciembre de 2026)
+- **Estado del horario:** una pastilla con borde de la plantilla (mismo radio que sus botones): punto (acento si está abierto, gris si no), "Abierto"/"Cerrado" en negritas y el dato corto en gris ("Hasta las 02:00", "Cierra en 20 min", "Abre mañana 13:00"). Una sola línea; al tocarla se despliega la semana en un recuadro con el día de hoy resaltado. Antes de conocer la hora del celular dice "Horario" con el mismo alto (sin saltos). Solo aparece si el dueño llenó el horario por día.
+- **Avisos:** tarjetas teñidas con el acento de la plantilla (12 % sobre el fondo, borde al 45 %), título en la tipografía de display de la plantilla (en Noche, mayúsculas) y texto al 78 %. Si llevan a un producto, toda la tarjeta se toca y muestra nombre, precio y foto; el texto del enlace mezcla acento y texto para pasar AA en las tres plantillas. Sin etiquetas pequeñas tipo "PROMO" ni iconos decorativos.

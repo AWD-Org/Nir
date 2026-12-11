@@ -24,8 +24,11 @@ describe("horario", () => {
     expect(zoned(new Date("2026-12-09T03:30:00Z"))).toEqual({ dow: 2, min: 21 * 60 + 30, ymd: "2026-12-08" });
   });
   it("abierto y cerrado en un día normal", () => {
-    expect(openStatus(week, cdmx("2026-12-08T14:00"))).toEqual({ open: true, label: "Abierto · cierra a las 23:00" });
-    expect(openStatus(week, cdmx("2026-12-08T10:00"))).toEqual({ open: false, label: "Cerrado · abre hoy a las 13:00" });
+    expect(openStatus(week, cdmx("2026-12-08T14:00"))).toEqual({ open: true, label: "Abierto · cierra a las 23:00", detail: "Hasta las 23:00" });
+    expect(openStatus(week, cdmx("2026-12-08T22:30")).detail).toBe("Cierra en 30 min");
+    expect(openStatus(week, cdmx("2026-12-08T12:15")).detail).toBe("Abre en 45 min");
+    expect(openStatus(week, cdmx("2026-12-08T10:00"))).toEqual({ open: false, label: "Cerrado · abre hoy a las 13:00", detail: "Abre hoy 13:00" });
+    expect(openStatus(week, cdmx("2026-12-10T12:00")).detail).toBe("Abre mañana 13:00");
     expect(openStatus(week, cdmx("2026-12-08T23:00")).open).toBe(false);
   });
   it("entre turnos y pasada la medianoche", () => {

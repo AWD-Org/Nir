@@ -196,7 +196,16 @@ function Home({
         ) : (
           page.profile.hours && <p className="mt-2 text-[16px] text-[var(--muted)]">{page.profile.hours}</p>
         )}
-        {!!page.announcements?.length && <Announcements items={page.announcements} preview={!live} onOpenItem={openItem} />}
+        {!!page.announcements?.length && (
+          <Announcements
+            items={page.announcements}
+            products={Object.fromEntries(page.menu.categories.flatMap((c) => c.items.map((i) => [i.id, i])))}
+            img={img}
+            displayClass={displayClass}
+            preview={!live}
+            onOpenItem={openItem}
+          />
+        )}
 
         <nav aria-label="Accesos" className="mt-7 flex flex-col gap-3">
           {page.buttons.map((key, i) => (
