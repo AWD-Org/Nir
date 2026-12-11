@@ -58,6 +58,27 @@ export interface Announcement {
   enabled: boolean;
 }
 
+export type PromoKind = "percent" | "2x1" | "price";
+
+/** Promoción de la carta: % de descuento, 2×1 o precio especial, con fechas, días y horas opcionales. */
+export interface Promotion {
+  id: string;
+  /** Nombre opcional: "Happy hour". */
+  title: string;
+  kind: PromoKind;
+  /** percent: 5–90. price: centavos. 2x1: 0. */
+  value: number;
+  itemIds: string[];
+  /** Categorías completas (incluye productos que se agreguen después). */
+  categoryIds: string[];
+  startDate: string | null;
+  endDate: string | null;
+  days: number[];
+  from: string | null;
+  to: string | null;
+  enabled: boolean;
+}
+
 export interface TenantProfile {
   phone: string;
   address: string;
@@ -126,6 +147,8 @@ export interface Tenant {
   theme: TenantTheme;
   /** Avisos programados (hasta 3). */
   announcements?: Announcement[];
+  /** Promociones de la carta. */
+  promotions?: Promotion[];
   tables: TableConfig[];
   billing: TenantBilling;
   activatedAt: string | null;
@@ -221,6 +244,8 @@ export interface PublicPage {
   profile: { phone: string; address: string; hours: string; schedule?: WeekSchedule | null };
   /** Avisos activos o por venir; cuáles se ven en este momento se decide en el navegador. */
   announcements?: Announcement[];
+  /** Promociones vigentes o por venir; cuáles aplican ahora se decide en el navegador. */
+  promotions?: Promotion[];
   menu: { categories: PublicCategory[] };
   publishedAt: string;
 }

@@ -9,7 +9,7 @@ import type { Announcement, PublicItem, WeekSchedule } from "@/lib/domain/types"
  * La página pública se guarda en caché, así que todo lo que depende de la hora se calcula en el
  * navegador después de montar (y cada minuto), nunca en el servidor.
  */
-function useNow(): Date | null {
+export function useNow(): Date | null {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());

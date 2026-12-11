@@ -55,6 +55,13 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
     .filter((a) => a.enabled && !announcementExpired(a, now))
     .map((a) => ({ ...a, itemId: a.itemId && visibleItems.has(a.itemId) ? a.itemId : null }));
 
+  // Promociones: solo encendidas, sin vencer y con al menos un producto o categoría que siga en la carta.
+  const visibleCats = new Set(buttons.includes("menu") ? categories.map((c) => c.id) : []);
+  const promotions = (t.promotions ?? [])
+    .filter((p) => p.enabled && !announcementExpired(p, now))
+    .map((p) => ({ ...p, itemIds: p.itemIds.filter((id) => visibleItems.has(id)), categoryIds: p.categoryIds.filter((id) => visibleCats.has(id)) }))
+    .filter((p) => p.itemIds.length + p.categoryIds.length > 0);
+
   return {
     tenantId: t.id,
     slug: t.slug,
@@ -75,6 +82,7 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
       schedule: hasSchedule(t.profile.schedule) ? t.profile.schedule : null,
     },
     announcements,
+    promotions,
     menu: { categories: buttons.includes("menu") ? categories : [] },
     publishedAt: now.toISOString(),
   };

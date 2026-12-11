@@ -7,6 +7,7 @@ import { DEFAULT_BUTTONS, LIMITS, TERMS_VERSION } from "@/lib/domain/constants";
 import { newId } from "@/lib/domain/id";
 import {
   announcementsSchema,
+  promotionsSchema,
   buttonsSchema,
   categorySchema,
   firstIssue,
@@ -190,6 +191,17 @@ export async function clearHoursText() {
     const ctx = await ownerForAction("page");
     await tenantRef(ctx.tenant.id).update({ "profile.hours": "", updatedAt: nowTs() });
     await afterChange(ctx, "schedule.text");
+  });
+}
+
+export async function savePromotions(input: unknown) {
+  return run(async () => {
+    const ctx = await ownerForAction("menu");
+    const p = promotionsSchema.safeParse(input);
+    if (!p.success) throw new ActionError(firstIssue(p.error));
+    if (new Set(p.data.map((x) => x.id)).size !== p.data.length) throw new ActionError("Revisa las promociones.");
+    await tenantRef(ctx.tenant.id).update({ promotions: p.data, updatedAt: nowTs() });
+    await afterChange(ctx, "promotions", { count: p.data.length });
   });
 }
 

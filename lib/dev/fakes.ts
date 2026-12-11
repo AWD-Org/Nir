@@ -9,6 +9,11 @@ export function fakeTenant(): Tenant {
     id: "t_demo", name: "Cantina El Ejemplo", slug: "cantina-el-ejemplo", ownerUid: "u", status: "preview",
     profile: { phone: "55 0000 0000", address: "Negocio de ejemplo", hours: "Mar a dom, 13:00 a 01:00", logoImageId: null, coverImageId: null,
       schedule: { sun: [{ open: "13:00", close: "22:00" }], mon: [], tue: [{ open: "13:00", close: "01:00" }], wed: [{ open: "13:00", close: "01:00" }], thu: [{ open: "13:00", close: "01:00" }], fri: [{ open: "13:00", close: "17:00" }, { open: "19:00", close: "02:00" }], sat: [{ open: "13:00", close: "02:00" }] } },
+    promotions: [
+      { id: "p1", title: "Happy hour", kind: "percent", value: 20, itemIds: [], categoryIds: ["c2"], startDate: null, endDate: null, days: [], from: "17:00", to: "20:00", enabled: true },
+      { id: "p2", title: "", kind: "price", value: 6900, itemIds: ["i2"], categoryIds: [], startDate: null, endDate: null, days: [], from: null, to: null, enabled: true },
+      { id: "p3", title: "", kind: "2x1", value: 0, itemIds: ["i6"], categoryIds: [], startDate: null, endDate: null, days: [], from: null, to: null, enabled: true },
+    ],
     announcements: [
       { id: "a1", title: "Martes de mezcal al 2×1", body: "Todo el día en copas de espadín.", itemId: "i4", startDate: null, endDate: null, days: [2, 4, 5], from: "18:00", to: "22:00", enabled: true },
       { id: "a2", title: "Hoy cerramos a las 22:00", body: "", itemId: null, startDate: null, endDate: null, days: [], from: null, to: null, enabled: true },

@@ -11,6 +11,7 @@ export const LIMITS = {
   optionGroups: 3,
   optionChoices: 10,
   announcements: 3,
+  promotions: 10,
   fullImageBytes: 150 * 1024,
   thumbImageBytes: 40 * 1024,
   fullImagePx: 1080,

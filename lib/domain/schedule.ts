@@ -101,7 +101,13 @@ export function dayText(ranges: TimeRange[] | undefined): string {
 }
 
 /** El aviso se muestra en este momento (fechas, días y horas en la zona del negocio). */
-export function announcementLive(a: Announcement, now: Date, tz = TIMEZONE): boolean {
+/** Lo que comparten avisos y promociones para decidir cuándo se ven. */
+export type ScheduleWindow = Pick<Announcement, "enabled" | "startDate" | "endDate" | "days" | "from" | "to">;
+
+/** Sin fechas, días ni horas: siempre vigente (se puede pintar desde el servidor). */
+export const alwaysOn = (a: ScheduleWindow) => a.enabled && !a.startDate && !a.endDate && !a.days.length && !a.from && !a.to;
+
+export function announcementLive(a: ScheduleWindow, now: Date, tz = TIMEZONE): boolean {
   if (!a.enabled) return false;
   const { dow, min, ymd } = zoned(now, tz);
   if (a.startDate && ymd < a.startDate) return false;
@@ -122,12 +128,12 @@ export function announcementLive(a: Announcement, now: Date, tz = TIMEZONE): boo
 }
 
 /** Un aviso ya vencido (su última fecha pasó) no vale la pena publicarlo. */
-export function announcementExpired(a: Announcement, now: Date, tz = TIMEZONE): boolean {
+export function announcementExpired(a: ScheduleWindow, now: Date, tz = TIMEZONE): boolean {
   return !!a.endDate && zoned(now, tz).ymd > a.endDate;
 }
 
 /** Resumen de cuándo se ve un aviso, para el panel. */
-export function announcementWhen(a: Announcement): string {
+export function announcementWhen(a: ScheduleWindow): string {
   const parts: string[] = [];
   if (a.startDate && a.endDate) parts.push(`del ${short(a.startDate)} al ${short(a.endDate)}`);
   else if (a.startDate) parts.push(`desde el ${short(a.startDate)}`);

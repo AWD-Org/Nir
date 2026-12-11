@@ -8,7 +8,8 @@ import { socialHref } from "@/lib/domain/publish";
 import type { ButtonKey, MenuStyle, OptionGroup, PublicCategory, PublicItem, PublicPage, SocialKey } from "@/lib/domain/types";
 import { resolveTheme } from "@/lib/themes";
 import { SocialIcon } from "./social-icons";
-import { Announcements, OpenNow } from "./home-extras";
+import { Announcements, OpenNow, useNow } from "./home-extras";
+import { applyPromotions, type PromoItem } from "@/lib/domain/promotions";
 import { SITE_URL } from "@/lib/domain/links";
 
 export type View = "home" | "menu" | "social" | "wifi";
@@ -368,9 +369,15 @@ function MenuSection({
   focusItem?: string | null;
   onFocused?: () => void;
 }) {
-  const all = page.menu.categories;
+  // Promociones vigentes: cambian precios y etiquetas, y forman una sección "Promociones" al inicio.
+  const now = useNow();
+  const withPromos = useMemo(() => applyPromotions(page.menu.categories, page.promotions, now, mode === "preview"), [page.menu.categories, page.promotions, now, mode]);
+  const all: PublicCategory[] = useMemo(
+    () => (withPromos.promoted.length ? [{ id: "promos", name: "Promociones", items: withPromos.promoted }, ...withPromos.categories] : withPromos.categories),
+    [withPromos],
+  );
   // Buscador y filtros: solo con cartas de cierto tamaño o con etiquetas, y solo las etiquetas que existen.
-  const itemCount = useMemo(() => all.reduce((n, c) => n + c.items.length, 0), [all]);
+  const itemCount = useMemo(() => page.menu.categories.reduce((n, c) => n + c.items.length, 0), [page.menu.categories]);
   const tagsHere = useMemo(() => TAGS.filter((t) => all.some((c) => c.items.some((i) => i.tags.includes(t.id)))), [all]);
   const canSearch = itemCount >= SEARCH_FROM || tagsHere.length > 0;
   const [searching, setSearching] = useState(false);
@@ -382,6 +389,7 @@ function MenuSection({
     if (!filtering) return all;
     const words = fold(query.trim()).split(/\s+/).filter(Boolean);
     return all
+      .filter((c) => c.id !== "promos")
       .map((c) => {
         const catText = fold(c.name);
         return {
@@ -695,6 +703,46 @@ const displayStyle = (displayClass: string): CSSProperties => ({ fontFamily: "va
 const PHOTO_RADIUS = "clamp(10px, var(--radius), 18px)";
 const priceColor = (off: boolean) => ({ color: off ? "var(--muted)" : "var(--accent)" });
 const fromPrice = (i: PublicItem) => (i.variants.length ? Math.min(...i.variants.map((v) => v.priceCents)) : i.priceCents);
+const promoOf = (i: PublicItem) => (i as PromoItem).promo;
+/** Precio anterior del "desde" en la cuadrícula. */
+const fromWas = (i: PublicItem) => {
+  const p = i as PromoItem;
+  if (!p.variants.length) return p.wasCents;
+  const min = p.variants.reduce((a, b) => (b.priceCents < a.priceCents ? b : a));
+  return min.wasCents;
+};
+
+/** Precio con el anterior tachado cuando hay descuento. */
+function Price({ cents, was }: { cents: number; was?: number }) {
+  return (
+    <>
+      {was !== undefined && was > cents && (
+        <s className="mr-1.5 text-[0.85em] font-normal text-[var(--muted)] [font-variant-numeric:normal]" aria-label={`Antes ${formatPrice(was)}`}>
+          {formatPrice(was)}
+        </s>
+      )}
+      {formatPrice(cents)}
+    </>
+  );
+}
+
+/** Etiqueta de promoción: teñida con el acento y con texto que pasa contraste en las tres plantillas. */
+function PromoChip({ item, className = "" }: { item: PublicItem; className?: string }) {
+  const p = promoOf(item);
+  if (!p) return null;
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 text-[13px] font-semibold ${className}`}
+      style={{
+        background: "color-mix(in srgb, var(--accent) 16%, var(--bg))",
+        color: "color-mix(in srgb, var(--accent) 78%, var(--text))",
+        borderRadius: "var(--radius)",
+      }}
+    >
+      {p.tag}
+    </span>
+  );
+}
 
 /** Cómo se elige en el grupo, en palabras del comensal. */
 function pickRule(g: OptionGroup): string {
@@ -819,13 +867,20 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
               Recomendado de la casa
             </p>
           )}
+          {promoOf(item) && (
+            <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <PromoChip item={item} />
+              {promoOf(item)!.title && <span className="text-[15px] font-semibold">{promoOf(item)!.title}</span>}
+              {promoOf(item)!.until && <span className="text-[14px] text-[var(--muted)]">{promoOf(item)!.until}</span>}
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-4">
             <h2 className={`text-[28px] leading-[1.1] ${displayClass}`} style={displayStyle(displayClass)}>
               {item.name}
             </h2>
             {item.variants.length === 0 && (
               <span className="shrink-0 text-[20px] font-semibold tabular-nums" style={priceColor(off)}>
-                {formatPrice(item.priceCents)}
+                <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
               </span>
             )}
           </div>
@@ -836,7 +891,7 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
                 <li key={v.name} className="flex items-baseline justify-between gap-4 border-b py-3 text-[16px]" style={{ borderColor: "var(--line)" }}>
                   <span>{v.name}</span>
                   <span className="font-semibold tabular-nums" style={priceColor(off)}>
-                    {formatPrice(v.priceCents)}
+                    <Price cents={v.priceCents} was={(v as PromoItem["variants"][number]).wasCents} />
                   </span>
                 </li>
               ))}
@@ -880,11 +935,11 @@ function CategoryBlock({ cat, style, displayClass, img, onOpen }: { cat: PublicC
           {cat.name}
           <span className="h-px flex-1" style={{ background: "var(--line)" }} />
         </h2>
-        <ul className="mt-5 space-y-5 px-2">
+        <div className="mt-5 space-y-5 px-2">
           {cat.items.map((i, n) => (
             <ClassicItem key={i.id} item={i} index={n} onOpen={() => onOpen(i)} />
           ))}
-        </ul>
+        </div>
       </section>
     );
   }
@@ -894,11 +949,11 @@ function CategoryBlock({ cat, style, displayClass, img, onOpen }: { cat: PublicC
         <h2 className={`px-1 text-[22px] ${displayClass}`} style={displayStyle(displayClass)}>
           {cat.name}
         </h2>
-        <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5">
+        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5">
           {cat.items.map((i, n) => (
             <GridItem key={i.id} item={i} index={n} img={img} displayClass={displayClass} textOnly={!cat.items.some((x) => x.imageId)} onOpen={() => onOpen(i)} />
           ))}
-        </ul>
+        </div>
       </section>
     );
   }
@@ -907,11 +962,11 @@ function CategoryBlock({ cat, style, displayClass, img, onOpen }: { cat: PublicC
       <h2 className={`px-2 text-[22px] ${displayClass}`} style={displayStyle(displayClass)}>
         {cat.name}
       </h2>
-      <ul className="mt-2">
+      <div className="mt-2">
         {cat.items.map((i, n) => (
           <ItemRow key={i.id} item={i} img={img} index={n} onOpen={() => onOpen(i)} />
         ))}
-      </ul>
+      </div>
     </section>
   );
 }
@@ -940,7 +995,7 @@ function ClassicItem({ item, index, onOpen }: { item: PublicItem; index: number;
   const off = !item.available;
   const leader = <span className="mb-[0.45em] min-w-6 flex-1 border-b-2 border-dotted" style={{ borderColor: "var(--line)" }} aria-hidden />;
   return (
-    <li {...tap(onOpen)} className="anim-rise cursor-pointer" style={{ opacity: off ? 0.6 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
+    <div {...tap(onOpen)} className="anim-rise cursor-pointer" style={{ opacity: off ? 0.6 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
       {/* items-end: si el nombre ocupa dos renglones, los puntos y el precio van con el último */}
       <div className="flex items-end gap-2">
         <h3 className={`text-[17px] font-semibold leading-snug ${off ? "line-through decoration-1" : ""}`}>
@@ -950,7 +1005,7 @@ function ClassicItem({ item, index, onOpen }: { item: PublicItem; index: number;
           <>
             {leader}
             <span className="shrink-0 text-[17px] font-semibold tabular-nums" style={priceColor(off)}>
-              {formatPrice(item.priceCents)}
+              <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
             </span>
           </>
         ) : (
@@ -958,6 +1013,7 @@ function ClassicItem({ item, index, onOpen }: { item: PublicItem; index: number;
         )}
       </div>
       {item.variants.length === 0 && off && <p className="text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">Agotado</p>}
+      {promoOf(item) && <PromoChip item={item} className="mt-1" />}
       {item.description && <p className="mt-0.5 text-[15px] italic leading-relaxed text-[var(--muted)]">{item.description}</p>}
       {item.variants.length > 0 && (
         <ul className="mt-1.5 space-y-1 pl-3">
@@ -966,14 +1022,14 @@ function ClassicItem({ item, index, onOpen }: { item: PublicItem; index: number;
               <span className="text-[var(--muted)]">{v.name}</span>
               {leader}
               <span className="shrink-0 font-semibold tabular-nums" style={priceColor(off)}>
-                {formatPrice(v.priceCents)}
+                <Price cents={v.priceCents} was={(v as PromoItem["variants"][number]).wasCents} />
               </span>
             </li>
           ))}
         </ul>
       )}
       {item.tags.length > 0 && <p className="mt-1 text-[13px] text-[var(--muted)]">{item.tags.map((t) => TAG_LABEL[t] ?? t).join(" · ")}</p>}
-    </li>
+    </div>
   );
 }
 
@@ -1016,7 +1072,7 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
   // Si ningún producto de la categoría tiene foto, la cuadrícula se arma con tarjetas de texto.
   if (textOnly) {
     return (
-      <li
+      <div
         {...tap(onOpen)}
         className="anim-rise relative flex min-h-[132px] min-w-0 cursor-pointer flex-col p-3"
         style={{ background: "var(--surface)", borderRadius: PHOTO_RADIUS, opacity: off ? 0.65 : 1, "--i": Math.min(index, 8) } as CSSProperties}
@@ -1025,36 +1081,40 @@ function GridItem({ item, index, img, displayClass, textOnly, onOpen }: { item: 
           <Name item={item} />
         </h3>
         {item.description && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{item.description}</p>}
+        {promoOf(item) && <PromoChip item={item} className="mt-2 self-start" />}
         <p className="mt-auto pt-2 text-[15px] font-semibold tabular-nums" style={priceColor(off)}>
           {off ? <span className="text-[13px] uppercase tracking-wide">Agotado</span> : (
             <span>
               {item.variants.length > 0 && <span className="font-normal text-[var(--muted)]">desde </span>}
-              {formatPrice(fromPrice(item))}
+              <Price cents={fromPrice(item)} was={fromWas(item)} />
             </span>
           )}
         </p>
-      </li>
+      </div>
     );
   }
   return (
-    <li {...tap(onOpen)} className="anim-rise flex min-w-0 cursor-pointer flex-col" style={{ opacity: off ? 0.65 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
-      <PhotoOrInitial item={item} img={img} size="thumb" className="aspect-square w-full" displayClass={displayClass} />
+    <div {...tap(onOpen)} className="anim-rise flex min-w-0 cursor-pointer flex-col" style={{ opacity: off ? 0.65 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
+      <div className="relative">
+        <PhotoOrInitial item={item} img={img} size="thumb" className="aspect-square w-full" displayClass={displayClass} />
+        {promoOf(item) && <PromoChip item={item} className="absolute right-2 top-2 shadow-sm" />}
+      </div>
       <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug">
         <Name item={item} />
       </h3>
       {item.description && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{item.description}</p>}
       <p className="mt-1 text-[15px] font-semibold tabular-nums" style={priceColor(off)}>
         {item.variants.length > 0 && <span className="font-normal text-[var(--muted)]">desde </span>}
-        {formatPrice(fromPrice(item))}
+        <Price cents={fromPrice(item)} was={fromWas(item)} />
       </p>
-    </li>
+    </div>
   );
 }
 
 function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; index: number; onOpen: () => void }) {
   const off = !item.available;
   return (
-    <li {...tap(onOpen)} className="anim-rise flex cursor-pointer gap-4 border-b px-2 py-4" style={{ borderColor: "var(--line)", opacity: off ? 0.6 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
+    <div {...tap(onOpen)} className="anim-rise flex cursor-pointer gap-4 border-b px-2 py-4" style={{ borderColor: "var(--line)", opacity: off ? 0.6 : 1, "--i": Math.min(index, 8) } as CSSProperties}>
       <div className="min-w-0 flex-1">
         <div className="flex items-end justify-between gap-3">
           <h3 className="text-[17px] font-semibold leading-snug">
@@ -1062,7 +1122,7 @@ function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; ind
           </h3>
           {item.variants.length === 0 && (
             <span className="shrink-0 text-[17px] font-semibold tabular-nums" style={{ color: off ? "var(--muted)" : "var(--accent)" }}>
-              {formatPrice(item.priceCents)}
+              <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
             </span>
           )}
         </div>
@@ -1073,14 +1133,15 @@ function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; ind
               <li key={v.name}>
                 <span className="text-[var(--muted)]">{v.name}</span>{" "}
                 <span className="font-semibold tabular-nums" style={{ color: off ? "var(--muted)" : "var(--accent)" }}>
-                  {formatPrice(v.priceCents)}
+                  <Price cents={v.priceCents} was={(v as PromoItem["variants"][number]).wasCents} />
                 </span>
               </li>
             ))}
           </ul>
         )}
-        {(item.tags.length > 0 || off) && (
+        {(item.tags.length > 0 || off || promoOf(item)) && (
           <div className="mt-2 flex flex-wrap gap-1.5">
+            <PromoChip item={item} />
             {off && (
               <span className="border px-2 py-0.5 text-[13px] font-semibold" style={{ borderRadius: "var(--radius)", borderColor: "var(--text)" }}>
                 Agotado
@@ -1106,7 +1167,7 @@ function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; ind
           style={{ borderRadius: "clamp(10px, calc(var(--radius) / 2), 16px)", filter: off ? "grayscale(1)" : undefined, background: "var(--surface)" }}
         />
       )}
-    </li>
+    </div>
   );
 }
 

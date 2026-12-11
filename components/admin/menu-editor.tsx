@@ -19,6 +19,7 @@ import { Check, Copy, Eye, EyeOff, FileUp, GripVertical, Pencil, Plus, Printer, 
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
+import { PromotionsPanel } from "./promotions-panel";
 import { Confirm } from "@/components/ui/confirm";
 import { Phone } from "@/components/ui/phone";
 import { Sheet } from "@/components/ui/sheet";
@@ -62,7 +63,8 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
       .filter(([, i]) => i.categoryId === cid)
       .sort(([, a], [, b]) => a.order - b.order);
   const count = Object.keys(draft.items).length;
-  const preview = useMemo(() => buildPublicPage(tenant, draft), [tenant, draft]);
+  const [promos, setPromos] = useState(tenant.promotions ?? []);
+  const preview = useMemo(() => buildPublicPage({ ...tenant, promotions: promos }, draft), [tenant, draft, promos]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -157,6 +159,8 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
             )}
           </div>
         </div>
+
+        {count > 0 && <PromotionsPanel draft={draft} promos={promos} setPromos={setPromos} readOnly={readOnly} />}
 
         {cats.length === 0 ? (
           <EmptyMenu readOnly={readOnly} onAdd={async (names) => {

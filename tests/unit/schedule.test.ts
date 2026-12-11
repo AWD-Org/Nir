@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { announcementLive, announcementWhen, emptySchedule, fromRules, openStatus, parseHoursText, toRules, weekSummary, zoned } from "@/lib/domain/schedule";
-import { announcementSchema, itemSchema, scheduleSchema } from "@/lib/domain/schemas";
+import { announcementSchema, itemSchema, promotionSchema, scheduleSchema } from "@/lib/domain/schemas";
+import { applyPromotions } from "@/lib/domain/promotions";
 import { buildPublicPage } from "@/lib/domain/publish";
 import { fakeDraft, fakeTenant } from "@/lib/dev/fakes";
-import type { Announcement, WeekSchedule } from "@/lib/domain/types";
+import type { Announcement, Promotion, WeekSchedule } from "@/lib/domain/types";
 
 // CDMX es UTC-6 todo el año (sin horario de verano desde 2022).
 const cdmx = (local: string) => new Date(`${local}:00-06:00`);
@@ -144,5 +145,37 @@ describe("horario escrito a mano", () => {
   it("reglas ↔ semana sin perder turnos", () => {
     expect(fromRules(toRules(week))).toEqual(week);
     expect(toRules(week)).toHaveLength(4);
+  });
+});
+
+describe("promociones", () => {
+  const promo = (p: Partial<Promotion>): Promotion => ({ id: "x", title: "", kind: "percent", value: 20, itemIds: [], categoryIds: [], startDate: null, endDate: null, days: [], from: null, to: null, enabled: true, ...p });
+  const cats = buildPublicPage(fakeTenant(), fakeDraft()).menu.categories;
+  const find = (r: ReturnType<typeof applyPromotions>, id: string) => r.categories.flatMap((c) => c.items).find((i) => i.id === id)!;
+  it("descuento, precio especial y 2×1", () => {
+    const r = applyPromotions(cats, [promo({ categoryIds: ["c2"] }), promo({ id: "y", kind: "price", value: 6900, itemIds: ["i2"] }), promo({ id: "z", kind: "2x1", value: 0, itemIds: ["i6"] })], cdmx("2026-12-08T18:00"));
+    const espadin = find(r, "i4");
+    expect(espadin.variants.map((v) => [v.priceCents, v.wasCents])).toEqual([[7200, 9000], [96000, 120000]]);
+    expect(find(r, "i2")).toMatchObject({ priceCents: 6900, wasCents: 8500, promo: { tag: "Precio especial" } });
+    expect(find(r, "i6").promo?.tag).toBe("2×1");
+    expect(find(r, "i6").wasCents).toBeUndefined();
+    expect(r.promoted.map((i) => i.id)).toEqual(["i2", "i4", "i5", "i6"]);
+  });
+  it("respeta el horario y no aplica precio especial a productos con varios precios", () => {
+    const hh = promo({ categoryIds: ["c2"], from: "17:00", to: "20:00" });
+    expect(applyPromotions(cats, [hh], cdmx("2026-12-08T16:59")).promoted).toHaveLength(0);
+    const r = applyPromotions(cats, [hh], cdmx("2026-12-08T17:30"));
+    expect(r.promoted).toHaveLength(2);
+    expect(r.promoted[0].promo?.until).toBe("Hoy hasta las 20:00");
+    expect(applyPromotions(cats, [hh], null).promoted).toHaveLength(0);
+    expect(applyPromotions(cats, [promo({ kind: "price", value: 5000, itemIds: ["i4"] })], null).promoted).toHaveLength(0);
+  });
+  it("valida y publica solo lo vigente", () => {
+    expect(promotionSchema.safeParse(promo({})).success).toBe(false);
+    expect(promotionSchema.safeParse(promo({ itemIds: ["i1"], value: 95 })).success).toBe(false);
+    expect(promotionSchema.safeParse(promo({ itemIds: ["i1"], kind: "2x1", value: 30 })).data?.value).toBe(0);
+    const t = fakeTenant();
+    t.promotions = [promo({ itemIds: ["i1", "nope"] }), promo({ id: "b", itemIds: ["nope"] }), promo({ id: "c", itemIds: ["i1"], endDate: "2020-01-01" })];
+    expect(buildPublicPage(t, fakeDraft(), cdmx("2026-12-08T10:00")).promotions?.map((p) => [p.id, p.itemIds])).toEqual([["x", ["i1"]]]);
   });
 });

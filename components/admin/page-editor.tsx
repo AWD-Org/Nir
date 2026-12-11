@@ -16,12 +16,13 @@ import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { BUTTON_LABELS, LIMITS, SOCIAL_LABELS } from "@/lib/domain/constants";
 import { newId } from "@/lib/domain/id";
-import { announcementWhen, DAY_LABELS, DAY_SHORT, fromRules, hasSchedule, parseHoursText, toMin, toRules, weekSummary, WEEK_ORDER, type ScheduleRule } from "@/lib/domain/schedule";
+import { announcementWhen, DAY_LABELS, fromRules, hasSchedule, parseHoursText, toMin, toRules, weekSummary, WEEK_ORDER, type ScheduleRule } from "@/lib/domain/schedule";
 import { buildPublicPage } from "@/lib/domain/publish";
 import type { Announcement, ButtonConfig, DayKey, MenuDraft, MenuStyle, SocialKey, Tenant, TenantTheme, TimeRange, WeekSchedule } from "@/lib/domain/types";
 import { MENU_STYLES, resolveTheme, TEMPLATE_LIST, TEMPLATES, themeIssues, type ResolvedTheme } from "@/lib/themes";
 import { clearHoursText, removeProfileImage, saveAnnouncements, saveButtons, saveLinks, saveProfile, saveSchedule, saveTheme, saveWifi } from "@/app/admin/actions";
 import { ImagePicker } from "./image-picker";
+import { WhenFields } from "./when-fields";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -369,8 +370,6 @@ function ScheduleSection({ t, setT, readOnly }: SectionProps) {
 
 /* ---------- Avisos ---------- */
 
-/** Lunes primero, como en el horario. */
-const DAY_PICK = [1, 2, 3, 4, 5, 6, 0];
 
 function AnnouncementsSection({ t, setT, readOnly, draft }: SectionProps & { draft: MenuDraft }) {
   const list = t.announcements ?? [];
@@ -407,7 +406,6 @@ function AnnouncementsSection({ t, setT, readOnly, draft }: SectionProps & { dra
       {list.length === 0 && <p className="text-[15px] text-ink-2">Todavía no tienes avisos.</p>}
       <ul className="space-y-3">
         {list.map((a, i) => {
-          const timed = !!(a.from || a.to);
           return (
             <li key={a.id} className="space-y-2.5 rounded-[var(--radius-ctl)] border border-line p-3">
               <div className="flex min-h-11 items-center gap-3">
@@ -436,40 +434,7 @@ function AnnouncementsSection({ t, setT, readOnly, draft }: SectionProps & { dra
               )}
               <details className="group rounded-[var(--radius-ctl)] bg-paper px-3 open:pb-3">
                 <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-medium">Cuándo se ve</summary>
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2">
-                    <Field type="date" label="Desde" value={a.startDate ?? ""} onChange={(e) => edit(i, { startDate: e.target.value || null })} />
-                    <Field type="date" label="Hasta" value={a.endDate ?? ""} onChange={(e) => edit(i, { endDate: e.target.value || null })} />
-                  </div>
-                  <div>
-                    <span className="label">Días (ninguno = todos)</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {DAY_PICK.map((dw) => {
-                        const on = a.days.includes(dw);
-                        return (
-                          <button
-                            key={dw}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => edit(i, { days: on ? a.days.filter((x) => x !== dw) : [...a.days, dw].sort() })}
-                            className={`min-h-11 min-w-11 rounded-full border px-2 text-sm ${on ? "border-ink bg-ink text-white" : "border-line-2 bg-surface hover:border-ink"}`}
-                          >
-                            {DAY_SHORT[dw]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Field type="time" label="De" value={a.from ?? ""} onChange={(e) => edit(i, { from: e.target.value || null })} />
-                    <Field type="time" label="A" value={a.to ?? ""} onChange={(e) => edit(i, { to: e.target.value || null })} />
-                  </div>
-                  {timed && (
-                    <button type="button" className="min-h-11 text-sm font-medium text-brand-strong hover:underline" onClick={() => edit(i, { from: null, to: null })}>
-                      Quitar horas (todo el día)
-                    </button>
-                  )}
-                </div>
+                <WhenFields value={a} onChange={(patch) => edit(i, patch)} />
               </details>
             </li>
           );

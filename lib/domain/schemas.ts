@@ -132,6 +132,31 @@ export const announcementSchema = z
   .refine((a) => !a.from || a.from !== a.to, { message: "La hora de inicio y la de fin no pueden ser iguales", path: ["to"] })
   .transform((a) => ({ ...a, days: [...new Set(a.days)].sort() }));
 
+export const promotionSchema = z
+  .object({
+    id: z.string().min(1).max(40),
+    title: str(40),
+    kind: z.enum(["percent", "2x1", "price"]),
+    value: z.number().int().min(0).max(100_000_000),
+    itemIds: z.array(z.string().max(60)).max(LIMITS.items),
+    categoryIds: z.array(z.string().max(60)).max(LIMITS.categories),
+    startDate: ymd.nullable(),
+    endDate: ymd.nullable(),
+    days: z.array(z.number().int().min(0).max(6)).max(7),
+    from: time.nullable(),
+    to: time.nullable(),
+    enabled: z.boolean(),
+  })
+  .refine((p) => p.itemIds.length + p.categoryIds.length > 0, { message: "Elige al menos un producto o una categoría para la promoción", path: ["itemIds"] })
+  .refine((p) => p.kind !== "percent" || (p.value >= 5 && p.value <= 90), { message: "El descuento va de 5 % a 90 %", path: ["value"] })
+  .refine((p) => p.kind !== "price" || p.value > 0, { message: "Escribe el precio especial", path: ["value"] })
+  .refine((p) => !p.startDate || !p.endDate || p.startDate <= p.endDate, { message: "La fecha final es antes de la inicial", path: ["endDate"] })
+  .refine((p) => !!p.from === !!p.to, { message: "Pon la hora de inicio y la de fin, o ninguna", path: ["to"] })
+  .refine((p) => !p.from || p.from !== p.to, { message: "La hora de inicio y la de fin no pueden ser iguales", path: ["to"] })
+  .transform((p) => ({ ...p, value: p.kind === "2x1" ? 0 : p.value, days: [...new Set(p.days)].sort() }));
+
+export const promotionsSchema = z.array(promotionSchema).max(LIMITS.promotions, `Máximo ${LIMITS.promotions} promociones`);
+
 export const announcementsSchema = z.array(announcementSchema).max(LIMITS.announcements, `Máximo ${LIMITS.announcements} avisos`);
 
 export const categorySchema = z.object({
