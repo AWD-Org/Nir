@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { BUTTON_LABELS, SOCIAL_LABELS, TAGS } from "@/lib/domain/constants";
 import { formatPrice } from "@/lib/domain/money";
@@ -20,6 +20,10 @@ const fromHash = (h: string): View => (h === "#carta" ? "menu" : h === "#redes" 
 const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label]));
 
 
+/** Páginas de ejemplo: los enlaces de reseñas y redes no salen a otro sitio; los atiende quien la muestra. */
+export type ExternalKey = "reviews" | SocialKey;
+const External = createContext<((k: ExternalKey) => void) | null>(null);
+
 export const imgSrc = (id: string, size: "thumb" | "full") => `/img/${id}/${size}`;
 
 interface Props {
@@ -38,9 +42,11 @@ interface Props {
   track?: boolean;
   /** Tarjeta de la casa de muestra (páginas de ejemplo): sin cuenta ni red. */
   clubSample?: boolean;
+  /** Páginas de ejemplo: en lugar de abrir Google o las redes, avisa qué haría el botón. */
+  onExternal?: (k: ExternalKey) => void;
 }
 
-export function PublicView({ page, mode = "live", resolveImage, forceView, highlight, open, track = true, clubSample = false }: Props) {
+export function PublicView({ page, mode = "live", resolveImage, forceView, highlight, open, track = true, clubSample = false, onExternal }: Props) {
   const theme = useMemo(() => resolveTheme(page.theme), [page.theme]);
   const [ownView, setView] = useState<View>("home");
   const view = mode === "preview" && forceView ? forceView : ownView;
@@ -120,6 +126,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
 
   return (
     <ThemeVars.Provider value={style}>
+    <External.Provider value={onExternal ?? null}>
     <div ref={rootRef} style={style} className="anim-fade min-h-full w-full overflow-x-clip" data-template={theme.template.id}>
       {mode === "live" && (
         // El navegador del celular pinta su barra superior, la inferior y el rebote del scroll con el fondo del documento.
@@ -136,6 +143,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
         {view === "wifi" && <WifiSection page={page} displayClass={displayClass} back={() => go("home")} />}
       </div>
     </div>
+    </External.Provider>
     </ThemeVars.Provider>
   );
 }
@@ -285,6 +293,7 @@ const ICONS: Record<ButtonKey, React.ReactNode> = {
 };
 
 function LinkButton({ k, page, go, tracker, highlighted }: { k: ButtonKey; page: PublicPage; go: (v: View) => void; tracker: Tracker; highlighted?: boolean }) {
+  const external = useContext(External);
   const cls =
     "flex min-h-14 w-full items-center gap-3 border-[1.5px] px-5 text-left text-[17px] font-medium transition-transform active:scale-[0.985]";
   const st: CSSProperties = {
@@ -306,7 +315,20 @@ function LinkButton({ k, page, go, tracker, highlighted }: { k: ButtonKey; page:
   );
   if (k === "reviews" && page.reviews) {
     return (
-      <a href={page.reviews.url} target="_blank" rel="noopener" className={cls} style={st} onClick={() => tracker.click("reviews")}>
+      <a
+        href={page.reviews.url}
+        target="_blank"
+        rel="noopener"
+        className={cls}
+        style={st}
+        onClick={(e) => {
+          if (external) {
+            e.preventDefault();
+            return external("reviews");
+          }
+          tracker.click("reviews");
+        }}
+      >
         {content}
       </a>
     );
@@ -1422,6 +1444,7 @@ function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; ind
 }
 
 function SocialSection({ page, displayClass, back, tracker }: { page: PublicPage; displayClass: string; back: () => void; tracker: Tracker }) {
+  const external = useContext(External);
   const entries = Object.entries(page.social) as [SocialKey, string][];
   return (
     <>
@@ -1434,7 +1457,13 @@ function SocialSection({ page, displayClass, back, tracker }: { page: PublicPage
             href={socialHref(k, v)}
             target="_blank"
             rel="noopener"
-            onClick={() => tracker.social(k)}
+            onClick={(e) => {
+              if (external) {
+                e.preventDefault();
+                return external(k);
+              }
+              tracker.social(k);
+            }}
             className="anim-rise flex min-h-14 items-center gap-3 border-[1.5px] px-5 text-[17px] font-medium"
           >
             <SocialIcon k={k} className="h-6 w-6 shrink-0" />

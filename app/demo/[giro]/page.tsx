@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DemoView } from "@/components/public/demo-view";
 import { DEMOS, demoPublicPage } from "@/lib/demo-pages";
-import { resolveTheme } from "@/lib/themes";
+import { SALES_EMAIL } from "@/lib/domain/links";
+import { MENU_STYLES, resolveTheme, TEMPLATES } from "@/lib/themes";
 
 // Páginas de ejemplo para vender: estáticas, sin base de datos.
 export const dynamicParams = false;
@@ -34,16 +34,17 @@ export default async function DemoPage({ params }: Props) {
   const { giro } = await params;
   const page = demoPublicPage(giro);
   if (!page) notFound();
-  return (
-    <>
-      {/* Aviso discreto: es un ejemplo, con enlace para pedir el suyo. */}
-      <div className="relative z-10 flex items-center justify-center gap-3 bg-[#121214] px-4 py-2 text-[13px] text-white">
-        <span>Negocio de ejemplo hecho con Nir®</span>
-        <Link href="/demo" className="whitespace-nowrap font-semibold underline underline-offset-4">
-          Otros ejemplos
-        </Link>
-      </div>
-      <DemoView page={page} />
-    </>
-  );
+  const d = DEMOS.find((x) => x.giro === giro)!;
+  const info = {
+    giro: d.giro,
+    name: d.name,
+    title: d.title,
+    tagline: d.tagline,
+    cover: d.cover,
+    templateName: TEMPLATES[d.template].name,
+    styleName: MENU_STYLES.find((m) => m.id === d.style)?.name ?? "",
+    highlights: d.highlights,
+    mailto: `mailto:${SALES_EMAIL}?subject=${encodeURIComponent("Quiero mi página de Nir®")}&body=${encodeURIComponent(`Vi el ejemplo de ${d.title.toLowerCase()} y quiero algo así para mi negocio.`)}`,
+  };
+  return <DemoView page={page} info={info} />;
 }

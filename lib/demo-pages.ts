@@ -21,6 +21,8 @@ type ItemSpec = {
   options?: OptionGroup[];
   tags?: string[];
   featured?: boolean;
+  /** Agotado (se ve en gris). */
+  off?: boolean;
 };
 
 type Spec = {
@@ -40,6 +42,10 @@ type Spec = {
   announcements: AnnSpec[];
   /** Tarjeta de la casa de muestra. */
   club: { goal: number; reward: string };
+  /** Redes ficticias: en el ejemplo los botones no salen de la página, explican qué harían. */
+  social: { instagram: string; facebook: string; tiktok: string; whatsapp: string };
+  /** Qué enseñar de este ejemplo (panel lateral en escritorio). */
+  highlights: string[];
 };
 
 type PromoSpec = { id: string; title: string; kind: Promotion["kind"]; value: number; items?: string[]; categories?: string[]; photo?: string };
@@ -56,6 +62,8 @@ const pesos = (n: number) => Math.round(n * 100);
 export const DEMOS: Spec[] = [
   {
     giro: "cantina",
+    social: { instagram: "latertulia.ejemplo", facebook: "latertulia.ejemplo", tiktok: "latertulia.ejemplo", whatsapp: "5215500000001" },
+    highlights: ["Promociones: 2x1 en margaritas y hora feliz con precio tachado", "Alitas: el cliente ve las salsas para elegir", "Horario en vivo: dice si está abierto y a qué hora cierra", "Tarjeta de la casa: 8 visitas y un mezcal", "Reseñas y redes: toca los botones para ver qué hacen"],
     club: { goal: 8, reward: "un mezcal espadín" },
     title: "Cantina",
     name: "Cantina La Tertulia",
@@ -79,6 +87,7 @@ export const DEMOS: Spec[] = [
             price: 160,
             desc: "Diez piezas con apio y aderezo.",
             photo: U("1608039755401-742074f0548d"),
+            tags: ["picante"],
             options: [{ name: "Elige tu salsa", min: 1, max: 1, choices: [{ name: "BBQ", priceCents: 0 }, { name: "Búfalo", priceCents: 0 }, { name: "Mango habanero", priceCents: 0 }] }],
           },
           { id: "fundido", name: "Queso fundido con chorizo", price: 130, desc: "Con tortillas de harina." },
@@ -113,7 +122,8 @@ export const DEMOS: Spec[] = [
         name: "Mezcal",
         items: [
           { id: "espadin", name: "Espadín", variants: [["Copa", 90], ["Botella", 1200]], desc: "Joven, Oaxaca." },
-          { id: "tobala", name: "Tobalá", variants: [["Copa", 160]], desc: "Silvestre, Puebla." },
+          { id: "tobala", name: "Tobalá", variants: [["Copa", 160]], desc: "Silvestre, Puebla.", off: true },
+          { id: "cuish", name: "Cuishe", variants: [["Copa", 140]], desc: "Mezcal de Oaxaca, notas herbales." },
         ],
       },
     ],
@@ -124,10 +134,13 @@ export const DEMOS: Spec[] = [
     announcements: [
       { id: "a1", title: "Viernes de michelada", body: "La de la casa, con clamato y chamoy. Pídela bien fría.", itemId: "michelada", photo: U("1726514736662-39440f265356") },
       { id: "a2", title: "Música en vivo los sábados", body: "Desde las 21:00. Aparta tu mesa." },
+      { id: "a3", title: "Futbol en pantalla grande", body: "Todos los partidos del fin de semana, con cubeta a precio especial." },
     ],
   },
   {
     giro: "taqueria",
+    social: { instagram: "eltrompo.ejemplo", facebook: "eltrompo.ejemplo", tiktok: "eltrompo.ejemplo", whatsapp: "5215500000002" },
+    highlights: ["Noche de pastor 2x1 y gringa a precio especial", "Extras con costo: queso, aguacate, piña", "Producto agotado: se ve en gris, sin borrarlo", "Tarjeta de la casa: 10 visitas y cinco tacos", "Reseñas y redes: toca los botones para ver qué hacen"],
     club: { goal: 10, reward: "cinco tacos al pastor" },
     title: "Taquería",
     name: "Taquería El Trompo",
@@ -137,6 +150,7 @@ export const DEMOS: Spec[] = [
     cover: U("1596995804697-27d11d43652e"),
     address: "Dirección de ejemplo · Col. Roma",
     schedule: all("18:00", "01:00"),
+    wifi: { ssid: "ElTrompo_Clientes", password: "pastor2026" },
     menu: [
       {
         id: "tacos",
@@ -160,7 +174,14 @@ export const DEMOS: Spec[] = [
         id: "especialidades",
         name: "Especialidades",
         items: [
-          { id: "quesadilla", name: "Quesadilla de pastor", price: 65, desc: "Tortilla de harina con queso Oaxaca.", photo: U("1618040996337-56904b7850b9") },
+          {
+            id: "quesadilla",
+            name: "Quesadilla de pastor",
+            price: 65,
+            desc: "Con queso Oaxaca.",
+            photo: U("1618040996337-56904b7850b9"),
+            options: [{ name: "Tortilla", min: 1, max: 1, choices: [{ name: "Maíz", priceCents: 0 }, { name: "Harina", priceCents: 0 }] }],
+          },
           { id: "gringa", name: "Gringa", price: 70, desc: "Pastor y queso en tortilla de harina." },
           { id: "birria", name: "Birria de res", variants: [["Orden de 3 tacos", 120], ["Consomé", 45]], desc: "Con su consomé para dipear.", photo: U("1695088224651-162033438b3b") },
         ],
@@ -170,7 +191,8 @@ export const DEMOS: Spec[] = [
         name: "Bebidas",
         items: [
           { id: "horchata", name: "Agua de horchata", variants: [["Medio litro", 30], ["Litro", 50]] },
-          { id: "jamaica", name: "Agua de jamaica", variants: [["Medio litro", 30], ["Litro", 50]] },
+          { id: "jamaica", name: "Agua de jamaica", variants: [["Medio litro", 30], ["Litro", 50]], off: true },
+          { id: "tamarindo", name: "Agua de tamarindo", variants: [["Medio litro", 30], ["Litro", 50]] },
           { id: "refresco", name: "Refresco de vidrio", price: 30 },
         ],
       },
@@ -182,10 +204,13 @@ export const DEMOS: Spec[] = [
     announcements: [
       { id: "a1", title: "Salsas de molcajete", body: "Verde, roja y de árbol, hechas todos los días.", photo: U("1713374989663-e5b165462fef") },
       { id: "a2", title: "Taco de costra", body: "El favorito de la casa: queso dorado con pastor.", itemId: "costra" },
+      { id: "a3", title: "Para llevar", body: "Pide en la barra y te lo empacamos con todo y salsas." },
     ],
   },
   {
     giro: "cafeteria",
+    social: { instagram: "cafeaurora.ejemplo", facebook: "cafeaurora.ejemplo", tiktok: "cafeaurora.ejemplo", whatsapp: "5215500000003" },
+    highlights: ["Café de la mañana con 20 % de descuento", "Chilaquiles: salsa a elegir y extras con costo", "Wi-Fi con botón para copiar la contraseña", "Tarjeta de la casa: 8 visitas y un café", "Reseñas y redes: toca los botones para ver qué hacen"],
     club: { goal: 8, reward: "un café de tu elección" },
     title: "Cafetería",
     name: "Café Aurora",
@@ -219,7 +244,13 @@ export const DEMOS: Spec[] = [
         name: "Café frío",
         items: [
           { id: "coldbrew", name: "Cold brew", price: 65, desc: "Reposado 18 horas.", photo: U("1461023058943-07fcbe16d735") },
-          { id: "frappe", name: "Frappé de caramelo", price: 80 },
+          {
+            id: "frappe",
+            name: "Frappé de caramelo",
+            price: 80,
+            options: [{ name: "Tipo de leche", min: 0, max: 1, choices: [{ name: "Entera", priceCents: 0 }, { name: "Avena", priceCents: 1000 }] }],
+          },
+          { id: "tisana", name: "Tisana de frutos rojos", price: 55, tags: ["vegetariano"] },
         ],
       },
       {
@@ -247,7 +278,7 @@ export const DEMOS: Spec[] = [
         items: [
           { id: "croissant", name: "Croissant de mantequilla", price: 45, photo: U("1691480162735-9b91238080f6") },
           { id: "concha", name: "Concha", price: 28, photo: U("1587061547508-142491a949db") },
-          { id: "cheesecake", name: "Cheesecake de frutos rojos", price: 85, photo: U("1779282159217-226d9e831c03") },
+          { id: "cheesecake", name: "Cheesecake de frutos rojos", price: 85, photo: U("1779282159217-226d9e831c03"), off: true },
         ],
       },
     ],
@@ -255,10 +286,13 @@ export const DEMOS: Spec[] = [
     announcements: [
       { id: "a1", title: "Pan recién horneado", body: "Croissants y conchas desde las 7:30.", itemId: "croissant" },
       { id: "a2", title: "Trabaja aquí", body: "Wi-Fi rápido y enchufes en todas las mesas." },
+      { id: "a3", title: "Leche de avena sin costo", body: "Todos los lunes, en cualquier bebida." },
     ],
   },
   {
     giro: "mariscos",
+    social: { instagram: "mariscoslaola.ejemplo", facebook: "mariscoslaola.ejemplo", tiktok: "mariscoslaola.ejemplo", whatsapp: "5215500000004" },
+    highlights: ["Temporada de aguachile: 15 % en toda la categoría", "Aguachile: el cliente elige qué tan picante", "Avisos con foto que llevan directo al platillo", "Colores propios de la marca sobre la plantilla", "Tarjeta de la casa: 8 visitas y una tostada", "Reseñas y redes: toca los botones para ver qué hacen"],
     club: { goal: 8, reward: "una tostada de atún" },
     title: "Mariscos",
     name: "Mariscos La Ola",
@@ -269,12 +303,22 @@ export const DEMOS: Spec[] = [
     cover: U("1636552550525-185c9efb8a62"),
     address: "Dirección de ejemplo · Col. Del Valle",
     schedule: all("11:00", "19:00"),
+    wifi: { ssid: "LaOla_Invitados", password: "aguachile" },
     menu: [
       {
         id: "aguachiles",
         name: "Aguachiles",
         items: [
-          { id: "verde", name: "Aguachile verde", price: 210, desc: "Camarón, pepino, cebolla morada y chiltepín.", photo: U("1595531507616-1f5347ee003b"), tags: ["picante"], featured: true },
+          {
+            id: "verde",
+            name: "Aguachile verde",
+            price: 210,
+            desc: "Camarón, pepino, cebolla morada y chiltepín.",
+            photo: U("1595531507616-1f5347ee003b"),
+            tags: ["picante"],
+            featured: true,
+            options: [{ name: "¿Qué tan picante?", min: 1, max: 1, choices: [{ name: "Suave", priceCents: 0 }, { name: "Como en Sinaloa", priceCents: 0 }, { name: "Muy picante", priceCents: 0 }] }],
+          },
           { id: "negro", name: "Aguachile negro", price: 230, desc: "Con salsa negra de la casa.", tags: ["picante"] },
         ],
       },
@@ -296,11 +340,20 @@ export const DEMOS: Spec[] = [
         ],
       },
       {
+        id: "cocteles",
+        name: "Cocteles",
+        items: [
+          { id: "campechana", name: "Campechana", variants: [["Chica", 160], ["Grande", 220]], desc: "Camarón, pulpo y ostión en su jugo." },
+          { id: "camaron", name: "Coctel de camarón", variants: [["Chico", 150], ["Grande", 200]] },
+        ],
+      },
+      {
         id: "bebidas",
         name: "Bebidas",
         items: [
           { id: "michelada", name: "Michelada", price: 80, photo: U("1726514736662-39440f265356") },
-          { id: "coco", name: "Agua de coco", price: 55 },
+          { id: "coco", name: "Agua de coco", price: 55, off: true },
+          { id: "clamato", name: "Clamato preparado", price: 70 },
         ],
       },
     ],
@@ -308,6 +361,7 @@ export const DEMOS: Spec[] = [
     announcements: [
       { id: "a1", title: "Charola para compartir", body: "Aguachile, ceviche y tostadas para cuatro.", photo: U("1636552550525-185c9efb8a62") },
       { id: "a2", title: "Tacos de pescado", body: "Capeados al momento, estilo Ensenada.", itemId: "tacospescado" },
+      { id: "a3", title: "Pedidos para eventos", body: "Charolas de aguachile y tostadas para tu fiesta." },
     ],
   },
 ];
@@ -331,7 +385,7 @@ export function demoPublicPage(giro: string): PublicPage | null {
         options: i.options,
         tags: i.tags ?? [],
         imageId: i.photo ?? null,
-        available: true,
+        available: !i.off,
         featured: !!i.featured,
         order: ii,
       };
@@ -372,9 +426,10 @@ export function demoPublicPage(giro: string): PublicPage | null {
     ownerUid: "demo",
     status: "active",
     profile: { phone: "", address: d.address, hours: "", schedule: d.schedule, logoImageId: `svg:${d.giro}`, coverImageId: d.cover },
-    links: { googleReviewUrl: "", instagram: "", facebook: "", tiktok: "", whatsapp: "" },
+    // Enlaces de muestra: en la página de ejemplo no se abren (ver DemoView), solo explican el botón.
+    links: { googleReviewUrl: "https://g.page/r/ejemplo-nir/review", ...d.social },
     wifi: d.wifi ? { enabled: true, ...d.wifi } : { enabled: false, ssid: "", password: "" },
-    buttons: DEFAULT_BUTTONS.map((b) => ({ ...b, enabled: b.key === "menu" || (b.key === "wifi" && !!d.wifi) })),
+    buttons: DEFAULT_BUTTONS.map((b) => ({ ...b, enabled: b.key !== "wifi" || !!d.wifi })),
     theme: { templateId: d.template, ...(d.colors ?? TEMPLATES[d.template].defaults), menuStyle: d.style },
     announcements,
     promotions,
