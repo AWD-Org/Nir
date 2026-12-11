@@ -7,7 +7,12 @@ import { demoPage } from "@/lib/demo";
 export function fakeTenant(): Tenant {
   return {
     id: "t_demo", name: "Cantina El Ejemplo", slug: "cantina-el-ejemplo", ownerUid: "u", status: "preview",
-    profile: { phone: "55 0000 0000", address: "Negocio de ejemplo", hours: "Mar a dom, 13:00 a 01:00", logoImageId: null, coverImageId: null },
+    profile: { phone: "55 0000 0000", address: "Negocio de ejemplo", hours: "Mar a dom, 13:00 a 01:00", logoImageId: null, coverImageId: null,
+      schedule: { sun: [{ open: "13:00", close: "22:00" }], mon: [], tue: [{ open: "13:00", close: "01:00" }], wed: [{ open: "13:00", close: "01:00" }], thu: [{ open: "13:00", close: "01:00" }], fri: [{ open: "13:00", close: "17:00" }, { open: "19:00", close: "02:00" }], sat: [{ open: "13:00", close: "02:00" }] } },
+    announcements: [
+      { id: "a1", title: "Martes de mezcal al 2×1", body: "Todo el día en copas de espadín.", itemId: "i4", startDate: null, endDate: null, days: [], from: null, to: null, enabled: true },
+      { id: "a2", title: "Hoy cerramos a las 22:00", body: "", itemId: null, startDate: null, endDate: null, days: [], from: null, to: null, enabled: true },
+    ],
     links: { googleReviewUrl: "https://g.page/r/ejemplo/review", instagram: "ejemplo", facebook: "", tiktok: "", whatsapp: "5215500000000" },
     wifi: { enabled: true, ssid: "ElEjemplo_Clientes", password: "botana2026" },
     buttons: DEFAULT_BUTTONS.map((b) => ({ ...b, enabled: true })),
@@ -23,7 +28,7 @@ export function fakeDraft(): MenuDraft {
   const items: MenuDraft["items"] = {};
   page.menu.categories.forEach((c, ci) => {
     categories[c.id] = { name: c.name, order: ci, visible: true };
-    c.items.forEach((i, ii) => (items[i.id] = { categoryId: c.id, name: i.name, description: i.description, priceCents: i.priceCents, variants: i.variants, tags: i.tags, imageId: null, available: i.available, order: ii }));
+    c.items.forEach((i, ii) => (items[i.id] = { categoryId: c.id, name: i.name, description: i.description, priceCents: i.priceCents, variants: i.variants, options: i.options, tags: i.tags, imageId: null, available: i.available, order: ii }));
   });
   return { categories, items, itemCount: Object.keys(items).length, updatedAt: "", updatedBy: "" };
 }

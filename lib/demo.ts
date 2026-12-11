@@ -23,7 +23,19 @@ export function demoPage(templateId: TemplateId): PublicPage {
           id: "c1",
           name: "Botanas",
           items: [
-            { id: "i1", name: "Guacamole con totopos", description: "Aguacate, chile serrano, cebolla y cilantro.", priceCents: 9500, variants: [], tags: ["vegetariano"], imageId: null, available: true },
+            {
+              id: "i1",
+              name: "Guacamole con totopos",
+              description: "Aguacate, chile serrano, cebolla y cilantro.",
+              priceCents: 9500,
+              variants: [],
+              options: [
+                { name: "Extras", min: 0, max: 3, choices: [{ name: "Chicharrón", priceCents: 2500 }, { name: "Queso fresco", priceCents: 2000 }, { name: "Chapulines", priceCents: 3500 }] },
+              ],
+              tags: ["vegetariano"],
+              imageId: null,
+              available: true,
+            },
             { id: "i2", name: "Chicharrón de queso", description: "", priceCents: 8500, variants: [], tags: [], imageId: null, available: true },
             { id: "i3", name: "Tostadas de tinga", description: "Tres piezas con crema y queso fresco.", priceCents: 11000, variants: [], tags: ["picante"], imageId: null, available: false },
           ],

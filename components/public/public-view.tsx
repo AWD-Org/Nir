@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import { BUTTON_LABELS, SOCIAL_LABELS, TAGS } from "@/lib/domain/constants";
 import { formatPrice } from "@/lib/domain/money";
 import { socialHref } from "@/lib/domain/publish";
-import type { ButtonKey, MenuStyle, PublicCategory, PublicItem, PublicPage, SocialKey } from "@/lib/domain/types";
+import type { ButtonKey, MenuStyle, OptionGroup, PublicCategory, PublicItem, PublicPage, SocialKey } from "@/lib/domain/types";
 import { resolveTheme } from "@/lib/themes";
 import { SocialIcon } from "./social-icons";
+import { Announcements, OpenNow } from "./home-extras";
 import { SITE_URL } from "@/lib/domain/links";
 
 export type View = "home" | "menu" | "social" | "wifi";
@@ -80,6 +81,16 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
     [mode],
   );
 
+  // Un aviso puede llevar directo a un producto: abre la carta y su ficha.
+  const [focusItem, setFocusItem] = useState<string | null>(null);
+  const openItem = useCallback(
+    (id: string) => {
+      setFocusItem(id);
+      go("menu");
+    },
+    [go],
+  );
+
   const style = {
     "--bg": theme.bg,
     "--text": theme.text,
@@ -111,9 +122,11 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
       )}
       <div key={view} className={`mx-auto flex min-h-dvh w-full max-w-[480px] flex-col ${anim}`}>
         {view === "home" && (
-          <Home page={page} displayClass={displayClass} img={img} go={go} tracker={tracker} template={theme.template.id} live={mode === "live"} highlight={highlight} />
+          <Home page={page} displayClass={displayClass} img={img} go={go} openItem={openItem} tracker={tracker} template={theme.template.id} live={mode === "live"} highlight={highlight} />
         )}
-        {view === "menu" && <MenuSection page={page} displayClass={displayClass} img={img} back={() => go("home")} mode={mode} />}
+        {view === "menu" && (
+          <MenuSection page={page} displayClass={displayClass} img={img} back={() => go("home")} mode={mode} focusItem={focusItem} onFocused={() => setFocusItem(null)} />
+        )}
         {view === "social" && <SocialSection page={page} displayClass={displayClass} back={() => go("home")} tracker={tracker} />}
         {view === "wifi" && <WifiSection page={page} displayClass={displayClass} back={() => go("home")} />}
       </div>
@@ -129,6 +142,7 @@ function Home({
   displayClass,
   img,
   go,
+  openItem,
   tracker,
   template,
   live,
@@ -138,6 +152,7 @@ function Home({
   displayClass: string;
   img: (id: string, s: "thumb" | "full") => string;
   go: (v: View) => void;
+  openItem: (id: string) => void;
   tracker: Tracker;
   template: string;
   live: boolean;
@@ -176,7 +191,12 @@ function Home({
         <Title className={`anim-rise text-[34px] leading-[1.05] ${displayClass}`} style={{ fontFamily: "var(--display)", fontWeight: template === "noche" ? 800 : 400 }}>
           {page.name}
         </Title>
-        {page.profile.hours && <p className="mt-2 text-[16px] text-[var(--muted)]">{page.profile.hours}</p>}
+        {page.profile.schedule ? (
+          <OpenNow schedule={page.profile.schedule} />
+        ) : (
+          page.profile.hours && <p className="mt-2 text-[16px] text-[var(--muted)]">{page.profile.hours}</p>
+        )}
+        {!!page.announcements?.length && <Announcements items={page.announcements} preview={!live} onOpenItem={openItem} />}
 
         <nav aria-label="Accesos" className="mt-7 flex flex-col gap-3">
           {page.buttons.map((key, i) => (
@@ -320,12 +340,16 @@ function MenuSection({
   img,
   back,
   mode,
+  focusItem,
+  onFocused,
 }: {
   page: PublicPage;
   displayClass: string;
   img: (id: string, s: "thumb" | "full") => string;
   back: () => void;
   mode: "live" | "preview";
+  focusItem?: string | null;
+  onFocused?: () => void;
 }) {
   const all = page.menu.categories;
   // Buscador y filtros: solo con cartas de cierto tamaño o con etiquetas, y solo las etiquetas que existen.
@@ -348,7 +372,7 @@ function MenuSection({
           items: c.items.filter((i) => {
             if (picked.some((t) => !i.tags.includes(t))) return false;
             if (!words.length) return true;
-            const text = `${catText} ${fold(i.name)} ${fold(i.description)} ${i.variants.map((v) => fold(v.name)).join(" ")}`;
+            const text = `${catText} ${fold(i.name)} ${fold(i.description)} ${i.variants.map((v) => fold(v.name)).join(" ")} ${(i.options ?? []).map((g) => g.choices.map((c) => fold(c.name)).join(" ")).join(" ")}`;
             return words.every((w) => text.includes(w));
           }),
         };
@@ -379,6 +403,13 @@ function MenuSection({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [mode]);
+  // Llegando desde un aviso: abre la ficha de ese producto.
+  useEffect(() => {
+    if (!focusItem) return;
+    const it = all.flatMap((c) => c.items).find((i) => i.id === focusItem);
+    if (it) openDetail(it);
+    onFocused?.();
+  }, [focusItem]); // eslint-disable-line react-hooks/exhaustive-deps
   const mainRef = useRef<HTMLElement>(null);
   const style = page.theme.menuStyle ?? "lista";
   const chipsRef = useRef<HTMLDivElement>(null);
@@ -647,6 +678,12 @@ const PHOTO_RADIUS = "min(var(--radius), 18px)";
 const priceColor = (off: boolean) => ({ color: off ? "var(--muted)" : "var(--accent)" });
 const fromPrice = (i: PublicItem) => (i.variants.length ? Math.min(...i.variants.map((v) => v.priceCents)) : i.priceCents);
 
+/** "Elige 1", "Elige hasta 3 · opcional". */
+function pickRule(g: OptionGroup): string {
+  const n = g.max <= 1 ? "Elige 1" : `Elige hasta ${g.max}`;
+  return g.min > 0 ? n : `${n} · opcional`;
+}
+
 /** Un producto se abre en su ficha con un toque (o Enter/espacio con teclado). */
 const tap = (onOpen: () => void) => ({
   role: "button" as const,
@@ -773,6 +810,26 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
               ))}
             </ul>
           )}
+          {item.options?.map((g, gi) => (
+            <section key={gi} className="mt-6" aria-label={g.name}>
+              <div className="flex items-baseline justify-between gap-4">
+                <h3 className="text-[17px] font-semibold">{g.name}</h3>
+                <span className="shrink-0 text-[14px] text-[var(--muted)]">{pickRule(g)}</span>
+              </div>
+              <ul className="mt-1 border-t" style={{ borderColor: "var(--line)" }}>
+                {g.choices.map((c, ci) => (
+                  <li key={ci} className="flex items-baseline justify-between gap-4 border-b py-2.5 text-[16px]" style={{ borderColor: "var(--line)" }}>
+                    <span>{c.name}</span>
+                    {c.priceCents > 0 && (
+                      <span className="shrink-0 tabular-nums" style={priceColor(off)}>
+                        + {formatPrice(c.priceCents)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           <Badges item={item} />
         </div>
       </div>

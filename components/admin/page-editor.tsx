@@ -2,11 +2,11 @@
 
 import { useBusy } from "@/lib/client/use-busy";
 import { Working } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, Select } from "@/components/ui/field";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, Check, GripVertical, Smartphone } from "lucide-react";
+import { AlertTriangle, Check, GripVertical, Plus, Smartphone, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
@@ -14,11 +14,13 @@ import { SocialIcon } from "@/components/public/social-icons";
 import { Phone } from "@/components/ui/phone";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { BUTTON_LABELS, SOCIAL_LABELS } from "@/lib/domain/constants";
+import { BUTTON_LABELS, LIMITS, SOCIAL_LABELS } from "@/lib/domain/constants";
+import { newId } from "@/lib/domain/id";
+import { announcementWhen, DAY_LABELS, DAY_SHORT, emptySchedule, hasSchedule, WEEK_ORDER } from "@/lib/domain/schedule";
 import { buildPublicPage } from "@/lib/domain/publish";
-import type { ButtonConfig, MenuDraft, MenuStyle, SocialKey, Tenant, TenantTheme } from "@/lib/domain/types";
+import type { Announcement, ButtonConfig, DayKey, MenuDraft, MenuStyle, SocialKey, Tenant, TenantTheme, TimeRange, WeekSchedule } from "@/lib/domain/types";
 import { MENU_STYLES, resolveTheme, TEMPLATE_LIST, TEMPLATES, themeIssues, type ResolvedTheme } from "@/lib/themes";
-import { removeProfileImage, saveButtons, saveLinks, saveProfile, saveTheme, saveWifi } from "@/app/admin/actions";
+import { removeProfileImage, saveAnnouncements, saveButtons, saveLinks, saveProfile, saveSchedule, saveTheme, saveWifi } from "@/app/admin/actions";
 import { ImagePicker } from "./image-picker";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -45,6 +47,8 @@ export function PageEditor({ initial, draft, readOnly, hasCards }: { initial: Te
         </div>
 
         <ProfileSection t={t} setT={setT} readOnly={readOnly} hasCards={hasCards} />
+        <ScheduleSection t={t} setT={setT} readOnly={readOnly} />
+        <AnnouncementsSection t={t} setT={setT} readOnly={readOnly} draft={draft} />
         <LinksSection t={t} setT={setT} readOnly={readOnly} />
         <WifiSection t={t} setT={setT} readOnly={readOnly} />
         <ButtonsSection t={t} setT={setT} readOnly={readOnly} hasMenu={Object.values(draft.items).some((i) => draft.categories[i.categoryId]?.visible)} />
@@ -187,11 +191,237 @@ function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCar
         onChange={(e) => set("name", e.target.value)}
         hint={hasCards ? "El nombre ya está en tus tarjetas. Para cambiarlo, escríbenos." : undefined}
       />
-      <Field id="p-hours" label="Horario" maxLength={160} placeholder="Mar a dom, 13:00 a 23:00" value={v.hours} onChange={(e) => set("hours", e.target.value)} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="p-address" label="Dirección" maxLength={160} placeholder="Calle, número y colonia" value={v.address} onChange={(e) => set("address", e.target.value)} />
         <Field id="p-phone" label="Teléfono" type="tel" maxLength={30} value={v.phone} onChange={(e) => set("phone", e.target.value)} />
       </div>
+    </Section>
+  );
+}
+
+/* ---------- Horario ---------- */
+
+function ScheduleSection({ t, setT, readOnly }: SectionProps) {
+  const week: WeekSchedule = t.profile.schedule ?? emptySchedule();
+  const d = useDirty(week);
+  const setWeek = (w: WeekSchedule) => setT((x) => ({ ...x, profile: { ...x.profile, schedule: w } }));
+  const setDay = (day: DayKey, ranges: TimeRange[]) => setWeek({ ...week, [day]: ranges });
+  const lastOpen = (day: DayKey): TimeRange => {
+    const i = WEEK_ORDER.indexOf(day);
+    for (let k = 1; k < 7; k++) {
+      const r = week[WEEK_ORDER[(i + 7 - k) % 7]];
+      if (r.length) return r[0];
+    }
+    return { open: "13:00", close: "23:00" };
+  };
+  const first = WEEK_ORDER.find((x) => week[x].length);
+  return (
+    <Section
+      id="horario"
+      title="Horario"
+      description="Con el horario por día, tu página dice si estás abierto en este momento."
+      readOnly={readOnly}
+      dirty={d.dirty}
+      onSave={async () => {
+        const r = await saveSchedule(hasSchedule(week) ? week : null);
+        if (r.ok) d.reset();
+        return r;
+      }}
+    >
+      {!hasSchedule(week) && t.profile.hours && (
+        <p className="rounded-[var(--radius-ctl)] bg-paper px-3 py-2.5 text-[15px] text-ink-2">
+          Hoy tu página muestra «{t.profile.hours}». Marca tus días para que diga si estás abierto.
+        </p>
+      )}
+      <ul className="divide-y divide-line">
+        {WEEK_ORDER.map((day) => {
+          const ranges = week[day];
+          const on = ranges.length > 0;
+          return (
+            <li key={day} className="py-2">
+              <div className="flex min-h-11 items-center gap-3">
+                <Switch checked={on} onCheckedChange={(v) => setDay(day, v ? [lastOpen(day)] : [])} label={`Abierto los ${DAY_LABELS[day].toLowerCase()}`} />
+                <span className="w-24 text-[15px] font-medium">{DAY_LABELS[day]}</span>
+                {!on && <span className="text-[15px] text-ink-3">Cerrado</span>}
+              </div>
+              {on && (
+                <div className="mt-1.5 space-y-2 sm:pl-[60px]">
+                  {ranges.map((r, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <Field
+                        className="flex-1"
+                        type="time"
+                        label={i === 0 ? "Abre" : "Abre (2.º turno)"}
+                        value={r.open}
+                        onChange={(e) => setDay(day, ranges.map((x, j) => (j === i ? { ...x, open: e.target.value } : x)))}
+                      />
+                      <Field
+                        className="flex-1"
+                        type="time"
+                        label="Cierra"
+                        value={r.close}
+                        onChange={(e) => setDay(day, ranges.map((x, j) => (j === i ? { ...x, close: e.target.value } : x)))}
+                      />
+                      {i === 1 ? (
+                        <button type="button" className="btn-ghost w-11 shrink-0 px-0" aria-label={`Quitar segundo turno del ${DAY_LABELS[day].toLowerCase()}`} onClick={() => setDay(day, ranges.slice(0, 1))}>
+                          <X className="h-4 w-4" />
+                        </button>
+                      ) : ranges.length < 2 ? (
+                        <button
+                          type="button"
+                          className="btn-ghost w-11 shrink-0 px-0"
+                          aria-label={`Agregar segundo turno el ${DAY_LABELS[day].toLowerCase()}`}
+                          title="Agregar segundo turno"
+                          onClick={() => setDay(day, [...ranges, { open: "19:00", close: "23:00" }])}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        <span className="w-11 shrink-0" aria-hidden />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <p className="hint">Si cierras después de medianoche, pon la hora tal cual, por ejemplo 02:00.</p>
+        {first && (
+          <button
+            type="button"
+            className="min-h-11 text-sm font-medium text-brand-strong hover:underline"
+            onClick={() => setWeek(Object.fromEntries(WEEK_ORDER.map((x) => [x, week[x].length ? week[first].map((r) => ({ ...r })) : []])) as WeekSchedule)}
+          >
+            Copiar el horario del {DAY_LABELS[first].toLowerCase()} a los días abiertos
+          </button>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+/* ---------- Avisos ---------- */
+
+/** Lunes primero, como en el horario. */
+const DAY_PICK = [1, 2, 3, 4, 5, 6, 0];
+
+function AnnouncementsSection({ t, setT, readOnly, draft }: SectionProps & { draft: MenuDraft }) {
+  const list = t.announcements ?? [];
+  const d = useDirty(list);
+  const setList = (l: Announcement[]) => setT((x) => ({ ...x, announcements: l }));
+  const edit = (i: number, patch: Partial<Announcement>) => setList(list.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+  const products = useMemo(
+    () =>
+      Object.entries(draft.categories)
+        .sort(([, a], [, b]) => a.order - b.order)
+        .map(([cid, c]) => ({
+          cid,
+          name: c.name,
+          items: Object.entries(draft.items)
+            .filter(([, i]) => i.categoryId === cid)
+            .sort(([, a], [, b]) => a.order - b.order),
+        }))
+        .filter((c) => c.items.length),
+    [draft],
+  );
+  return (
+    <Section
+      id="avisos"
+      title="Avisos"
+      description={`Hasta ${LIMITS.announcements} avisos arriba de tus botones: una promoción, un platillo de temporada o un cambio de horario. Puedes elegir cuándo se ven.`}
+      readOnly={readOnly}
+      dirty={d.dirty}
+      onSave={async () => {
+        const r = await saveAnnouncements(list.map((a) => ({ ...a, title: a.title.trim(), body: a.body.trim() })));
+        if (r.ok) d.reset();
+        return r;
+      }}
+    >
+      {list.length === 0 && <p className="text-[15px] text-ink-2">Todavía no tienes avisos.</p>}
+      <ul className="space-y-3">
+        {list.map((a, i) => {
+          const timed = !!(a.from || a.to);
+          return (
+            <li key={a.id} className="space-y-2.5 rounded-[var(--radius-ctl)] border border-line p-3">
+              <div className="flex min-h-11 items-center gap-3">
+                <Switch checked={a.enabled} onCheckedChange={(v) => edit(i, { enabled: v })} label={`Aviso ${i + 1} encendido`} />
+                <span className="min-w-0 flex-1 truncate text-[15px]">
+                  <span className="font-medium">{a.enabled ? "Encendido" : "Apagado"}</span>
+                  <span className="text-ink-2"> · {announcementWhen(a)}</span>
+                </span>
+                <button type="button" className="btn-ghost w-11 shrink-0 px-0" aria-label={`Borrar aviso ${i + 1}`} onClick={() => setList(list.filter((_, j) => j !== i))}>
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <Field label="Título" maxLength={60} placeholder="Martes de mezcal al 2×1" value={a.title} onChange={(e) => edit(i, { title: e.target.value })} />
+              <Field label="Texto (opcional)" maxLength={200} value={a.body} onChange={(e) => edit(i, { body: e.target.value })} />
+              {products.length > 0 && (
+                <Select label="Lleva a un producto (opcional)" value={a.itemId ?? ""} onChange={(e) => edit(i, { itemId: e.target.value || null })}>
+                  <option value="">Ninguno</option>
+                  {products.map((c) => (
+                    <optgroup key={c.cid} label={c.name}>
+                      {c.items.map(([iid, it]) => (
+                        <option key={iid} value={iid}>{it.name}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </Select>
+              )}
+              <details className="group rounded-[var(--radius-ctl)] bg-paper px-3 open:pb-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-medium">Cuándo se ve</summary>
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field type="date" label="Desde" value={a.startDate ?? ""} onChange={(e) => edit(i, { startDate: e.target.value || null })} />
+                    <Field type="date" label="Hasta" value={a.endDate ?? ""} onChange={(e) => edit(i, { endDate: e.target.value || null })} />
+                  </div>
+                  <div>
+                    <span className="label">Días (ninguno = todos)</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DAY_PICK.map((dw) => {
+                        const on = a.days.includes(dw);
+                        return (
+                          <button
+                            key={dw}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => edit(i, { days: on ? a.days.filter((x) => x !== dw) : [...a.days, dw].sort() })}
+                            className={`min-h-11 min-w-11 rounded-full border px-2 text-sm ${on ? "border-ink bg-ink text-white" : "border-line-2 bg-surface hover:border-ink"}`}
+                          >
+                            {DAY_SHORT[dw]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field type="time" label="De" value={a.from ?? ""} onChange={(e) => edit(i, { from: e.target.value || null })} />
+                    <Field type="time" label="A" value={a.to ?? ""} onChange={(e) => edit(i, { to: e.target.value || null })} />
+                  </div>
+                  {timed && (
+                    <button type="button" className="min-h-11 text-sm font-medium text-brand-strong hover:underline" onClick={() => edit(i, { from: null, to: null })}>
+                      Quitar horas (todo el día)
+                    </button>
+                  )}
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+      {list.length < LIMITS.announcements && (
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() =>
+            setList([...list, { id: newId("a", 8), title: "", body: "", itemId: null, startDate: null, endDate: null, days: [], from: null, to: null, enabled: true }])
+          }
+        >
+          <Plus className="h-4 w-4" /> Agregar aviso
+        </button>
+      )}
     </Section>
   );
 }

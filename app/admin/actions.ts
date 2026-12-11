@@ -6,12 +6,14 @@ import { emptyBilling } from "@/lib/domain/billing";
 import { DEFAULT_BUTTONS, LIMITS, TERMS_VERSION } from "@/lib/domain/constants";
 import { newId } from "@/lib/domain/id";
 import {
+  announcementsSchema,
   buttonsSchema,
   categorySchema,
   firstIssue,
   itemSchema,
   linksSchema,
   profileSchema,
+  scheduleSchema,
   themeSchema,
   wifiSchema,
 } from "@/lib/domain/schemas";
@@ -165,6 +167,27 @@ export async function saveWifi(input: { enabled: boolean; ssid: string; password
     if (!p.success) throw new ActionError(firstIssue(p.error));
     await tenantRef(ctx.tenant.id).update({ wifi: p.data, updatedAt: nowTs() });
     await afterChange(ctx, "wifi");
+  });
+}
+
+export async function saveSchedule(input: unknown) {
+  return run(async () => {
+    const ctx = await ownerForAction("page");
+    const p = scheduleSchema.safeParse(input);
+    if (!p.success) throw new ActionError(firstIssue(p.error));
+    await tenantRef(ctx.tenant.id).update({ "profile.schedule": p.data, updatedAt: nowTs() });
+    await afterChange(ctx, "schedule");
+  });
+}
+
+export async function saveAnnouncements(input: unknown) {
+  return run(async () => {
+    const ctx = await ownerForAction("page");
+    const p = announcementsSchema.safeParse(input);
+    if (!p.success) throw new ActionError(firstIssue(p.error));
+    if (new Set(p.data.map((a) => a.id)).size !== p.data.length) throw new ActionError("Revisa los avisos.");
+    await tenantRef(ctx.tenant.id).update({ announcements: p.data, updatedAt: nowTs() });
+    await afterChange(ctx, "announcements", { count: p.data.length });
   });
 }
 

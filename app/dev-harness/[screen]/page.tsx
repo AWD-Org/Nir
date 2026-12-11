@@ -15,6 +15,8 @@ import { demoPage } from "@/lib/demo";
 import { DemoPhotosView } from "@/components/dev/demo-photos-view";
 import { Phone } from "@/components/ui/phone";
 import { MENU_STYLES } from "@/lib/themes";
+import { PrintMenu } from "@/components/admin/print-menu";
+import { buildPublicPage } from "@/lib/domain/publish";
 
 // Arnés visual para revisar pantallas sin Firebase. Solo existe con NIR_DEV_HARNESS=1.
 export const dynamic = "force-dynamic";
@@ -23,6 +25,15 @@ export default async function Harness({ params }: { params: Promise<{ screen: st
   if (process.env.NIR_DEV_HARNESS !== "1") notFound();
   const { screen } = await params;
   const t = fakeTenant();
+  if (screen.startsWith("imprimir-")) {
+    const tpl = screen.replace("imprimir-", "") as TemplateId;
+    return <PrintMenu tenant={{ ...t, status: "active", theme: { ...t.theme, templateId: tpl } }} draft={fakeDraft()} />;
+  }
+  if (screen.startsWith("extras-")) {
+    const tpl = screen.replace("extras-", "") as TemplateId;
+    const base = demoPage(tpl);
+    return <PublicView page={buildPublicPage({ ...t, theme: base.theme }, fakeDraft())} mode="live" />;
+  }
   if (screen === "publico-largo") {
     const base = demoPage("noche");
     const categories = Array.from({ length: 9 }, (_, c) => ({

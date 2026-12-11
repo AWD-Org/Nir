@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicView } from "@/components/public/public-view";
-import { harnessOn } from "@/lib/dev/fakes";
+import { fakeDraft, fakeTenant, harnessOn } from "@/lib/dev/fakes";
+import { buildPublicPage } from "@/lib/domain/publish";
 import { demoPage } from "@/lib/demo";
 import type { TemplateId } from "@/lib/domain/types";
 
@@ -16,5 +17,10 @@ export const metadata: Metadata = {
 export default async function Vivo({ params }: { params: Promise<{ tpl: string }> }) {
   if (!harnessOn()) notFound();
   const { tpl } = await params;
+  // noche-extras: con horario, avisos y opciones (datos del arnés).
+  if (tpl.endsWith("-extras")) {
+    const base = demoPage(tpl.replace("-extras", "") as TemplateId);
+    return <PublicView page={buildPublicPage({ ...fakeTenant(), theme: base.theme }, fakeDraft())} />;
+  }
   return <PublicView page={demoPage(tpl as TemplateId)} />;
 }

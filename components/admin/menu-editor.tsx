@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Copy, Eye, EyeOff, FileUp, GripVertical, Pencil, Plus, Smartphone, Star, Trash2, X } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, FileUp, GripVertical, Pencil, Plus, Printer, Smartphone, Star, Trash2, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
@@ -26,7 +26,7 @@ import { Switch } from "@/components/ui/switch";
 import { LIMITS, SUGGESTED_CATEGORIES, TAGS } from "@/lib/domain/constants";
 import { centsToInput, formatPrice, parsePrice } from "@/lib/domain/money";
 import { buildPublicPage } from "@/lib/domain/publish";
-import type { MenuCategory, MenuDraft, MenuItem, Tenant } from "@/lib/domain/types";
+import type { MenuCategory, MenuDraft, MenuItem, OptionChoice, OptionGroup, Tenant } from "@/lib/domain/types";
 import {
   addCategories,
   deleteCategory,
@@ -141,6 +141,13 @@ export function MenuEditor({ tenant, initial, readOnly }: { tenant: Tenant; init
                 <span className="sm:hidden">Cargar archivo</span>
                 <span className="hidden sm:inline">Cargar desde archivo</span>
               </button>
+            )}
+            {count > 0 && (
+              <a href="/admin/imprimir" className="btn-secondary flex-col gap-1 px-2 py-2 text-[13px] leading-tight sm:flex-row sm:gap-2 sm:px-4 sm:text-[15px]">
+                <Printer className="h-5 w-5 sm:h-4 sm:w-4" />
+                <span className="sm:hidden">Imprimir</span>
+                <span className="hidden sm:inline">Imprimir o PDF</span>
+              </a>
             )}
             {!readOnly && cats.length > 0 && (
               <button className="btn-secondary flex-col gap-1 px-2 py-2 text-[13px] leading-tight sm:flex-row sm:gap-2 sm:px-4 sm:text-[15px]" onClick={() => setCatDialog({ id: null, name: "", visible: true })}>
@@ -570,6 +577,12 @@ function ItemSheet({
     categoryId: existing?.categoryId ?? categoryId,
     price: existing ? centsToInput(existing.priceCents) : "",
     variants: (existing?.variants ?? []).map((v) => ({ name: v.name, price: centsToInput(v.priceCents) })),
+    options: (existing?.options ?? []).map((g) => ({
+      name: g.name,
+      required: g.min > 0,
+      max: g.max,
+      choices: g.choices.map((c) => ({ name: c.name, price: c.priceCents ? centsToInput(c.priceCents) : "" })),
+    })),
     tags: existing?.tags ?? [],
     imageId: existing?.imageId ?? null,
     available: existing?.available ?? true,
@@ -587,6 +600,17 @@ function ItemSheet({
     if (parsedVariants.some((v) => v.priceCents === null || !v.name)) return { error: "Cada variante necesita nombre y precio." };
     const priceCents = parsedVariants.length ? parsedVariants[0].priceCents! : parsePrice(form.price);
     if (priceCents === null) return { error: "Escribe un precio válido, por ejemplo 85 o 85.50." };
+    const options: OptionGroup[] = [];
+    for (const g of form.options) {
+      const choices = g.choices.filter((c) => c.name.trim() || c.price.trim());
+      if (!g.name.trim() && !choices.length) continue;
+      if (!g.name.trim()) return { error: "Ponle nombre a cada grupo de opciones, por ejemplo «Elige tu salsa»." };
+      if (!choices.length) return { error: `Agrega al menos una opción en «${g.name.trim()}».` };
+      const parsed = choices.map((c) => ({ name: c.name.trim(), priceCents: c.price.trim() ? parsePrice(c.price) : 0 }));
+      if (parsed.some((c) => !c.name)) return { error: `Cada opción de «${g.name.trim()}» necesita nombre.` };
+      if (parsed.some((c) => c.priceCents === null)) return { error: `Revisa los costos de «${g.name.trim()}», por ejemplo 20 o 15.50.` };
+      options.push({ name: g.name.trim(), min: g.required ? 1 : 0, max: Math.min(g.max, parsed.length), choices: parsed as OptionChoice[] });
+    }
     return {
       input: {
         categoryId: form.categoryId,
@@ -594,6 +618,7 @@ function ItemSheet({
         description: form.description.trim(),
         priceCents,
         variants: parsedVariants as { name: string; priceCents: number }[],
+        options,
         tags: form.tags,
         imageId: form.imageId,
         available: form.available,
@@ -703,6 +728,8 @@ function ItemSheet({
               )}
             </div>
 
+            <OptionsEditor groups={form.options} onChange={(v) => set("options", v)} />
+
             <div>
               <span className="label">Etiquetas</span>
               <div className="flex flex-wrap gap-2">
@@ -803,5 +830,105 @@ function CategorySheet({
         <Field id="c-name" label="Nombre de la categoría" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Por ejemplo, Mezcales" error={error} />
       </form>
     </Sheet>
+  );
+}
+
+/* ---------- Opciones y extras ---------- */
+
+type GroupForm = { name: string; required: boolean; max: number; choices: { name: string; price: string }[] };
+
+function OptionsEditor({ groups, onChange }: { groups: GroupForm[]; onChange: (g: GroupForm[]) => void }) {
+  const edit = (i: number, patch: Partial<GroupForm>) => onChange(groups.map((g, j) => (j === i ? { ...g, ...patch } : g)));
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <span className="label mb-0">Opciones y extras</span>
+        {groups.length < LIMITS.optionGroups && (
+          <button
+            type="button"
+            className="text-sm font-medium text-brand-strong hover:underline"
+            onClick={() => onChange([...groups, { name: "", required: false, max: 1, choices: [{ name: "", price: "" }, { name: "", price: "" }] }])}
+          >
+            + Agregar grupo
+          </button>
+        )}
+      </div>
+      <p className="hint mt-0.5">Por ejemplo «Elige tu salsa» o «Extras» con su costo. Se ven en la ficha del producto.</p>
+      {groups.length > 0 && (
+        <ul className="mt-3 space-y-3">
+          {groups.map((g, i) => {
+            const n = g.choices.length;
+            return (
+              <li key={i} className="space-y-2 rounded-[var(--radius-ctl)] border border-line p-3">
+                <div className="flex items-center gap-2">
+                  <Field className="flex-1" label={`Grupo ${i + 1}`} placeholder="Elige tu salsa, Extras…" maxLength={40} value={g.name} onChange={(e) => edit(i, { name: e.target.value })} />
+                  <button type="button" className="btn-ghost w-11 px-0" aria-label={`Quitar grupo ${i + 1}`} onClick={() => onChange(groups.filter((_, j) => j !== i))}>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm">
+                  <label className="flex min-h-11 items-center gap-2.5">
+                    <Switch checked={g.required} onCheckedChange={(v) => edit(i, { required: v })} label={`Grupo ${i + 1} obligatorio`} tone="brand" />
+                    <span>Obligatorio</span>
+                  </label>
+                  <label className="flex min-h-11 items-center gap-2">
+                    <span>Puede elegir</span>
+                    <select
+                      className="h-10 rounded-[var(--radius-ctl)] border border-line-2 bg-surface px-2 text-[15px]"
+                      value={Math.min(g.max, Math.max(n, 1))}
+                      onChange={(e) => edit(i, { max: Number(e.target.value) })}
+                      aria-label={`Cuántas opciones puede elegir en el grupo ${i + 1}`}
+                    >
+                      {Array.from({ length: Math.max(n, 1) }, (_, k) => k + 1).map((k) => (
+                        <option key={k} value={k}>
+                          {k === 1 ? "solo 1" : `hasta ${k}`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <ul className="space-y-2">
+                  {g.choices.map((c, k) => (
+                    <li key={k} className="flex items-center gap-2">
+                      <Field
+                        className="flex-1"
+                        label={`Opción ${k + 1}`}
+                        placeholder="Aguacate, salsa verde…"
+                        maxLength={40}
+                        value={c.name}
+                        onChange={(e) => edit(i, { choices: g.choices.map((x, j) => (j === k ? { ...x, name: e.target.value } : x)) })}
+                      />
+                      <Field
+                        className="w-28"
+                        label="Costo extra"
+                        prefix="+$"
+                        inputMode="decimal"
+                        inputClassName="num"
+                        placeholder="0"
+                        value={c.price}
+                        onChange={(e) => edit(i, { choices: g.choices.map((x, j) => (j === k ? { ...x, price: e.target.value } : x)) })}
+                      />
+                      <button
+                        type="button"
+                        className="btn-ghost w-11 px-0"
+                        aria-label={`Quitar opción ${k + 1} del grupo ${i + 1}`}
+                        onClick={() => edit(i, { choices: g.choices.filter((_, j) => j !== k) })}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {n < LIMITS.optionChoices && (
+                  <button type="button" className="min-h-11 px-1 text-sm font-medium text-brand-strong hover:underline" onClick={() => edit(i, { choices: [...g.choices, { name: "", price: "" }] })}>
+                    + Agregar opción
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

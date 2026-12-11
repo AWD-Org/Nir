@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LIMITS, TAGS } from "./constants";
 import { protectedNameProblem } from "./brands";
 import { isGoogleReviewUrl } from "./publish";
+import { TIME_RE, toMin } from "./schedule";
 
 const str = (max: number) => z.string().trim().max(max);
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Usa un color #RRGGBB");
@@ -54,6 +55,23 @@ export const variantSchema = z.object({
   priceCents: z.number().int().min(0).max(100_000_000),
 });
 
+export const optionGroupSchema = z
+  .object({
+    name: str(40).min(1, "Escribe el nombre del grupo de opciones"),
+    min: z.number().int().min(0).max(1),
+    max: z.number().int().min(1).max(LIMITS.optionChoices),
+    choices: z
+      .array(
+        z.object({
+          name: str(40).min(1, "Escribe el nombre de cada opción"),
+          priceCents: z.number().int().min(0).max(100_000_000),
+        }),
+      )
+      .min(1, "Cada grupo necesita al menos una opción")
+      .max(LIMITS.optionChoices),
+  })
+  .transform((g) => ({ ...g, max: Math.min(g.max, g.choices.length) }));
+
 const tagIds = TAGS.map((t) => t.id) as [string, ...string[]];
 
 export const itemSchema = z.object({
@@ -62,11 +80,58 @@ export const itemSchema = z.object({
   description: str(280),
   priceCents: z.number().int().min(0).max(100_000_000),
   variants: z.array(variantSchema).max(LIMITS.variants),
+  options: z.array(optionGroupSchema).max(LIMITS.optionGroups).optional(),
   tags: z.array(z.enum(tagIds)).max(TAGS.length),
   imageId: z.string().nullable(),
   available: z.boolean(),
   featured: z.boolean().optional(),
 });
+
+const time = z.string().regex(TIME_RE, "Usa horas como 13:00");
+const rangeSchema = z
+  .object({ open: time, close: time })
+  .refine((r) => r.open !== r.close, { message: "La hora de apertura y la de cierre no pueden ser iguales" });
+const dayRanges = z
+  .array(rangeSchema)
+  .max(2, "Máximo dos turnos por día")
+  .refine((rs) => rs.length < 2 || !overlap(rs[0], rs[1]), { message: "Los dos turnos de un día se enciman" });
+
+function overlap(a: { open: string; close: string }, b: { open: string; close: string }): boolean {
+  const span = (r: { open: string; close: string }) => {
+    const o = toMin(r.open);
+    let c = toMin(r.close);
+    if (c <= o) c += 1440;
+    return [o, c] as const;
+  };
+  const [ao, ac] = span(a);
+  const [bo, bc] = span(b);
+  return ao < bc && bo < ac;
+}
+
+export const scheduleSchema = z
+  .object({ sun: dayRanges, mon: dayRanges, tue: dayRanges, wed: dayRanges, thu: dayRanges, fri: dayRanges, sat: dayRanges })
+  .nullable();
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha no válida");
+export const announcementSchema = z
+  .object({
+    id: z.string().min(1).max(40),
+    title: str(60).min(1, "Escribe el título del aviso"),
+    body: str(200),
+    itemId: z.string().max(60).nullable(),
+    startDate: ymd.nullable(),
+    endDate: ymd.nullable(),
+    days: z.array(z.number().int().min(0).max(6)).max(7),
+    from: time.nullable(),
+    to: time.nullable(),
+    enabled: z.boolean(),
+  })
+  .refine((a) => !a.startDate || !a.endDate || a.startDate <= a.endDate, { message: "La fecha final es antes de la inicial", path: ["endDate"] })
+  .refine((a) => !!a.from === !!a.to, { message: "Pon la hora de inicio y la de fin, o ninguna", path: ["to"] })
+  .refine((a) => !a.from || a.from !== a.to, { message: "La hora de inicio y la de fin no pueden ser iguales", path: ["to"] })
+  .transform((a) => ({ ...a, days: [...new Set(a.days)].sort() }));
+
+export const announcementsSchema = z.array(announcementSchema).max(LIMITS.announcements, `Máximo ${LIMITS.announcements} avisos`);
 
 export const categorySchema = z.object({
   name: str(40).min(1, "Escribe el nombre de la categoría"),

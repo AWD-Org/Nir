@@ -3,6 +3,7 @@ import { adminAuth } from "@/lib/firebase/admin";
 import { Onboarding } from "@/components/admin/onboarding";
 import { isPublic } from "@/lib/domain/constants";
 import { dayKey, lastDayKeys } from "@/lib/domain/dates";
+import { hasSchedule } from "@/lib/domain/schedule";
 import { getDraft, getStats } from "@/lib/server/db";
 import { requireOwner } from "@/lib/server/session";
 
@@ -32,7 +33,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             { done: items >= 5, label: `Agrega tus primeros 5 productos (${Math.min(items, 5)}/5)`, href: "/admin/carta" },
             { done: !!tenant.links.googleReviewUrl, label: "Pega tu enlace de reseñas de Google", href: "/admin/pagina#enlaces" },
             { done: Object.entries(tenant.links).some(([k, v]) => k !== "googleReviewUrl" && !!v), label: "Agrega al menos una red social", href: "/admin/pagina#enlaces" },
-            { done: !!tenant.profile.hours, label: "Escribe tu horario", href: "/admin/pagina#datos" },
+            { done: !!tenant.profile.hours || hasSchedule(tenant.profile.schedule), label: "Pon tu horario", href: "/admin/pagina#horario" },
           ].filter((c) => role === "owner" || canEditPage || c.href === "/admin/carta"),
         }}
       />

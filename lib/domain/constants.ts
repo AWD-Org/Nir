@@ -7,6 +7,10 @@ export const LIMITS = {
   categories: 30,
   tables: 100,
   variants: 6,
+  /** Grupos de opciones por producto y opciones por grupo (la carta vive en un solo documento). */
+  optionGroups: 3,
+  optionChoices: 10,
+  announcements: 3,
   fullImageBytes: 150 * 1024,
   thumbImageBytes: 40 * 1024,
   fullImagePx: 1080,

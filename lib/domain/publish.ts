@@ -1,3 +1,4 @@
+import { announcementExpired, hasSchedule } from "./schedule";
 import type { ButtonKey, MenuDraft, PublicPage, SocialKey, Tenant } from "./types";
 
 const SOCIALS: SocialKey[] = ["instagram", "facebook", "tiktok", "whatsapp"];
@@ -23,6 +24,7 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
           description: i.description,
           priceCents: i.priceCents,
           variants: i.variants,
+          ...(i.options?.length ? { options: i.options } : {}),
           tags: i.tags,
           imageId: i.imageId,
           available: i.available,
@@ -46,6 +48,12 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
 
   const buttons = t.buttons.filter((b) => b.enabled && hasContent[b.key]).map((b) => b.key);
 
+  // Avisos: los apagados y vencidos no se publican; si el producto ya no está en la carta, el aviso queda sin enlace.
+  const visibleItems = new Set(buttons.includes("menu") ? categories.flatMap((c) => c.items.map((i) => i.id)) : []);
+  const announcements = (t.announcements ?? [])
+    .filter((a) => a.enabled && !announcementExpired(a, now))
+    .map((a) => ({ ...a, itemId: a.itemId && visibleItems.has(a.itemId) ? a.itemId : null }));
+
   return {
     tenantId: t.id,
     slug: t.slug,
@@ -58,7 +66,13 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
     reviews: buttons.includes("reviews") ? { url: t.links.googleReviewUrl.trim() } : null,
     social: buttons.includes("social") ? social : {},
     wifi: buttons.includes("wifi") ? { ssid: t.wifi.ssid.trim(), password: t.wifi.password } : null,
-    profile: { phone: t.profile.phone, address: t.profile.address, hours: t.profile.hours },
+    profile: {
+      phone: t.profile.phone,
+      address: t.profile.address,
+      hours: t.profile.hours,
+      schedule: hasSchedule(t.profile.schedule) ? t.profile.schedule : null,
+    },
+    announcements,
     menu: { categories: buttons.includes("menu") ? categories : [] },
     publishedAt: now.toISOString(),
   };

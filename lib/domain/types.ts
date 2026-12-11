@@ -27,10 +27,43 @@ export interface UserDoc {
   lastLoginAt: string;
 }
 
+/** Un turno del día en hora local del negocio ("13:00" a "23:00"). Si cierra después de
+ *  medianoche, close es menor que open ("18:00" a "02:00"). */
+export interface TimeRange {
+  open: string;
+  close: string;
+}
+
+export type DayKey = "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat";
+
+/** Horario por día, hasta dos turnos. Un día sin turnos está cerrado.
+ *  (Firestore no guarda arreglos dentro de arreglos, por eso es un objeto por día.) */
+export type WeekSchedule = Record<DayKey, TimeRange[]>;
+
+/** Aviso en la página del negocio, con fechas, días y horas opcionales. */
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  /** Producto de la carta al que lleva el aviso. */
+  itemId: string | null;
+  /** YYYY-MM-DD, inclusivas, en hora del negocio. */
+  startDate: string | null;
+  endDate: string | null;
+  /** 0 = domingo … 6 = sábado. Vacío = todos los días. */
+  days: number[];
+  /** HH:MM; ambas o ninguna. */
+  from: string | null;
+  to: string | null;
+  enabled: boolean;
+}
+
 export interface TenantProfile {
   phone: string;
   address: string;
   hours: string;
+  /** Horario estructurado; si existe, la página calcula "Abierto ahora". */
+  schedule?: WeekSchedule | null;
   logoImageId: string | null;
   coverImageId: string | null;
 }
@@ -89,6 +122,8 @@ export interface Tenant {
   wifi: TenantWifi;
   buttons: ButtonConfig[];
   theme: TenantTheme;
+  /** Avisos programados (hasta 3). */
+  announcements?: Announcement[];
   tables: TableConfig[];
   billing: TenantBilling;
   activatedAt: string | null;
@@ -103,6 +138,22 @@ export interface Variant {
   priceCents: number;
 }
 
+/** Una opción de un grupo (salsa, término, extra). priceCents es lo que suma al precio; 0 = sin costo. */
+export interface OptionChoice {
+  name: string;
+  priceCents: number;
+}
+
+/** Grupo de opciones del producto: "Elige tu salsa" (obligatorio, 1) o "Extras" (opcional, hasta N). */
+export interface OptionGroup {
+  name: string;
+  /** 0 = opcional; 1 = hay que elegir al menos una. */
+  min: number;
+  /** Cuántas se pueden elegir como máximo. */
+  max: number;
+  choices: OptionChoice[];
+}
+
 export interface MenuCategory {
   name: string;
   order: number;
@@ -115,6 +166,8 @@ export interface MenuItem {
   description: string;
   priceCents: number;
   variants: Variant[];
+  /** Extras y grupos de opciones (opcional en cartas anteriores). */
+  options?: OptionGroup[];
   tags: string[];
   imageId: string | null;
   available: boolean;
@@ -137,6 +190,7 @@ export interface PublicItem {
   description: string;
   priceCents: number;
   variants: Variant[];
+  options?: OptionGroup[];
   tags: string[];
   imageId: string | null;
   available: boolean;
@@ -161,7 +215,9 @@ export interface PublicPage {
   reviews: { url: string } | null;
   social: Partial<Record<SocialKey, string>>;
   wifi: { ssid: string; password: string } | null;
-  profile: { phone: string; address: string; hours: string };
+  profile: { phone: string; address: string; hours: string; schedule?: WeekSchedule | null };
+  /** Avisos activos o por venir; cuáles se ven en este momento se decide en el navegador. */
+  announcements?: Announcement[];
   menu: { categories: PublicCategory[] };
   publishedAt: string;
 }
