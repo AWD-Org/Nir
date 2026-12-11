@@ -67,12 +67,12 @@ async function encode(src: ImageBitmap | HTMLImageElement, maxPx: number, maxByt
  * RF11: redimensiona y convierte a WebP en el navegador, en dos tamaños:
  * completa (1080 px, 150 KB) y miniatura (400 px, 40 KB). Si no cabe, baja la calidad.
  */
-export async function compressImage(file: File, opts: { square?: boolean; crop?: CropRect } = {}) {
+export async function compressImage(file: File, opts: { square?: boolean; thumbSquare?: boolean; crop?: CropRect } = {}) {
   if (!file.type.startsWith("image/")) throw new Error("Elige un archivo de imagen.");
   if (file.size > 25 * 1024 * 1024) throw new Error("La foto pesa más de 25 MB.");
   const src = await loadBitmap(file);
   const full = await encode(src, LIMITS.fullImagePx, LIMITS.fullImageBytes, !!opts.square, opts.crop);
-  const thumb = await encode(src, LIMITS.thumbImagePx, LIMITS.thumbImageBytes, true, opts.crop);
+  const thumb = await encode(src, LIMITS.thumbImagePx, LIMITS.thumbImageBytes, opts.thumbSquare ?? true, opts.crop);
   if ("close" in src) src.close();
   return { full, thumb };
 }

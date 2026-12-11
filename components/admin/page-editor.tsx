@@ -158,8 +158,9 @@ function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCar
           kind="logo"
           label="Logo"
           imageId={t.profile.logoImageId}
+          ratio={t.profile.logoAspect}
           disabled={readOnly}
-          onChange={(id) => setT((x) => ({ ...x, profile: { ...x.profile, logoImageId: id } }))}
+          onChange={(id, meta) => setT((x) => ({ ...x, profile: { ...x.profile, logoImageId: id, logoAspect: meta.aspect } }))}
           onRemove={async () => {
             setT((x) => ({ ...x, profile: { ...x.profile, logoImageId: null } }));
             const r = await removeProfileImage("logo");

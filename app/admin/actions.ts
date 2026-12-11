@@ -257,7 +257,12 @@ export async function uploadImage(form: FormData) {
       createdBy: ctx.session.uid,
     });
     if (kind === "logo" || kind === "cover") {
-      await tenantRef(ctx.tenant.id).update({ [`profile.${kind}ImageId`]: imageId, updatedAt: nowTs() });
+      const update: Record<string, unknown> = { [`profile.${kind}ImageId`]: imageId, updatedAt: nowTs() };
+      if (kind === "logo") {
+        const a = Number(form.get("aspect"));
+        update["profile.logoAspect"] = Number.isFinite(a) ? Math.min(4, Math.max(0.5, Math.round(a * 1000) / 1000)) : 1;
+      }
+      await tenantRef(ctx.tenant.id).update(update);
       await afterChange(ctx, `image.${kind}`);
     }
     return { imageId };
@@ -267,7 +272,7 @@ export async function uploadImage(form: FormData) {
 export async function removeProfileImage(kind: "logo" | "cover") {
   return run(async () => {
     const ctx = await ownerForAction("page");
-    await tenantRef(ctx.tenant.id).update({ [`profile.${kind}ImageId`]: null, updatedAt: nowTs() });
+    await tenantRef(ctx.tenant.id).update({ [`profile.${kind}ImageId`]: null, ...(kind === "logo" ? { "profile.logoAspect": null } : {}), updatedAt: nowTs() });
     await afterChange(ctx, `image.${kind}.remove`);
   });
 }

@@ -22,8 +22,8 @@ export function ImageCropper({
   file: File;
   /** Logo: muestra el círculo con el que se recorta en las plantillas redondas. */
   circle?: boolean;
-  /** Ancho / alto del marco: 1 para productos y logo, 16/9 para la portada. */
-  aspect: number;
+  /** Ancho / alto del marco: 1 para productos, 16/9 para la portada, "auto" para el logo (su propia forma). */
+  aspect: number | "auto";
   onCancel: () => void;
   onConfirm: (crop: CropRect) => void;
   busy?: boolean;
@@ -52,8 +52,10 @@ export function ImageCropper({
     return () => ro.disconnect();
   }, []);
 
+  // "auto": el marco toma la forma de la imagen (entre 3:4 y 3:1).
+  const ar = aspect === "auto" ? (nat ? Math.min(3, Math.max(0.75, nat.w / nat.h)) : 1) : aspect;
   const fw = box;
-  const fh = box / aspect;
+  const fh = box / ar;
   // Escala para que la foto cubra el marco con zoom 1.
   const base = nat && fw ? Math.max(fw / nat.w, fh / nat.h) : 1;
   // Con allowFit se puede alejar hasta que la foto quepa completa dentro del marco.
@@ -155,8 +157,8 @@ export function ImageCropper({
         onKeyDown={onKey}
         className="relative w-full cursor-grab touch-none select-none overflow-hidden rounded-[var(--radius-ctl)] outline-none focus-visible:ring-2 focus-visible:ring-ink/30 active:cursor-grabbing"
         style={{
-          aspectRatio: String(aspect),
-          maxWidth: aspect === 1 ? 360 : undefined,
+          aspectRatio: String(ar),
+          maxWidth: ar <= 1.2 ? 360 : 520,
           // Cuadrícula de transparencia: lo que no cubre la foto queda sin fondo.
           background: allowFit ? "repeating-conic-gradient(#e7e7ea 0% 25%, #fff 0% 50%) 50% / 16px 16px" : "var(--color-ink)",
         }}
@@ -171,7 +173,7 @@ export function ImageCropper({
             style={{ width: iw || undefined, height: ih || undefined, transform: `translate(${pos.x}px, ${pos.y}px)`, opacity: nat ? 1 : 0 }}
           />
         )}
-        {circle && (
+        {circle && ar < 1.15 && (
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 rounded-full"
@@ -187,7 +189,7 @@ export function ImageCropper({
         </div>
       </div>
 
-      <div className="flex items-center gap-2" style={{ maxWidth: aspect === 1 ? 360 : undefined }}>
+      <div className="flex items-center gap-2" style={{ maxWidth: ar <= 1.2 ? 360 : 520 }}>
         <button type="button" className="btn-ghost w-11 shrink-0 px-0" onClick={() => zoomTo(zoom - 0.25)} aria-label="Alejar">
           <Minus className="h-4 w-4" />
         </button>
@@ -216,7 +218,7 @@ export function ImageCropper({
       </div>
       <p className="text-[13px] text-ink-2">
         {circle
-          ? "Arrastra para acomodar y usa la barra para acercar o alejar hasta que el logo quepa completo. En las plantillas redondas se ve lo que queda dentro del círculo."
+          ? "Tu logo conserva su forma. Puedes acercar para recortar orillas o alejar para darle aire; lo que sobra queda transparente."
           : "Arrastra la foto para acomodarla y acerca con la barra. Lo que queda en el cuadro es lo que verá el comensal."}
       </p>
       <div className="flex gap-2">

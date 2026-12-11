@@ -61,6 +61,7 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
     status: t.status,
     name: t.name,
     logoImageId: t.profile.logoImageId,
+    logoAspect: t.profile.logoImageId ? (t.profile.logoAspect ?? null) : null,
     coverImageId: t.profile.coverImageId,
     theme: t.theme,
     buttons,

@@ -66,6 +66,8 @@ export interface TenantProfile {
   schedule?: WeekSchedule | null;
   logoImageId: string | null;
   coverImageId: string | null;
+  /** Ancho / alto del logo publicado (los anteriores al ajustador son cuadrados). */
+  logoAspect?: number | null;
 }
 
 export interface TenantLinks {
@@ -209,6 +211,7 @@ export interface PublicPage {
   status: TenantStatus;
   name: string;
   logoImageId: string | null;
+  logoAspect?: number | null;
   coverImageId: string | null;
   theme: TenantTheme;
   buttons: ButtonKey[];

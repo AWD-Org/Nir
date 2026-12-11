@@ -17,10 +17,14 @@ export function ImagePicker({
   aspect = "square",
   disabled,
   onRemove,
+  ratio,
 }: {
+  /** Ancho / alto de la imagen actual (logo), para que la vista previa conserve su forma. */
+  ratio?: number | null;
   kind: "logo" | "cover" | "item";
   imageId: string | null;
-  onChange: (id: string) => void;
+  /** aspect: ancho / alto de lo publicado (el logo conserva su forma). */
+  onChange: (id: string, meta: { aspect: number }) => void;
   label: string;
   aspect?: "square" | "wide";
   disabled?: boolean;
@@ -31,20 +35,22 @@ export function ImagePicker({
   const [local, setLocal] = useState<string | null>(null);
   // Foto elegida que el dueño está acomodando antes de subirla.
   const [pending, setPending] = useState<File | null>(null);
-  const aspectRatio = kind === "cover" ? 16 / 9 : 1;
+  const aspectRatio = kind === "cover" ? 16 / 9 : kind === "logo" ? "auto" : 1;
 
   async function onFile(file: File, crop: CropRect) {
     setBusy(true);
     try {
-      const { full, thumb } = await compressImage(file, { square: kind !== "cover", crop });
+      const { full, thumb } = await compressImage(file, { square: kind === "item", thumbSquare: kind !== "logo", crop });
+      const ratio = crop.sw / crop.sh;
       setLocal(URL.createObjectURL(thumb));
       const fd = new FormData();
       fd.set("kind", kind);
       fd.set("full", full, "full.webp");
       fd.set("thumb", thumb, "thumb.webp");
+      if (kind === "logo") fd.set("aspect", String(ratio));
       const r = await uploadImage(fd);
       if (!r.ok) throw new Error(r.error);
-      onChange(r.data!.imageId);
+      onChange(r.data!.imageId, { aspect: ratio });
       setPending(null);
       // Pide ambos tamaños una vez desde aquí: la CDN los guarda y el primer comensal no espera.
       for (const size of ["thumb", "full"]) void fetch(`/img/${r.data!.imageId}/${size}`).catch(() => null);
@@ -80,13 +86,14 @@ export function ImagePicker({
     );
   }
   const box = aspect === "wide" ? "aspect-[16/9] w-full" : "h-28 w-28";
+  const boxStyle = kind === "logo" && ratio && ratio > 1.05 ? { width: `${Math.round(112 * Math.min(2.2, ratio))}px` } : undefined;
   const tool =
     "flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-ink shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ink";
 
   return (
     <div>
       <span className="label">{label}</span>
-      <div className={`${box} group relative shrink-0`}>
+      <div className={`${box} group relative shrink-0`} style={boxStyle}>
         <button
           type="button"
           disabled={disabled || busy}
@@ -97,7 +104,7 @@ export function ImagePicker({
           aria-label={src ? `Cambiar ${label.toLowerCase()}` : `Subir ${label.toLowerCase()}`}
           title={src ? "Toca para cambiarla" : undefined}
         >
-          {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}
+          {src ? <img src={src} alt="" className={`h-full w-full ${kind === "logo" ? "object-contain" : "object-cover"}`} /> : <ImagePlus className="h-6 w-6" />}
           {busy && (
             <span className="absolute inset-0 flex items-center justify-center bg-white/70">
               <Working className="scale-125 text-ink" />

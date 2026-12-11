@@ -41,7 +41,14 @@ export async function PrintMenu({ tenant, draft }: { tenant: Tenant; draft: Menu
 
       <article className="sheet mx-auto my-6 w-full max-w-[216mm] bg-white px-6 py-8 shadow-[0_1px_3px_rgba(0,0,0,.12)] sm:px-[14mm] sm:py-[14mm]" style={{ minHeight: "279mm" }}>
         <header className="keep flex items-start gap-5 border-b-2 border-[#16181C] pb-5">
-          {page.logoImageId && <img src={`/img/${page.logoImageId}/thumb`} alt="" className="h-20 w-20 shrink-0 rounded-full object-cover" />}
+          {page.logoImageId && (
+            <img
+              src={`/img/${page.logoImageId}/thumb`}
+              alt=""
+              className="h-20 shrink-0 object-contain"
+              style={{ width: `${Math.round(80 * Math.min(3, Math.max(0.75, page.logoAspect ?? 1)))}px`, borderRadius: (page.logoAspect ?? 1) < 1.15 ? "999px" : "10px" }}
+            />
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="text-[34px] leading-[1.05]" style={display}>
               {page.name}

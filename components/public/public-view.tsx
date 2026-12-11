@@ -159,6 +159,7 @@ function Home({
   highlight?: ButtonKey;
 }) {
   const hasCover = !!page.coverImageId;
+  const logoAspect = page.logoImageId ? Math.min(3, Math.max(0.75, page.logoAspect ?? 1)) : 1;
   // En vistas previas (admin, landing) el nombre no es el h1 de la página que lo contiene.
   const Title = live ? "h1" : "p";
   return (
@@ -172,9 +173,16 @@ function Home({
           <div className="h-28 w-full" style={{ background: "var(--header-bg)" }} />
         )}
         <div className="px-6">
+          {/* El logo conserva su forma: cuadrado (círculo en las plantillas redondas) o rectángulo
+              con esquinas suaves, siempre de 96 px de alto. */}
           <div
-            className="anim-pop -mt-12 h-24 w-24 overflow-hidden border-4 bg-[var(--surface)]"
-            style={{ borderColor: "var(--bg)", borderRadius: template === "noche" ? "0" : "999px" }}
+            className="anim-pop -mt-12 h-24 overflow-hidden border-4 bg-[var(--surface)]"
+            style={{
+              borderColor: "var(--bg)",
+              width: `${Math.round(96 * logoAspect)}px`,
+              maxWidth: "100%",
+              borderRadius: template === "noche" ? "0" : logoAspect < 1.15 ? "999px" : "18px",
+            }}
           >
             {page.logoImageId ? (
               <img src={img(page.logoImageId, "thumb")} alt={`Logo de ${page.name}`} className="h-full w-full object-cover" />
