@@ -678,10 +678,11 @@ const PHOTO_RADIUS = "min(var(--radius), 18px)";
 const priceColor = (off: boolean) => ({ color: off ? "var(--muted)" : "var(--accent)" });
 const fromPrice = (i: PublicItem) => (i.variants.length ? Math.min(...i.variants.map((v) => v.priceCents)) : i.priceCents);
 
-/** "Elige 1", "Elige hasta 3 · opcional". */
+/** Cómo se elige en el grupo, en palabras del comensal. */
 function pickRule(g: OptionGroup): string {
-  const n = g.max <= 1 ? "Elige 1" : `Elige hasta ${g.max}`;
-  return g.min > 0 ? n : `${n} · opcional`;
+  if (g.max <= 1) return g.min > 0 ? "Elige 1" : "Elige 1 · opcional";
+  if (g.min > 0) return "Elige al menos 1";
+  return g.max >= g.choices.length ? "Elige las que quieras" : `Elige hasta ${g.max}`;
 }
 
 /** Un producto se abre en su ficha con un toque (o Enter/espacio con teclado). */

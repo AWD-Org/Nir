@@ -579,8 +579,7 @@ function ItemSheet({
     variants: (existing?.variants ?? []).map((v) => ({ name: v.name, price: centsToInput(v.priceCents) })),
     options: (existing?.options ?? []).map((g) => ({
       name: g.name,
-      required: g.min > 0,
-      max: g.max,
+      rule: (g.min > 0 ? (g.max > 1 ? "many-req" : "one") : g.max > 1 ? "many" : "one-opt") as Rule,
       choices: g.choices.map((c) => ({ name: c.name, price: c.priceCents ? centsToInput(c.priceCents) : "" })),
     })),
     tags: existing?.tags ?? [],
@@ -609,7 +608,13 @@ function ItemSheet({
       const parsed = choices.map((c) => ({ name: c.name.trim(), priceCents: c.price.trim() ? parsePrice(c.price) : 0 }));
       if (parsed.some((c) => !c.name)) return { error: `Cada opción de «${g.name.trim()}» necesita nombre.` };
       if (parsed.some((c) => c.priceCents === null)) return { error: `Revisa los costos de «${g.name.trim()}», por ejemplo 20 o 15.50.` };
-      options.push({ name: g.name.trim(), min: g.required ? 1 : 0, max: Math.min(g.max, parsed.length), choices: parsed as OptionChoice[] });
+      const many = g.rule === "many" || g.rule === "many-req";
+      options.push({
+        name: g.name.trim(),
+        min: g.rule === "one" || g.rule === "many-req" ? 1 : 0,
+        max: many ? Math.max(parsed.length, 1) : 1,
+        choices: parsed as OptionChoice[],
+      });
     }
     return {
       input: {
@@ -835,83 +840,84 @@ function CategorySheet({
 
 /* ---------- Opciones y extras ---------- */
 
-type GroupForm = { name: string; required: boolean; max: number; choices: { name: string; price: string }[] };
+type Rule = "one" | "one-opt" | "many" | "many-req";
+type GroupForm = { name: string; rule: Rule; choices: { name: string; price: string }[] };
+
+const RULES: { id: Rule; label: string }[] = [
+  { id: "one", label: "Elige 1 (obligatorio)" },
+  { id: "one-opt", label: "Elige 1 (opcional)" },
+  { id: "many", label: "Elige las que quiera (opcional)" },
+  { id: "many-req", label: "Elige al menos 1, puede varias" },
+];
+
+/** Dos puntos de partida con ejemplo, para que se entienda qué es cada grupo. */
+const STARTERS: { label: string; group: () => GroupForm }[] = [
+  { label: "Algo a elegir", group: () => ({ name: "", rule: "one", choices: [{ name: "", price: "" }, { name: "", price: "" }] }) },
+  { label: "Extras con costo", group: () => ({ name: "Extras", rule: "many", choices: [{ name: "", price: "" }, { name: "", price: "" }] }) },
+];
 
 function OptionsEditor({ groups, onChange }: { groups: GroupForm[]; onChange: (g: GroupForm[]) => void }) {
   const edit = (i: number, patch: Partial<GroupForm>) => onChange(groups.map((g, j) => (j === i ? { ...g, ...patch } : g)));
+  const canAdd = groups.length < LIMITS.optionGroups;
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <span className="label mb-0">Opciones y extras</span>
-        {groups.length < LIMITS.optionGroups && (
-          <button
-            type="button"
-            className="text-sm font-medium text-brand-strong hover:underline"
-            onClick={() => onChange([...groups, { name: "", required: false, max: 1, choices: [{ name: "", price: "" }, { name: "", price: "" }] }])}
-          >
-            + Agregar grupo
-          </button>
-        )}
-      </div>
-      <p className="hint mt-0.5">Por ejemplo «Elige tu salsa» o «Extras» con su costo. Se ven en la ficha del producto.</p>
+      <span className="label mb-0">Opciones y extras (opcional)</span>
+      <p className="hint mt-0.5">
+        Lo que el cliente elige o le agrega a este producto. Por ejemplo, en unos tacos: «Elige tu salsa» (verde o roja) o «Extras» (queso +$15, aguacate +$20).
+        Se ven en la ficha del producto.
+      </p>
       {groups.length > 0 && (
         <ul className="mt-3 space-y-3">
           {groups.map((g, i) => {
-            const n = g.choices.length;
+            const extras = g.rule === "many";
             return (
-              <li key={i} className="space-y-2 rounded-[var(--radius-ctl)] border border-line p-3">
+              <li key={i} className="space-y-2 rounded-[var(--radius-ctl)] border border-line bg-paper/40 p-3">
                 <div className="flex items-center gap-2">
-                  <Field className="flex-1" label={`Grupo ${i + 1}`} placeholder="Elige tu salsa, Extras…" maxLength={40} value={g.name} onChange={(e) => edit(i, { name: e.target.value })} />
-                  <button type="button" className="btn-ghost w-11 px-0" aria-label={`Quitar grupo ${i + 1}`} onClick={() => onChange(groups.filter((_, j) => j !== i))}>
+                  <Field
+                    className="flex-1"
+                    label="Nombre del grupo"
+                    placeholder={extras ? "Extras" : "Elige tu salsa"}
+                    maxLength={40}
+                    value={g.name}
+                    onChange={(e) => edit(i, { name: e.target.value })}
+                  />
+                  <button type="button" className="btn-ghost w-11 px-0" aria-label={`Quitar grupo ${g.name || i + 1}`} onClick={() => onChange(groups.filter((_, j) => j !== i))}>
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm">
-                  <label className="flex min-h-11 items-center gap-2.5">
-                    <Switch checked={g.required} onCheckedChange={(v) => edit(i, { required: v })} label={`Grupo ${i + 1} obligatorio`} tone="brand" />
-                    <span>Obligatorio</span>
-                  </label>
-                  <label className="flex min-h-11 items-center gap-2">
-                    <span>Puede elegir</span>
-                    <select
-                      className="h-10 rounded-[var(--radius-ctl)] border border-line-2 bg-surface px-2 text-[15px]"
-                      value={Math.min(g.max, Math.max(n, 1))}
-                      onChange={(e) => edit(i, { max: Number(e.target.value) })}
-                      aria-label={`Cuántas opciones puede elegir en el grupo ${i + 1}`}
-                    >
-                      {Array.from({ length: Math.max(n, 1) }, (_, k) => k + 1).map((k) => (
-                        <option key={k} value={k}>
-                          {k === 1 ? "solo 1" : `hasta ${k}`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                <div className="flex items-center gap-2">
+                  <Select className="flex-1" label="Cómo se elige" value={g.rule} onChange={(e) => edit(i, { rule: e.target.value as Rule })}>
+                    {RULES.map((r) => (
+                      <option key={r.id} value={r.id}>{r.label}</option>
+                    ))}
+                  </Select>
+                  <span className="w-11 shrink-0" aria-hidden />
                 </div>
-                <ul className="space-y-2">
+                <ul className="space-y-2 pt-1">
                   {g.choices.map((c, k) => (
                     <li key={k} className="flex items-center gap-2">
                       <Field
                         className="flex-1"
-                        label={`Opción ${k + 1}`}
-                        placeholder="Aguacate, salsa verde…"
+                        label="Opción"
+                        placeholder={extras ? (k === 0 ? "Queso" : "Aguacate") : k === 0 ? "Salsa verde" : "Salsa roja"}
                         maxLength={40}
                         value={c.name}
                         onChange={(e) => edit(i, { choices: g.choices.map((x, j) => (j === k ? { ...x, name: e.target.value } : x)) })}
                       />
                       <Field
                         className="w-28"
-                        label="Costo extra"
-                        prefix="+$"
+                        label="Cuesta extra"
+                        prefix="$"
                         inputMode="decimal"
                         inputClassName="num"
-                        placeholder="0"
+                        placeholder=""
                         value={c.price}
                         onChange={(e) => edit(i, { choices: g.choices.map((x, j) => (j === k ? { ...x, price: e.target.value } : x)) })}
                       />
                       <button
                         type="button"
                         className="btn-ghost w-11 px-0"
-                        aria-label={`Quitar opción ${k + 1} del grupo ${i + 1}`}
+                        aria-label={`Quitar opción ${c.name || k + 1}`}
                         onClick={() => edit(i, { choices: g.choices.filter((_, j) => j !== k) })}
                       >
                         <X className="h-4 w-4" />
@@ -919,15 +925,29 @@ function OptionsEditor({ groups, onChange }: { groups: GroupForm[]; onChange: (g
                     </li>
                   ))}
                 </ul>
-                {n < LIMITS.optionChoices && (
-                  <button type="button" className="min-h-11 px-1 text-sm font-medium text-brand-strong hover:underline" onClick={() => edit(i, { choices: [...g.choices, { name: "", price: "" }] })}>
-                    + Agregar opción
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
+                  {g.choices.length < LIMITS.optionChoices ? (
+                    <button type="button" className="min-h-11 text-sm font-medium text-brand-strong hover:underline" onClick={() => edit(i, { choices: [...g.choices, { name: "", price: "" }] })}>
+                      + Agregar opción
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="text-[13px] text-ink-2">Si no cuesta más, deja el costo vacío.</span>
+                </div>
               </li>
             );
           })}
         </ul>
+      )}
+      {canAdd && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {STARTERS.map((st) => (
+            <button key={st.label} type="button" className="btn-secondary min-h-11 px-3 text-sm" onClick={() => onChange([...groups, st.group()])}>
+              <Plus className="h-4 w-4" /> {st.label}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
