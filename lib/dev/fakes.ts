@@ -33,7 +33,7 @@ export function fakeDraft(): MenuDraft {
   const items: MenuDraft["items"] = {};
   page.menu.categories.forEach((c, ci) => {
     categories[c.id] = { name: c.name, order: ci, visible: true };
-    c.items.forEach((i, ii) => (items[i.id] = { categoryId: c.id, name: i.name, description: i.description, priceCents: i.priceCents, variants: i.variants, options: i.options, tags: i.tags, imageId: null, available: i.available, order: ii }));
+    c.items.forEach((i, ii) => (items[i.id] = { categoryId: c.id, name: i.name, description: i.description, priceCents: i.priceCents, variants: i.variants, options: i.options, tags: i.tags, imageId: i.id === "i4" ? "img_prueba_cover" : null, available: i.available, order: ii }));
   });
   return { categories, items, itemCount: Object.keys(items).length, updatedAt: "", updatedBy: "" };
 }

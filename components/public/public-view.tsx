@@ -603,7 +603,11 @@ function MenuSection({
         )}
         {!filtering && cats.length === 0 && <p className="px-2 py-10 text-[16px] text-[var(--muted)]">La carta se está preparando.</p>}
         {cats.map((c) => (
-          <CategoryBlock key={c.id} cat={c} style={style} displayClass={displayClass} img={img} onOpen={openDetail} />
+          c.id === "promos" ? (
+            <PromoStrip key={c.id} cat={c} displayClass={displayClass} img={img} onOpen={openDetail} />
+          ) : (
+            <CategoryBlock key={c.id} cat={c} style={style} displayClass={displayClass} img={img} onOpen={openDetail} />
+          )
         ))}
       </main>
       {detail && <ItemDetail item={detail} img={img} displayClass={displayClass} anchor={mainRef} onClose={closeDetail} />}
@@ -922,6 +926,95 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
       </div>
     </div>,
     host.el,
+  );
+}
+
+/**
+ * Promociones vigentes: tarjetas grandes que se deslizan de lado, teñidas con el acento de la plantilla.
+ * Con foto, la etiqueta va sobre la foto; sin foto, la etiqueta es la protagonista.
+ */
+function PromoStrip({ cat, displayClass, img, onOpen }: { cat: PublicCategory; displayClass: string; img: Img; onOpen: (i: PublicItem) => void }) {
+  const single = cat.items.length === 1;
+  // Si alguna tiene foto, las que no tienen llevan un bloque del mismo alto con la etiqueta en grande;
+  // si ninguna tiene, todas son tarjetas compactas de texto.
+  const anyPhoto = cat.items.some((i) => i.imageId);
+  return (
+    <section id={`cat-${cat.id}`} className="pt-6" aria-label="Promociones">
+      <h2 className={`px-2 text-[22px] ${displayClass}`} style={displayStyle(displayClass)}>
+        {cat.name}
+      </h2>
+      <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        {cat.items.map((item, n) => {
+          const p = promoOf(item)!;
+          const pi = item as PromoItem;
+          const was = item.variants.length ? fromWas(item) : pi.wasCents;
+          const badge = (
+            <span
+              className={`inline-flex items-center px-2.5 py-1 text-[17px] leading-none ${displayClass}`}
+              style={{ ...displayStyle(displayClass), background: "var(--accent)", color: "var(--bg)", borderRadius: "min(var(--radius), 10px)" }}
+            >
+              {p.tag}
+            </span>
+          );
+          return (
+            <div
+              key={item.id}
+              {...tap(() => onOpen(item))}
+              className={`anim-rise flex shrink-0 cursor-pointer snap-start flex-col overflow-hidden border ${single ? "w-full" : "w-[78%] max-w-[300px]"}`}
+              style={{
+                background: "color-mix(in srgb, var(--accent) 10%, var(--surface))",
+                borderColor: "color-mix(in srgb, var(--accent) 40%, transparent)",
+                borderRadius: PHOTO_RADIUS,
+                "--i": Math.min(n, 6),
+              } as CSSProperties}
+            >
+              {item.imageId ? (
+                <div className="relative">
+                  <img src={img(item.imageId, "thumb")} alt={item.name} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" style={{ background: "var(--surface)" }} />
+                  <span className="absolute left-2.5 top-2.5 shadow-sm">{badge}</span>
+                </div>
+              ) : anyPhoto ? (
+                <div
+                  className="flex aspect-[16/10] w-full items-center justify-center"
+                  style={{
+                    background:
+                      "repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)) 0 14px, color-mix(in srgb, var(--accent) 22%, var(--surface)) 14px 28px)",
+                    color: "color-mix(in srgb, var(--accent) 82%, var(--text))",
+                  }}
+                >
+                  <span className={`text-[44px] leading-none ${displayClass}`} style={displayStyle(displayClass)}>
+                    {p.tag === "Precio especial" ? formatPrice(fromPrice(item)) : p.tag}
+                  </span>
+                </div>
+              ) : (
+                // Sin fotos en ninguna: la etiqueta grande es la protagonista (el precio especial ya va abajo).
+                <div className="px-3.5 pt-3.5">
+                  {p.tag === "Precio especial" ? (
+                    badge
+                  ) : (
+                    <span className={`block text-[38px] leading-none ${displayClass}`} style={{ ...displayStyle(displayClass), color: "color-mix(in srgb, var(--accent) 80%, var(--text))" }}>
+                      {p.tag}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="flex flex-1 flex-col p-3.5">
+                {(p.title || p.until) && (
+                  <p className="mb-1 text-[13px] font-semibold" style={{ color: "color-mix(in srgb, var(--accent) 78%, var(--text))" }}>
+                    {[p.title, p.until].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                <h3 className="line-clamp-2 text-[17px] font-semibold leading-snug">{item.name}</h3>
+                <p className="mt-auto pt-2 text-[18px] font-semibold tabular-nums" style={{ color: "color-mix(in srgb, var(--accent) 78%, var(--text))" }}>
+                  {item.variants.length > 0 && <span className="text-[14px] font-normal text-[var(--muted)]">desde </span>}
+                  <Price cents={fromPrice(item)} was={was} />
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
