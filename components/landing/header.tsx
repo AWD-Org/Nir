@@ -9,6 +9,8 @@ import { Wordmark } from "@/components/ui/logo";
 const LINKS = [
   { href: "#como-funciona", label: "Cómo funciona" },
   { href: "#plantillas", label: "Plantillas" },
+  { href: "#tarjeta-de-la-casa", label: "Tarjeta de la casa" },
+  { href: "/demo", label: "Ejemplos" },
   { href: "#preguntas", label: "Preguntas" },
 ];
 
@@ -31,9 +33,9 @@ export function Header({ kitUrl }: { kitUrl: string }) {
         <Link href="/" aria-label="Nir, inicio" className="group text-ink">
           <Wordmark className="h-7 w-auto transition-transform duration-300 group-hover:-rotate-3" />
         </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Secciones">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Secciones">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="relative rounded-full px-4 py-2 text-[15px] text-ink-2 transition-colors hover:text-ink">
+            <a key={l.href} href={l.href} className="relative whitespace-nowrap rounded-full px-4 py-2 text-[15px] text-ink-2 transition-colors hover:text-ink">
               {l.label}
             </a>
           ))}

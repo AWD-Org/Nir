@@ -98,6 +98,11 @@ export function Templates() {
             </In>
           ))}
         </div>
+        <In className="lg:col-start-1">
+          <a href="/demo" className="btn min-h-12 rounded-full bg-ink px-7 text-[16px] text-white hover:bg-brand">
+            Ver cuatro negocios de ejemplo
+          </a>
+        </In>
       </div>
     </section>
   );
@@ -168,11 +173,98 @@ export function Panel() {
           <ul className="mt-6 space-y-2 text-[16px] text-white/90">
             <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maiz" />Cargas tu carta completa desde un archivo.</li>
             <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maiz" />Ves cuántas personas te visitan por día, hora y mesa.</li>
-            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maiz" />Marcas tus recomendados con una estrella.</li>
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maiz" />Publicas avisos y promociones, y ves cuánta gente los toca.</li>
           </ul>
         </In>
         <In delay={0.15}>
           <PanelDemo />
+        </In>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Tarjeta de la casa: los sellos se llenan solos al verla ---------- */
+
+function ClubDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.5 });
+  const reduce = useReducedMotion();
+  const GOAL = 8;
+  const [n, setN] = useState(reduce ? 5 : 1);
+  useEffect(() => {
+    if (!inView || reduce) return;
+    // Un sello cada segundo; al completar, un respiro con el premio y vuelve a empezar.
+    const id = setInterval(() => setN((x) => (x >= GOAL + 2 ? 1 : x + 1)), 1000);
+    return () => clearInterval(id);
+  }, [inView, reduce]);
+  const done = n >= GOAL;
+  return (
+    <div ref={ref} aria-hidden className="w-full max-w-[400px] rounded-[24px] bg-surface p-5 text-ink shadow-[0_40px_70px_-30px_rgba(0,0,0,0.55)] sm:p-6">
+      <div className="flex items-center justify-between">
+        <p className="text-[14px] text-ink-2">Café Aurora</p>
+        <AnimatePresence>
+          {done && (
+            <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} className="rounded-full bg-jitomate px-3 py-1 text-[13px] font-semibold text-ink">
+              Premio listo
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+      <p className="mt-1 font-display text-[26px] leading-none">Tu tarjeta</p>
+      <div className="mt-5 grid grid-cols-4 gap-2.5">
+        {Array.from({ length: GOAL }, (_, i) => {
+          const on = i < Math.min(n, GOAL);
+          return (
+            <span key={i} className={`flex aspect-square items-center justify-center rounded-full border-2 ${on ? "border-jitomate" : "border-dashed border-line-2"}`}>
+              <AnimatePresence>
+                {on && (
+                  <motion.span
+                    initial={{ scale: 2, rotate: -14, opacity: 0 }}
+                    animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.45, ease: EASE }}
+                    className="flex h-[80%] w-[80%] items-center justify-center rounded-full bg-jitomate text-ink"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-1/2 w-1/2" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </span>
+          );
+        })}
+      </div>
+      <p className="mt-4 text-[15px] text-ink-2">{done ? "Ganaste: un café de tu elección" : `${n} de ${GOAL} · te faltan ${GOAL - n} para un café`}</p>
+    </div>
+  );
+}
+
+export function Club({ planName }: { planName: string }) {
+  return (
+    <section id="tarjeta-de-la-casa" className="relative mx-3 mt-5 scroll-mt-24 overflow-hidden rounded-[var(--radius-block)] bg-ink text-white sm:mx-4 sm:mt-6 lg:mt-8" aria-labelledby="club-title">
+      <Waves className="absolute -right-48 -top-48 h-[620px] w-[620px] text-jitomate" rings={7} dot={null} follow={false} />
+      <div className="relative mx-auto grid max-w-[1320px] items-center gap-12 px-6 py-16 sm:px-10 sm:py-20 lg:grid-cols-2 lg:px-14 lg:py-28">
+        <In>
+          <h2 id="club-title" className="font-display text-[clamp(36px,4.6vw,60px)] leading-[0.98]">Que vuelvan por su sello.</h2>
+          <p className="mt-5 max-w-[38ch] text-[17px] leading-relaxed text-white/80">
+            Con la tarjeta de la casa, tus clientes juntan un sello en cada visita y se llevan el premio que tú eliges. Sin apps ni tarjetas de cartón que se pierden: vive en tu página.
+          </p>
+          <ul className="mt-6 space-y-2 text-[16px] text-white/90">
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-jitomate" />Tu equipo escanea el código del cliente con cualquier celular del negocio.</li>
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-jitomate" />Un sello por visita y códigos que vencen en segundos: nadie se sella desde su casa.</li>
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-jitomate" />Ves cuántos clientes regresan y cuántos premios se canjean.</li>
+          </ul>
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a href="/demo/cafeteria" className="btn min-h-12 rounded-full bg-jitomate px-7 text-[16px] text-ink hover:bg-white">
+              Pruébala en un ejemplo
+            </a>
+            <p className="text-[14px] text-white/60">Incluida en el plan {planName}.</p>
+          </div>
+        </In>
+        <In delay={0.15} className="flex justify-center lg:justify-end">
+          <ClubDemo />
         </In>
       </div>
     </section>

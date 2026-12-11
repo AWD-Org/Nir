@@ -5,7 +5,8 @@ import "@fontsource-variable/schibsted-grotesk";
 import Link from "next/link";
 import { Header } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
-import { Card, Closing, Faq, Panel, Steps, Templates } from "@/components/landing/sections";
+import { Card, Closing, Club, Faq, Panel, Steps, Templates } from "@/components/landing/sections";
+import { CLUB } from "@/lib/domain/club";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
 import { MotionProvider } from "@/components/motion/reveal";
 import { Wordmark } from "@/components/ui/logo";
@@ -16,6 +17,7 @@ const FAQ = [
   { q: "¿Funciona con cualquier celular?", a: "El NFC funciona en iPhone XS o posterior y en Android con NFC. Para el resto, cada tarjeta trae un QR de respaldo." },
   { q: "¿Puedo cambiar precios yo mismo?", a: "Sí. Desde tu celular cambias precios, marcas agotados, subes fotos y ajustas tu página. Se actualiza en segundos." },
   { q: "¿Qué pasa si se pierde una tarjeta?", a: "La desactivamos al instante para que deje de funcionar y te hacemos una de reposición." },
+  { q: "¿Qué es la tarjeta de la casa?", a: `Una tarjeta de sellos en tu página: tus clientes juntan un sello por visita y se llevan el premio que tú eliges. Tu equipo la sella escaneando su código. Viene en el plan ${CLUB.planName}.` },
   { q: "¿Ustedes filtran las reseñas?", a: "No. El botón de reseña se muestra igual a todos tus comensales, como pide Google." },
 ];
 
@@ -54,6 +56,9 @@ export default function Landing() {
           </div>
           <div className="cv-auto">
             <Panel />
+          </div>
+          <div className="cv-auto">
+            <Club planName={CLUB.planName} />
           </div>
           <div className="cv-auto">
             <Card />

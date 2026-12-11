@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { FieldValue, type Transaction } from "firebase-admin/firestore";
 import { cookies } from "next/headers";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
-import { addStamp, businessDay, CLUB, formatCardToken, parseCardToken, pinFromBytes, publicClub, shortName, stampWait } from "@/lib/domain/club";
+import { addStamp, businessDay, CLUB, formatCardToken, parseCardToken, pinFromBytes, pinPaused, publicClub, shortName, stampWait } from "@/lib/domain/club";
 import { dayKey } from "@/lib/domain/dates";
 import type { ClubCoupon, ClubMember, PublicClub, Tenant } from "@/lib/domain/types";
 import { col, fromFs, getTenant, nowTs } from "./db";
@@ -70,6 +70,8 @@ interface Secrets {
   key: string;
   scannerHash: string | null;
   pinSalt: number;
+  /** Intentos fallidos de PIN del día en todo el negocio. */
+  pinFails?: { day: string; n: number } | null;
 }
 
 async function secrets(tenantId: string, tx?: Transaction): Promise<Secrets> {
@@ -111,7 +113,30 @@ export async function dayPin(tenantId: string, now = new Date()) {
 
 export async function rotatePin(tenantId: string) {
   await secrets(tenantId);
-  await col.clubSecrets().doc(tenantId).update({ pinSalt: FieldValue.increment(1) });
+  // PIN nuevo: también se reanuda si estaba pausado por intentos fallidos.
+  await col.clubSecrets().doc(tenantId).update({ pinSalt: FieldValue.increment(1), pinFails: null });
+}
+
+export async function pinStatus(tenantId: string, now = new Date()) {
+  const s = await secrets(tenantId);
+  return { paused: pinPaused(s.pinFails, now) };
+}
+
+/**
+ * Revisa el PIN escrito. Si el negocio ya acumuló demasiados intentos fallidos hoy, el PIN queda pausado
+ * (solo sirve el escáner) hasta que el dueño lo cambie o empiece otro día.
+ */
+async function checkPin(tenantId: string, pin: string, now: Date): Promise<boolean> {
+  const s = await secrets(tenantId);
+  if (pinPaused(s.pinFails, now)) throw new ClubError("El PIN está pausado por muchos intentos equivocados. Pide que escaneen tu código.", 429);
+  const good = pinFromBytes(hmac(s.key, `pin:${businessDay(now)}:${s.pinSalt}`));
+  const ok = /^\d{4}$/.test(pin) && sameSig(pin, good);
+  if (!ok) {
+    const day = businessDay(now);
+    const n = s.pinFails?.day === day ? s.pinFails.n + 1 : 1;
+    await col.clubSecrets().doc(tenantId).update({ pinFails: { day, n } });
+  }
+  return ok;
 }
 
 /** Enlace del escáner: un token largo que vive solo en el celular del negocio; aquí se guarda su hash. */
@@ -283,8 +308,11 @@ export async function stampFromScanner(tenantId: string, raw: string, now = new 
 export async function stampWithPin(tenantId: string, uid: string, pin: string, now = new Date()) {
   const { club } = await clubTenant(tenantId);
   const ref = col.clubMembers().doc(memberId(tenantId, uid));
-  const good = await dayPin(tenantId, now);
-  const ok = /^\d{4}$/.test(pin) && sameSig(pin, good);
+  // El candado por cliente va primero: con la tarjeta bloqueada ni siquiera se revisa el PIN.
+  const pre = await ref.get();
+  const lockedPre = pre.exists && pre.data()!.pinLockedUntil ? pre.data()!.pinLockedUntil.toDate() : null;
+  if (lockedPre && lockedPre > now) throw new ClubError("Demasiados intentos. Espera unos minutos o pide que escaneen tu código.", 429);
+  const ok = await checkPin(tenantId, pin, now);
   return adminDb().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new ClubError("Primero empieza tu tarjeta.", 404);
@@ -321,8 +349,7 @@ export async function redeemWithPin(tenantId: string, uid: string, couponId: str
   if (!snap.exists) throw new ClubError("Primero empieza tu tarjeta.", 404);
   const locked = snap.data()!.pinLockedUntil?.toDate?.() as Date | undefined;
   if (locked && locked > now) throw new ClubError("Demasiados intentos. Espera unos minutos o pide que escaneen tu código.", 429);
-  const good = await dayPin(tenantId, now);
-  if (!/^\d{4}$/.test(pin) || !sameSig(pin, good)) {
+  if (!(await checkPin(tenantId, pin, now))) {
     const fails = ((snap.data()!.pinFails as number) ?? 0) + 1;
     await ref.update(fails >= CLUB.pinMaxFails ? { pinFails: 0, pinLockedUntil: new Date(now.getTime() + CLUB.pinLockMinutes * 60_000) } : { pinFails: fails });
     throw new ClubError(fails >= CLUB.pinMaxFails ? "Demasiados intentos. Espera 15 minutos." : "Ese PIN no es el de hoy.", 400);

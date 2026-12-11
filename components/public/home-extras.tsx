@@ -86,6 +86,8 @@ export function Announcements({
   displayClass,
   preview,
   onOpenItem,
+  onSeen,
+  onTap,
 }: {
   items: Announcement[];
   products: Record<string, PublicItem>;
@@ -94,11 +96,20 @@ export function Announcements({
   /** En la vista previa del panel se ven todos los avisos encendidos, sin importar la hora. */
   preview: boolean;
   onOpenItem: (id: string) => void;
+  /** Estadísticas: el aviso se mostró / se tocó (solo en la página real). */
+  onSeen?: (id: string) => void;
+  onTap?: (id: string) => void;
 }) {
   const now = useNow();
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const shown = items.filter((a) => (preview ? a.enabled : now ? announcementLive(a, now) : always(a)));
+  // Cada aviso en pantalla cuenta una vista por visita (el contador ignora las repetidas).
+  const shownIds = shown.map((a) => a.id).join(",");
+  useEffect(() => {
+    if (!onSeen) return;
+    for (const id of shownIds.split(",").filter(Boolean)) onSeen(id);
+  }, [shownIds]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!shown.length) return null;
   const many = shown.length > 1;
   const radius = "min(var(--radius), 20px)";
@@ -165,7 +176,10 @@ export function Announcements({
           );
           const cls = `anim-rise block text-left ${many ? "w-[86%] shrink-0 snap-start" : "w-full"}`;
           return item ? (
-            <button key={a.id} type="button" onClick={() => onOpenItem(item.id)} className={`${cls} transition-transform active:scale-[0.99]`} style={{ "--i": i + 1 } as React.CSSProperties}>
+            <button key={a.id} type="button" onClick={() => {
+                onTap?.(a.id);
+                onOpenItem(item.id);
+              }} className={`${cls} transition-transform active:scale-[0.99]`} style={{ "--i": i + 1 } as React.CSSProperties}>
               {content}
             </button>
           ) : (

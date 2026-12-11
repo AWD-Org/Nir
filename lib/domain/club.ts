@@ -16,6 +16,9 @@ export const CLUB = {
   pinLength: 4,
   pinMaxFails: 5,
   pinLockMinutes: 15,
+  /** Intentos fallidos de PIN en todo el negocio en un día: al llegar, el PIN se pausa hasta cambiarlo o hasta mañana
+   *  (frena a quien abre muchas cuentas para adivinarlo). */
+  pinTenantMaxFails: 40,
   /** El día del negocio cambia a las 6:00 (una cantina que cierra a las 2:00 sigue en el mismo día). */
   dayStartsAtHour: 6,
 } as const;
@@ -100,4 +103,9 @@ export function inSentence(reward: string): string {
   const r = reward.trim();
   const first = r.split(/\s+/)[0] ?? "";
   return LEADING.has(first.toLowerCase()) ? r.charAt(0).toLowerCase() + r.slice(1) : r;
+}
+
+/** ¿El PIN del negocio está pausado hoy por demasiados intentos fallidos? */
+export function pinPaused(fails: { day: string; n: number } | null | undefined, now = new Date()): boolean {
+  return !!fails && fails.day === businessDay(now) && fails.n >= CLUB.pinTenantMaxFails;
 }

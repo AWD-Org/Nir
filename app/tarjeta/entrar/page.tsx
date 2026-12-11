@@ -12,7 +12,7 @@ type Props = { searchParams: Promise<{ n?: string; via?: string }> };
 
 export default async function Page({ searchParams }: Props) {
   const { n, via } = await searchParams;
-  const info = n ? await resolveSlug(n.toLowerCase()) : null;
+  const info = n && /^[a-z0-9-]{3,40}$/i.test(n) ? await resolveSlug(n.toLowerCase()) : null;
   const page = info ? await getPublicPage(info.tenantId) : null;
   if (!info || !page || !isPublic(page.status) || !page.club) notFound();
   return (

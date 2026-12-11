@@ -85,8 +85,8 @@ export function Hero({ kitUrl }: { kitUrl: string }) {
                 Pedir mi kit
               </a>
             </Magnetic>
-            <a href="#plantillas" className="btn min-h-12 rounded-full border border-white/35 px-7 text-[16px] text-white hover:border-white">
-              Ver cómo se ve
+            <a href="/demo" className="btn min-h-12 rounded-full border border-white/35 px-7 text-[16px] text-white hover:border-white">
+              Ver ejemplos
             </a>
           </div>
           <p className="mt-5 text-[13px] text-white/60">Para restaurantes, bares, cafeterías y panaderías.</p>

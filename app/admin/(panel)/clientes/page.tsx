@@ -5,7 +5,7 @@ import "@fontsource-variable/schibsted-grotesk";
 import { ClubPanel, ClubLocked } from "@/components/admin/club-panel";
 import { clubEnabled, DEFAULT_CLUB, CLUB } from "@/lib/domain/club";
 import { SALES_EMAIL } from "@/lib/domain/links";
-import { clubOverview, dayPin, scannerInfo } from "@/lib/server/club";
+import { clubOverview, dayPin, pinStatus, scannerInfo } from "@/lib/server/club";
 import { requireOwner } from "@/lib/server/session";
 
 export const metadata = { title: "Clientes frecuentes" };
@@ -17,7 +17,7 @@ export default async function Page() {
   if (!clubEnabled(tenant)) {
     return <ClubLocked plan={CLUB.planName} business={tenant.name} theme={tenant.theme} email={SALES_EMAIL} />;
   }
-  const [overview, pin, scanner] = await Promise.all([clubOverview(tenant.id), dayPin(tenant.id), scannerInfo(tenant.id)]);
+  const [overview, pin, scanner, pinState] = await Promise.all([clubOverview(tenant.id), dayPin(tenant.id), scannerInfo(tenant.id), pinStatus(tenant.id)]);
   return (
     <ClubPanel
       business={tenant.name}
@@ -25,6 +25,7 @@ export default async function Page() {
       initial={{ ...DEFAULT_CLUB, ...tenant.club }}
       overview={overview}
       pin={pin}
+      pinPaused={pinState.paused}
       scanner={scanner}
       canEdit={ctx.can("page") && !ctx.readOnly}
       readOnly={ctx.readOnly}

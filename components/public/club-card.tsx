@@ -30,6 +30,8 @@ interface Props {
 
 const SAMPLE: Me = { signedIn: true, name: "Ana R.", member: { stamps: 3, visits: 2, rewards: 0, nextStampAt: null, coupons: [], token: "NIR-EJEMPLO", tokenExp: 0 } };
 const POLL_MS = 4000;
+/** Después de 5 minutos con la tarjeta abierta se deja de consultar (el código se renueva con un toque). */
+const POLL_FOR_MS = 5 * 60_000;
 const R = "min(var(--radius), 22px)";
 const time = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
 
@@ -257,20 +259,35 @@ function ClubSheet({
   }, []);
 
   // Mientras la tarjeta está abierta, se revisa cada pocos segundos (renueva el QR y ve los sellos).
+  // A los 5 minutos se pausa para no gastar consultas con el celular olvidado en la mesa.
+  const openedAt = useRef(Date.now());
+  const [idle, setIdle] = useState(false);
+  const hasMember = !!member;
   useEffect(() => {
-    if (sample || !member) return;
+    if (sample || !hasMember || idle) return;
     let stop = false;
     const tick = async () => {
       if (stop || document.hidden) return;
+      if (Date.now() - openedAt.current > POLL_FOR_MS) return setIdle(true);
       const d = await refresh();
       if (d?.signedIn) notice(d.member);
     };
     const id = window.setInterval(tick, POLL_MS);
+    // Al volver a la pestaña, el código se renueva de inmediato.
+    const onVisible = () => document.visibilityState === "visible" && void tick();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop = true;
       window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [sample, member, refresh, notice]);
+  }, [sample, hasMember, idle, refresh, notice]);
+  const wake = async () => {
+    openedAt.current = Date.now();
+    setIdle(false);
+    const d = await refresh();
+    if (d?.signedIn) notice(d.member);
+  };
 
   const join = async () => {
     setBusy(true);
@@ -406,7 +423,7 @@ function ClubSheet({
                 </div>
               ))}
 
-              <QrBlock token={member.token} sample={sample} />
+              <QrBlock token={member.token} sample={sample} idle={idle} onWake={wake} />
               <p className="mt-3 text-center text-[15px] text-[var(--muted)]">
                 {member.nextStampAt
                   ? `Ya tienes el sello de esta visita. El siguiente, después de las ${time(member.nextStampAt)}.`
@@ -443,7 +460,7 @@ function ClubSheet({
 
 /* ---------- Código QR del comensal ---------- */
 
-function QrBlock({ token, sample }: { token: string; sample: boolean }) {
+function QrBlock({ token, sample, idle, onWake }: { token: string; sample: boolean; idle: boolean; onWake: () => void }) {
   const [svg, setSvg] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -459,6 +476,14 @@ function QrBlock({ token, sample }: { token: string; sample: boolean }) {
       <div className="aspect-square w-full" aria-label="Tu código para el mesero" role="img" dangerouslySetInnerHTML={svg ? { __html: svg } : undefined} />
       {sample && (
         <span className="absolute inset-x-0 bottom-1/2 translate-y-1/2 bg-black/75 py-1 text-center text-[13px] font-semibold text-white">Ejemplo</span>
+      )}
+      {idle && (
+        <button type="button" onClick={onWake} className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/92 text-[16px] font-semibold text-[#111]" style={{ borderRadius: R }}>
+          <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" />
+          </svg>
+          Toca para renovar tu código
+        </button>
       )}
     </div>
   );

@@ -96,6 +96,7 @@ export function ClubPanel({
   initial,
   overview,
   pin: initialPin,
+  pinPaused = false,
   scanner,
   canEdit,
   readOnly,
@@ -105,6 +106,7 @@ export function ClubPanel({
   initial: ClubConfig;
   overview: Overview;
   pin: string;
+  pinPaused?: boolean;
   scanner: { active: boolean; createdAt: string | null };
   canEdit: boolean;
   readOnly: boolean;
@@ -211,7 +213,7 @@ export function ClubPanel({
             {!canEdit && !readOnly && <p className="mt-4 text-[14px] text-ink-2">Solo el dueño (o quien tenga permiso de editar la página) cambia la tarjeta.</p>}
           </section>
 
-          <Operations pin={initialPin} scanner={scanner} disabled={readOnly} />
+          <Operations pin={initialPin} paused={pinPaused} scanner={scanner} disabled={readOnly} />
 
           {/* Clientes */}
           <section className="panel anim-rise p-3.5 sm:p-5" aria-labelledby="club-list">
@@ -272,8 +274,9 @@ function Tile({ label, value, hint }: { label: string; value: React.ReactNode; h
 
 /* ---------- Escáner y PIN ---------- */
 
-function Operations({ pin: initialPin, scanner, disabled }: { pin: string; scanner: { active: boolean; createdAt: string | null }; disabled: boolean }) {
+function Operations({ pin: initialPin, paused: initialPaused, scanner, disabled }: { pin: string; paused: boolean; scanner: { active: boolean; createdAt: string | null }; disabled: boolean }) {
   const [pin, setPin] = useState(initialPin);
+  const [paused, setPaused] = useState(initialPaused);
   const [active, setActive] = useState(scanner.active);
   const [link, setLink] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -308,6 +311,7 @@ function Operations({ pin: initialPin, scanner, disabled }: { pin: string; scann
       const r = await changePin();
       if (!r.ok || !r.data) return void toast.error(r.ok ? "No se pudo cambiar." : r.error);
       setPin(r.data.pin);
+      setPaused(false);
       toast.success("PIN nuevo. El anterior ya no sirve.");
     });
 
@@ -373,7 +377,13 @@ function Operations({ pin: initialPin, scanner, disabled }: { pin: string; scann
           <p className="num mt-2 text-[40px] font-medium leading-none tracking-[0.18em]" aria-label={`PIN ${pin.split("").join(" ")}`}>
             {pin}
           </p>
-          <p className="mt-2 text-[13px] text-ink-2">Cambia solo cada día a las 6:00. Dáselo solo a tu equipo.</p>
+          {paused ? (
+            <p className="mt-2 rounded-lg bg-bad-tint px-2.5 py-2 text-[13px] text-bad" role="alert">
+              Pausado: hubo muchos intentos equivocados hoy. Cámbialo para volver a usarlo; mientras, usen el escáner.
+            </p>
+          ) : (
+            <p className="mt-2 text-[13px] text-ink-2">Cambia solo cada día a las 6:00. Dáselo solo a tu equipo.</p>
+          )}
           <button type="button" className="btn-ghost mt-2 -ml-2.5" onClick={rotate} disabled={busy || disabled}>
             <RefreshCw className="h-4 w-4" /> Cambiar ahora
           </button>

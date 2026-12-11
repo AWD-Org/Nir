@@ -4,6 +4,7 @@ import { SegmentedLinks } from "@/components/ui/segmented";
 import { BUTTON_LABELS, SOCIAL_LABELS } from "@/lib/domain/constants";
 import { lastDayKeys } from "@/lib/domain/dates";
 import { summarize } from "@/lib/domain/stats";
+import { promoTag } from "@/lib/domain/promotions";
 import type { ButtonKey, SocialKey } from "@/lib/domain/types";
 import { getStats } from "@/lib/server/db";
 import { requireOwner } from "@/lib/server/session";
@@ -35,6 +36,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         <Tile label="Personas (aprox.)" value={<CountUp value={s.people} />} />
         <Tile label="Por tarjeta (NFC + QR)" value={<CountUp value={s.bySource.nfc + s.bySource.qr} />} />
         <Tile label="Hora más fuerte" value={s.total ? `${String(peak).padStart(2, "0")}:00` : "—"} />
+      </StaggerItem>
+
+      <StaggerItem as="section" className="panel p-3.5">
+        <h2 className="font-semibold">Avisos y promociones</h2>
+        <p className="mt-1 text-[14px] text-ink-2">Vistas: cuántas veces se mostró a alguien. Toques: cuántos lo abrieron para ver el producto.</p>
+        <Highlights
+          rows={[
+            ...[...new Set([...(tenant.announcements ?? []).map((a) => a.id), ...Object.keys(s.ann)])].map((id) => {
+              const a = tenant.announcements?.find((x) => x.id === id);
+              return { id: `a-${id}`, kind: "Aviso", name: a ? a.title || "Aviso sin título" : "Aviso que ya borraste", gone: !a, ...(s.ann[id] ?? { v: 0, t: 0 }) };
+            }),
+            ...[...new Set([...(tenant.promotions ?? []).map((p) => p.id), ...Object.keys(s.promo)])].map((id) => {
+              const p = tenant.promotions?.find((x) => x.id === id);
+              return { id: `p-${id}`, kind: "Promoción", name: p ? (p.title ? `${p.title} · ${promoTag(p)}` : promoTag(p)) : "Promoción que ya borraste", gone: !p, ...(s.promo[id] ?? { v: 0, t: 0 }) };
+            }),
+          ]}
+        />
       </StaggerItem>
 
       <StaggerItem as="section" className="panel p-3.5">
@@ -86,6 +104,38 @@ function Tile({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="panel p-3.5">
       <p className="truncate text-[13px] text-ink-2 sm:text-sm">{label}</p>
       <p className="num mt-1 text-[24px] font-medium leading-none sm:text-[30px]">{value}</p>
+    </div>
+  );
+}
+
+function Highlights({ rows }: { rows: { id: string; kind: string; name: string; gone: boolean; v: number; t: number }[] }) {
+  const list = rows.filter((r) => !r.gone || r.v || r.t).sort((a, b) => b.v - a.v || b.t - a.t);
+  if (!list.length) return <p className="mt-3 text-[15px] text-ink-2">Aún no tienes avisos ni promociones. Créalos en Página y en Carta; aquí verás cuánta gente los ve y los toca.</p>;
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full min-w-[420px] text-left text-[15px]">
+        <thead className="text-[13px] text-ink-2">
+          <tr className="border-b border-line">
+            <th className="py-2 pr-3 font-medium">Nombre</th>
+            <th className="py-2 pr-3 text-right font-medium">Vistas</th>
+            <th className="py-2 pr-3 text-right font-medium">Toques</th>
+            <th className="py-2 text-right font-medium">De cada 100</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((r) => (
+            <tr key={r.id} className="border-b border-line last:border-0">
+              <td className="py-2.5 pr-3">
+                <span className={r.gone ? "text-ink-2" : "font-medium"}>{r.name}</span>
+                <span className="ml-2 text-[13px] text-ink-3">{r.kind}</span>
+              </td>
+              <td className="num py-2.5 pr-3 text-right">{r.v}</td>
+              <td className="num py-2.5 pr-3 text-right">{r.t}</td>
+              <td className="num py-2.5 text-right text-ink-2">{r.v ? `${Math.round((r.t / r.v) * 100)}` : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

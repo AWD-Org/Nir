@@ -77,3 +77,28 @@ describe("premio a media frase", () => {
     expect(inSentence("Mezcal Montelobos")).toBe("Mezcal Montelobos");
   });
 });
+
+describe("PIN pausado por intentos del negocio", () => {
+  it("se pausa al llegar al tope del día y se reanuda al día siguiente", async () => {
+    const { pinPaused, businessDay, CLUB } = await import("@/lib/domain/club");
+    const now = new Date("2026-12-11T20:00:00Z");
+    const day = businessDay(now);
+    expect(pinPaused(null, now)).toBe(false);
+    expect(pinPaused({ day, n: CLUB.pinTenantMaxFails - 1 }, now)).toBe(false);
+    expect(pinPaused({ day, n: CLUB.pinTenantMaxFails }, now)).toBe(true);
+    expect(pinPaused({ day: "20000101", n: 999 }, now)).toBe(false);
+  });
+});
+
+describe("estadísticas de avisos y promociones", () => {
+  it("suma vistas y toques por id en el rango", async () => {
+    const { summarize } = await import("@/lib/domain/stats");
+    const base = { tenantId: "t", visits: 0, byHour: {}, byTable: {}, bySource: {}, clicks: {}, social: {} };
+    const s = summarize(["20261210", "20261211"], [
+      { ...base, date: "20261210", ann: { a1: { v: 5, t: 1 } }, promo: { p1: { v: 3 } } },
+      { ...base, date: "20261211", ann: { a1: { v: 2, t: 2 }, a2: { v: 1 } } },
+    ]);
+    expect(s.ann).toEqual({ a1: { v: 7, t: 3 }, a2: { v: 1, t: 0 } });
+    expect(s.promo).toEqual({ p1: { v: 3, t: 0 } });
+  });
+});

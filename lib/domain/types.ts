@@ -301,6 +301,11 @@ export interface DayStats {
   bySource: Partial<Record<Source, number>>;
   clicks: Partial<Record<ButtonKey, number>>;
   social: Partial<Record<SocialKey, number>>;
+  /** Avisos y promociones por id: v = vistas, t = toques. */
+  ann?: Record<string, { v?: number; t?: number }>;
+  promo?: Record<string, { v?: number; t?: number }>;
+  /** Tarjeta de la casa. */
+  club?: { joins?: number; stamps?: number; rewards?: number; redeems?: number };
 }
 
 export interface AuditEntry {

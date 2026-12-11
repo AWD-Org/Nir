@@ -127,6 +127,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
   return (
     <ThemeVars.Provider value={style}>
     <External.Provider value={onExternal ?? null}>
+    <TrackCtx.Provider value={tracker}>
     <div ref={rootRef} style={style} className="anim-fade min-h-full w-full overflow-x-clip" data-template={theme.template.id}>
       {mode === "live" && (
         // El navegador del celular pinta su barra superior, la inferior y el rebote del scroll con el fondo del documento.
@@ -143,6 +144,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
         {view === "wifi" && <WifiSection page={page} displayClass={displayClass} back={() => go("home")} />}
       </div>
     </div>
+    </TrackCtx.Provider>
     </External.Provider>
     </ThemeVars.Provider>
   );
@@ -227,6 +229,8 @@ function Home({
             displayClass={displayClass}
             preview={!live}
             onOpenItem={openItem}
+            onSeen={(id) => tracker.ann(id, "v")}
+            onTap={(id) => tracker.ann(id, "t")}
           />
         )}
 
@@ -438,12 +442,15 @@ function MenuSection({
   const [detail, setDetail] = useState<PublicItem | null>(null);
   // En la página real, la ficha ocupa un paso del historial: el botón "atrás" del celular la cierra
   // en lugar de sacar al comensal de la carta.
+  const track = useContext(TrackCtx);
   const openDetail = useCallback(
     (i: PublicItem) => {
+      const p = promoOf(i);
+      if (p) track?.promo(p.id, "t");
       if (mode === "live" && !history.state?.nirDetail) history.pushState({ nirDetail: true, nirSearch: !!history.state?.nirSearch }, "", location.hash || "#carta");
       setDetail(i);
     },
-    [mode],
+    [mode, track],
   );
   const closeDetail = useCallback(() => {
     if (mode === "live" && history.state?.nirDetail) history.back();
@@ -1010,6 +1017,12 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
  */
 function PromoStrip({ cat, displayClass, img, onOpen }: { cat: PublicCategory; displayClass: string; img: Img; onOpen: (i: PublicItem) => void }) {
   const single = cat.items.length === 1;
+  // Cada promoción vigente cuenta una vista por visita cuando se abre la carta.
+  const track = useContext(TrackCtx);
+  const ids = [...new Set(cat.items.map((i) => promoOf(i)?.id).filter(Boolean))].join(",");
+  useEffect(() => {
+    for (const id of ids.split(",").filter(Boolean)) track?.promo(id, "v");
+  }, [ids, track]);
   // Si alguna tiene foto, las que no tienen llevan un bloque del mismo alto con la etiqueta en grande;
   // si ninguna tiene, todas son tarjetas compactas de texto.
   const photoOf = (i: PublicItem) => i.imageId ?? promoOf(i)?.imageId ?? null;
@@ -1525,10 +1538,19 @@ function WifiSection({ page, displayClass, back }: { page: PublicPage; displayCl
 interface Tracker {
   click: (k: ButtonKey) => void;
   social: (k: SocialKey) => void;
+  /** Avisos y promociones: "v" se vio (una vez por visita), "t" se tocó. */
+  ann: (id: string, kind: "v" | "t") => void;
+  promo: (id: string, kind: "v" | "t") => void;
 }
 
+/** El contador llega a la carta y a los avisos sin pasarlo de mano en mano. */
+const TrackCtx = createContext<Tracker | null>(null);
+
 function useTracker(slug: string, enabled: boolean): Tracker {
-  const state = useRef({ visit: false, person: false, clicks: {} as Record<string, number>, social: {} as Record<string, number> });
+  type Counts = Record<string, { v?: number; t?: number }>;
+  const state = useRef({ visit: false, person: false, clicks: {} as Record<string, number>, social: {} as Record<string, number>, ann: {} as Counts, promo: {} as Counts });
+  // Lo ya visto en esta visita no se vuelve a contar como vista.
+  const seen = useRef(new Set<string>());
 
   useEffect(() => {
     if (!enabled) return;
@@ -1552,10 +1574,10 @@ function useTracker(slug: string, enabled: boolean): Tracker {
     }
     const flush = () => {
       const s = state.current;
-      if (!s.visit && !s.person && !Object.keys(s.clicks).length && !Object.keys(s.social).length) return;
-      const body = JSON.stringify({ slug, visit: s.visit, person: s.person, clicks: s.clicks, social: s.social });
+      if (!s.visit && !s.person && !Object.keys(s.clicks).length && !Object.keys(s.social).length && !Object.keys(s.ann).length && !Object.keys(s.promo).length) return;
+      const body = JSON.stringify({ slug, visit: s.visit, person: s.person, clicks: s.clicks, social: s.social, ann: s.ann, promo: s.promo });
       // Se envía lo acumulado y se reinicia, para no contar dos veces si el comensal regresa.
-      state.current = { visit: false, person: false, clicks: {}, social: {} };
+      state.current = { visit: false, person: false, clicks: {}, social: {}, ann: {}, promo: {} };
       if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
         fetch("/api/track", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
       }
@@ -1569,6 +1591,11 @@ function useTracker(slug: string, enabled: boolean): Tracker {
     };
   }, [slug, enabled]);
 
+  const mark = (key: string) => {
+    if (seen.current.has(key)) return false;
+    seen.current.add(key);
+    return true;
+  };
   return useMemo(
     () => ({
       click: (k) => {
@@ -1578,6 +1605,18 @@ function useTracker(slug: string, enabled: boolean): Tracker {
       social: (k) => {
         if (!enabled) return;
         state.current.social[k] = (state.current.social[k] ?? 0) + 1;
+      },
+      ann: (id, kind) => {
+        if (!enabled) return;
+        if (kind === "v" && !mark(`a:${id}`)) return;
+        const c = (state.current.ann[id] ??= {});
+        c[kind] = (c[kind] ?? 0) + 1;
+      },
+      promo: (id, kind) => {
+        if (!enabled) return;
+        if (kind === "v" && !mark(`p:${id}`)) return;
+        const c = (state.current.promo[id] ??= {});
+        c[kind] = (c[kind] ?? 0) + 1;
       },
     }),
     [enabled],
