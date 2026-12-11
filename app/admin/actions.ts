@@ -128,7 +128,7 @@ const tenantRef = (id: string) => col.tenants().doc(id);
 
 /* ---------- Página: datos, enlaces, Wi-Fi, botones, diseño ---------- */
 
-export async function saveProfile(input: { name: string; phone: string; address: string; hours: string }) {
+export async function saveProfile(input: { name: string; phone: string; address: string; hours?: string }) {
   return run(async () => {
     const ctx = await ownerForAction("page");
     const p = profileSchema.safeParse(input);
@@ -136,7 +136,6 @@ export async function saveProfile(input: { name: string; phone: string; address:
     const update: Record<string, unknown> = {
       "profile.phone": p.data.phone,
       "profile.address": p.data.address,
-      "profile.hours": p.data.hours,
       updatedAt: nowTs(),
     };
     if (p.data.name !== ctx.tenant.name) {
@@ -177,8 +176,20 @@ export async function saveSchedule(input: unknown) {
     const ctx = await ownerForAction("page");
     const p = scheduleSchema.safeParse(input);
     if (!p.success) throw new ActionError(firstIssue(p.error));
-    await tenantRef(ctx.tenant.id).update({ "profile.schedule": p.data, updatedAt: nowTs() });
+    // El horario por día reemplaza al texto escrito a mano (ya no se edita en ningún lado).
+    const update: Record<string, unknown> = { "profile.schedule": p.data, updatedAt: nowTs() };
+    if (p.data) update["profile.hours"] = "";
+    await tenantRef(ctx.tenant.id).update(update);
     await afterChange(ctx, "schedule");
+  });
+}
+
+/** Quita el horario escrito a mano de cuentas anteriores al horario por día. */
+export async function clearHoursText() {
+  return run(async () => {
+    const ctx = await ownerForAction("page");
+    await tenantRef(ctx.tenant.id).update({ "profile.hours": "", updatedAt: nowTs() });
+    await afterChange(ctx, "schedule.text");
   });
 }
 

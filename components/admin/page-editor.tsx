@@ -20,7 +20,7 @@ import { announcementWhen, DAY_LABELS, DAY_SHORT, fromRules, hasSchedule, parseH
 import { buildPublicPage } from "@/lib/domain/publish";
 import type { Announcement, ButtonConfig, DayKey, MenuDraft, MenuStyle, SocialKey, Tenant, TenantTheme, TimeRange, WeekSchedule } from "@/lib/domain/types";
 import { MENU_STYLES, resolveTheme, TEMPLATE_LIST, TEMPLATES, themeIssues, type ResolvedTheme } from "@/lib/themes";
-import { removeProfileImage, saveAnnouncements, saveButtons, saveLinks, saveProfile, saveSchedule, saveTheme, saveWifi } from "@/app/admin/actions";
+import { clearHoursText, removeProfileImage, saveAnnouncements, saveButtons, saveLinks, saveProfile, saveSchedule, saveTheme, saveWifi } from "@/app/admin/actions";
 import { ImagePicker } from "./image-picker";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -137,7 +137,7 @@ function useDirty<T>(value: T) {
 /* ---------- Datos del negocio ---------- */
 
 function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCards: boolean }) {
-  const v = { name: t.name, phone: t.profile.phone, address: t.profile.address, hours: t.profile.hours };
+  const v = { name: t.name, phone: t.profile.phone, address: t.profile.address };
   const d = useDirty(v);
   const set = (k: keyof typeof v, val: string) =>
     setT((x) => (k === "name" ? { ...x, name: val } : { ...x, profile: { ...x.profile, [k]: val } }));
@@ -264,7 +264,7 @@ function ScheduleSection({ t, setT, readOnly }: SectionProps) {
         const week = rules.length ? fromRules(rules) : null;
         const r = await saveSchedule(week);
         if (r.ok) {
-          setT((x) => ({ ...x, profile: { ...x.profile, schedule: week } }));
+          setT((x) => ({ ...x, profile: { ...x.profile, schedule: week, hours: week ? "" : x.profile.hours } }));
           setSaved(week);
           setRulesState(week ? toRules(week) : []);
         }
@@ -273,12 +273,26 @@ function ScheduleSection({ t, setT, readOnly }: SectionProps) {
     >
       {fromText && !saved && rules.length > 0 ? (
         <p className="rounded-[var(--radius-ctl)] bg-paper px-3 py-2.5 text-[15px] text-ink-2">
-          Lo llenamos con lo que tenías escrito («{t.profile.hours}»). Revísalo y guarda.
+          Lo llenamos con el horario que tenías escrito («{t.profile.hours}»). Revísalo y guarda: este horario lo reemplaza.
         </p>
       ) : !saved && t.profile.hours && rules.length === 0 ? (
-        <p className="rounded-[var(--radius-ctl)] bg-paper px-3 py-2.5 text-[15px] text-ink-2">
-          Hoy tu página muestra «{t.profile.hours}». Agrega tus horarios para que diga si estás abierto.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[var(--radius-ctl)] bg-paper px-3 py-2">
+          <p className="py-1 text-[15px] text-ink-2">Hoy tu página muestra «{t.profile.hours}».</p>
+          {!readOnly && (
+            <button
+              type="button"
+              className="min-h-11 text-sm font-medium text-bad hover:underline"
+              onClick={async () => {
+                const r = await clearHoursText();
+                if (!r.ok) return void toast.error(r.error);
+                setT((x) => ({ ...x, profile: { ...x.profile, hours: "" } }));
+                toast.success("Texto quitado de tu página");
+              }}
+            >
+              Quitar ese texto
+            </button>
+          )}
+        </div>
       ) : null}
 
       {rules.length === 0 ? (

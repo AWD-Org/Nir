@@ -16,7 +16,8 @@ export const profileSchema = z.object({
     }),
   phone: str(30),
   address: str(160),
-  hours: str(160),
+  // El texto de horario ya no se edita aquí (lo reemplaza el horario por día).
+  hours: str(160).optional(),
 });
 
 const handle = str(120).refine((v) => !/\s/.test(v), "Sin espacios");
