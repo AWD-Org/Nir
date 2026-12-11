@@ -57,7 +57,9 @@ export function ImageCropper({
   // Escala para que la foto cubra el marco con zoom 1.
   const base = nat && fw ? Math.max(fw / nat.w, fh / nat.h) : 1;
   // Con allowFit se puede alejar hasta que la foto quepa completa dentro del marco.
-  const minZoom = allowFit && nat && fw ? Math.min(1, Math.min(fw / nat.w, fh / nat.h) / base) : 1;
+  // Logo: se puede alejar más allá de "cabe completo" (hasta 60 %) para que quepa dentro del círculo con aire.
+  const fitZoom = allowFit && nat && fw ? Math.min(1, Math.min(fw / nat.w, fh / nat.h) / base) : 1;
+  const minZoom = allowFit ? fitZoom * 0.6 : 1;
   const scale = base * zoom;
   const iw = nat ? nat.w * scale : 0;
   const ih = nat ? nat.h * scale : 0;
@@ -70,7 +72,7 @@ export function ImageCropper({
   // Al cargar o cambiar el tamaño del marco, centra la foto (el logo empieza completo).
   const reset = () => {
     if (!nat || !fw) return;
-    const z0 = minZoom;
+    const z0 = fitZoom;
     setZoom(z0);
     setPos(clamp({ x: (fw - nat.w * base * z0) / 2, y: (fh - nat.h * base * z0) / 2 }, nat.w * base * z0, nat.h * base * z0));
   };

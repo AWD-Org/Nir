@@ -34,7 +34,7 @@ export function OpenNow({ schedule }: { schedule: WeekSchedule }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panel}
-        className="inline-flex min-h-11 max-w-full items-center gap-2.5 border px-3.5 text-left text-[15px] leading-tight"
+        className="inline-flex min-h-11 max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 border px-3.5 py-1.5 text-left text-[15px] leading-tight"
         style={{ borderColor: "var(--line)", borderRadius: radius }}
       >
         {/* Antes de conocer la hora del celular se ve "Horario" con el mismo alto: la página no brinca. */}
@@ -47,7 +47,7 @@ export function OpenNow({ schedule }: { schedule: WeekSchedule }) {
           }}
         />
         <span className="font-semibold">{status ? (status.open ? "Abierto" : "Cerrado") : "Horario"}</span>
-        {status?.detail && <span className="text-[var(--muted)]">{status.detail}</span>}
+        {status?.detail && <span className="whitespace-nowrap text-[var(--muted)]">{status.detail}</span>}
         <span className="sr-only">. Ver horario de la semana</span>
         <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
           <path d="m6 9 6 6 6-6" />
@@ -120,11 +120,13 @@ export function Announcements({
               {item && (
                 <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[15px] font-semibold" style={{ color: "color-mix(in srgb, var(--accent) 78%, var(--text))" }}>
                   <span>{item.name}</span>
-                  <span aria-hidden className="shrink-0">·</span>
-                  <span className="shrink-0 tabular-nums">{formatPrice(item.variants.length ? Math.min(...item.variants.map((v) => v.priceCents)) : item.priceCents)}</span>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span aria-hidden>·</span>
+                    <span className="tabular-nums">{formatPrice(item.variants.length ? Math.min(...item.variants.map((v) => v.priceCents)) : item.priceCents)}</span>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </span>
                 </p>
               )}
             </div>
