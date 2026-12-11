@@ -2,7 +2,9 @@
 
 import { Working } from "@/components/ui/button";
 import { useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { Crop, ImagePlus, Trash2 } from "lucide-react";
+import { ImageCropper } from "./image-cropper";
+import type { CropRect } from "@/lib/media/compress";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/media/compress";
 import { uploadImage } from "@/app/admin/actions";
@@ -27,11 +29,14 @@ export function ImagePicker({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [local, setLocal] = useState<string | null>(null);
+  // Foto elegida que el dueño está acomodando antes de subirla.
+  const [pending, setPending] = useState<File | null>(null);
+  const aspectRatio = kind === "cover" ? 16 / 9 : 1;
 
-  async function onFile(file: File) {
+  async function onFile(file: File, crop: CropRect) {
     setBusy(true);
     try {
-      const { full, thumb } = await compressImage(file, { square: kind !== "cover" });
+      const { full, thumb } = await compressImage(file, { square: kind !== "cover", crop });
       setLocal(URL.createObjectURL(thumb));
       const fd = new FormData();
       fd.set("kind", kind);
@@ -40,6 +45,7 @@ export function ImagePicker({
       const r = await uploadImage(fd);
       if (!r.ok) throw new Error(r.error);
       onChange(r.data!.imageId);
+      setPending(null);
       toast.success(kind === "item" ? "Foto lista" : "Imagen guardada");
     } catch (e) {
       setLocal(null);
@@ -50,7 +56,27 @@ export function ImagePicker({
     }
   }
 
+  /** Reajusta la foto ya publicada (parte de su versión grande). */
+  async function adjust() {
+    if (!imageId) return;
+    try {
+      const b = await fetch(`/img/${imageId}/full`).then((r) => (r.ok ? r.blob() : Promise.reject()));
+      setPending(new File([b], "foto.webp", { type: b.type || "image/webp" }));
+    } catch {
+      toast.error("No pudimos abrir la foto para ajustarla.");
+    }
+  }
+
   const src = local ?? (imageId ? `/img/${imageId}/${aspect === "wide" ? "full" : "thumb"}` : null);
+
+  if (pending) {
+    return (
+      <div className={aspect === "wide" ? "w-full" : "w-full sm:w-[300px]"}>
+        <span className="label">{label}</span>
+        <ImageCropper file={pending} aspect={aspectRatio} busy={busy} onCancel={() => setPending(null)} onConfirm={(crop) => onFile(pending, crop)} />
+      </div>
+    );
+  }
   const box = aspect === "wide" ? "aspect-[16/9] w-full" : "h-28 w-28";
 
   return (
@@ -71,6 +97,11 @@ export function ImagePicker({
             </span>
           )}
         </button>
+        {src && !disabled && !busy && (imageId || local) && (
+          <button type="button" className="btn-ghost min-h-10 px-3 text-sm" onClick={adjust} disabled={!imageId}>
+            <Crop className="h-4 w-4" /> Ajustar
+          </button>
+        )}
         {src && onRemove && !disabled && (
           <button type="button" className="btn-ghost min-h-10 px-3 text-sm" onClick={() => { setLocal(null); onRemove(); }}>
             <Trash2 className="h-4 w-4" /> Quitar
@@ -84,7 +115,11 @@ export function ImagePicker({
         className="sr-only"
         tabIndex={-1}
         aria-label={`Archivo de ${label.toLowerCase()}`}
-        onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) setPending(f);
+          e.target.value = "";
+        }}
       />
     </div>
   );

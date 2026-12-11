@@ -787,7 +787,20 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
         </div>
         {item.imageId && (
           <div className="px-4">
-            <img src={img(item.imageId, "full")} alt={item.name} className="aspect-[4/3] w-full object-cover" style={{ borderRadius: PHOTO_RADIUS, filter: off ? "grayscale(1)" : undefined }} />
+            {/* Cuadrada, igual que en el ajustador del panel. La miniatura (ya en caché) se ve mientras carga la grande. */}
+            <img
+              src={img(item.imageId, "full")}
+              alt={item.name}
+              decoding="async"
+              className="aspect-square max-h-[55dvh] w-full object-cover"
+              style={{
+                borderRadius: PHOTO_RADIUS,
+                filter: off ? "grayscale(1)" : undefined,
+                backgroundImage: `url(${img(item.imageId, "thumb")})`,
+                backgroundSize: "cover",
+                backgroundColor: "var(--surface)",
+              }}
+            />
           </div>
         )}
         <div className="px-5 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))] pt-4">
@@ -1081,7 +1094,7 @@ function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; ind
           width={88}
           height={88}
           className="h-[88px] w-[88px] shrink-0 object-cover"
-          style={{ borderRadius: "calc(var(--radius) / 2)", filter: off ? "grayscale(1)" : undefined }}
+          style={{ borderRadius: "calc(var(--radius) / 2)", filter: off ? "grayscale(1)" : undefined, background: "var(--surface)" }}
         />
       )}
     </li>

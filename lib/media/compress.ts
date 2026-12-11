@@ -22,14 +22,21 @@ async function loadBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
   }
 }
 
-async function encode(src: ImageBitmap | HTMLImageElement, maxPx: number, maxBytes: number, square: boolean): Promise<Blob> {
-  const sw = src.width;
-  const sh = src.height;
-  let sx = 0, sy = 0, cw = sw, ch = sh;
-  if (square) {
-    const side = Math.min(sw, sh);
-    sx = (sw - side) / 2;
-    sy = (sh - side) / 2;
+/** Recorte en píxeles de la imagen original (lo que el dueño acomodó en el ajustador). */
+export interface CropRect {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+async function encode(src: ImageBitmap | HTMLImageElement, maxPx: number, maxBytes: number, square: boolean, crop?: CropRect): Promise<Blob> {
+  let sx = crop?.sx ?? 0, sy = crop?.sy ?? 0, cw = crop?.sw ?? src.width, ch = crop?.sh ?? src.height;
+  if (square && Math.abs(cw - ch) > 1) {
+    // Cuadrado centrado dentro del recorte (o de la foto completa).
+    const side = Math.min(cw, ch);
+    sx += (cw - side) / 2;
+    sy += (ch - side) / 2;
     cw = ch = side;
   }
   let scale = Math.min(1, maxPx / Math.max(cw, ch));
@@ -57,12 +64,12 @@ async function encode(src: ImageBitmap | HTMLImageElement, maxPx: number, maxByt
  * RF11: redimensiona y convierte a WebP en el navegador, en dos tamaños:
  * completa (1080 px, 150 KB) y miniatura (400 px, 40 KB). Si no cabe, baja la calidad.
  */
-export async function compressImage(file: File, opts: { square?: boolean } = {}) {
+export async function compressImage(file: File, opts: { square?: boolean; crop?: CropRect } = {}) {
   if (!file.type.startsWith("image/")) throw new Error("Elige un archivo de imagen.");
   if (file.size > 25 * 1024 * 1024) throw new Error("La foto pesa más de 25 MB.");
   const src = await loadBitmap(file);
-  const full = await encode(src, LIMITS.fullImagePx, LIMITS.fullImageBytes, !!opts.square);
-  const thumb = await encode(src, LIMITS.thumbImagePx, LIMITS.thumbImageBytes, true);
+  const full = await encode(src, LIMITS.fullImagePx, LIMITS.fullImageBytes, !!opts.square, opts.crop);
+  const thumb = await encode(src, LIMITS.thumbImagePx, LIMITS.thumbImageBytes, true, opts.crop);
   if ("close" in src) src.close();
   return { full, thumb };
 }
