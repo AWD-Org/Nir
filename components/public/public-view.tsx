@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { BUTTON_LABELS, SOCIAL_LABELS, TAGS } from "@/lib/domain/constants";
 import { formatPrice } from "@/lib/domain/money";
@@ -8,6 +8,8 @@ import { socialHref } from "@/lib/domain/publish";
 import type { ButtonKey, MenuStyle, OptionGroup, PublicCategory, PublicItem, PublicPage, SocialKey } from "@/lib/domain/types";
 import { resolveTheme } from "@/lib/themes";
 import { SocialIcon } from "./social-icons";
+import { ThemeVars } from "./theme-vars";
+import { ClubCard } from "./club-card";
 import { Announcements, OpenNow, useNow } from "./home-extras";
 import { applyPromotions, type PromoItem } from "@/lib/domain/promotions";
 import { SITE_URL } from "@/lib/domain/links";
@@ -17,8 +19,6 @@ const HASH: Record<View, string> = { home: "", menu: "#carta", social: "#redes",
 const fromHash = (h: string): View => (h === "#carta" ? "menu" : h === "#redes" ? "social" : h === "#wifi" ? "wifi" : "home");
 const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label]));
 
-/** Colores de la plantilla para lo que se dibuja fuera de la raíz (la ficha del producto). */
-const ThemeVars = createContext<CSSProperties>({});
 
 export const imgSrc = (id: string, size: "thumb" | "full") => `/img/${id}/${size}`;
 
@@ -36,9 +36,11 @@ interface Props {
   open?: { view: View; n: number };
   /** false: no cuenta visitas (páginas de ejemplo). */
   track?: boolean;
+  /** Tarjeta de la casa de muestra (páginas de ejemplo): sin cuenta ni red. */
+  clubSample?: boolean;
 }
 
-export function PublicView({ page, mode = "live", resolveImage, forceView, highlight, open, track = true }: Props) {
+export function PublicView({ page, mode = "live", resolveImage, forceView, highlight, open, track = true, clubSample = false }: Props) {
   const theme = useMemo(() => resolveTheme(page.theme), [page.theme]);
   const [ownView, setView] = useState<View>("home");
   const view = mode === "preview" && forceView ? forceView : ownView;
@@ -125,7 +127,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
       )}
       <div key={view} className={`mx-auto flex min-h-dvh w-full max-w-[480px] flex-col ${anim}`}>
         {view === "home" && (
-          <Home page={page} displayClass={displayClass} img={img} go={go} openItem={openItem} tracker={tracker} template={theme.template.id} live={mode === "live"} highlight={highlight} />
+          <Home page={page} displayClass={displayClass} img={img} go={go} openItem={openItem} tracker={tracker} template={theme.template.id} live={mode === "live"} highlight={highlight} clubSample={clubSample || mode !== "live"} />
         )}
         {view === "menu" && (
           <MenuSection page={page} displayClass={displayClass} img={img} back={() => go("home")} mode={mode} focusItem={focusItem} onFocused={() => setFocusItem(null)} />
@@ -150,6 +152,7 @@ function Home({
   template,
   live,
   highlight,
+  clubSample,
 }: {
   page: PublicPage;
   displayClass: string;
@@ -160,6 +163,7 @@ function Home({
   template: string;
   live: boolean;
   highlight?: ButtonKey;
+  clubSample: boolean;
 }) {
   const hasCover = !!page.coverImageId;
   const logoAspect = page.logoImageId ? Math.min(3, Math.max(0.75, page.logoAspect ?? 1)) : 1;
@@ -228,6 +232,7 @@ function Home({
             <p className="text-[16px] text-[var(--muted)]">Este negocio todavía no configura su página.</p>
           )}
         </nav>
+        {page.club && <ClubCard club={page.club} tenantId={page.tenantId} slug={page.slug} business={page.name} displayClass={displayClass} sample={clubSample} />}
 
         <footer className="mt-auto pt-10 text-[15px] leading-relaxed text-[var(--muted)]">
           {page.profile.address && <p>{page.profile.address}</p>}

@@ -1,3 +1,4 @@
+import { publicClub } from "./club";
 import { announcementExpired, hasSchedule } from "./schedule";
 import type { ButtonKey, MenuDraft, PublicPage, SocialKey, Tenant } from "./types";
 
@@ -84,6 +85,7 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
     announcements,
     promotions,
     menu: { categories: buttons.includes("menu") ? categories : [] },
+    club: publicClub(t),
     publishedAt: now.toISOString(),
   };
 }

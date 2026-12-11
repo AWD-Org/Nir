@@ -18,7 +18,7 @@ export const LIMITS = {
   thumbImagePx: 400,
 } as const;
 
-export const TERMS_VERSION = "2026-11";
+export const TERMS_VERSION = "2026-12";
 export const TIMEZONE = "America/Mexico_City";
 
 export const DEFAULT_BUTTONS: ButtonConfig[] = [

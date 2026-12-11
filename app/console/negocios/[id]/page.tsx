@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { AuditTable } from "@/components/console/audit-table";
 import { MenuImport } from "@/components/admin/menu-import";
-import { CardsPanel, DeliveryForm, PaymentForm, RenameForm, SlugForm, StatusActions, type Similar } from "@/components/console/tenant-panels";
+import { CardsPanel, DeliveryForm, FeaturesPanel, PaymentForm, RenameForm, SlugForm, StatusActions, type Similar } from "@/components/console/tenant-panels";
 import { similarNames } from "@/lib/domain/similar";
+import { CLUB } from "@/lib/domain/club";
 import { col } from "@/lib/server/db";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CONCEPT_LABELS } from "@/lib/domain/billing";
@@ -83,6 +84,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </section>
       </div>
 
+
+      <section className="panel p-3.5">
+        <h2 className="mb-4 font-semibold">Funciones del plan</h2>
+        <FeaturesPanel tenantId={id} club={!!tenant.features?.club} plan={CLUB.planName} />
+      </section>
 
       <section className="panel p-3.5">
         <details>

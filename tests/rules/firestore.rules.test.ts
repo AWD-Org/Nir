@@ -128,6 +128,19 @@ describe("campos protegidos", () => {
     await assertFails(updateDoc(doc(db, "tenants/tA"), { billing: { cycle: "annual" } }));
     await assertFails(updateDoc(doc(db, "tenants/tA"), { slug: "otro" }));
   });
+  it("el dueño no enciende funciones del plan ni toca la tarjeta de la casa directo", async () => {
+    const db = owner("uA", "tA");
+    await assertFails(updateDoc(doc(db, "tenants/tA"), { features: { club: true } }));
+    await assertFails(updateDoc(doc(db, "tenants/tA"), { club: { active: true, goal: 8, reward: "x", welcomeStamp: true } }));
+  });
+  it("nadie lee ni escribe datos de comensales ni llaves de la tarjeta desde el navegador", async () => {
+    for (const db of [owner("uA", "tA"), staff(), anon(), client({ sub: "d1" })]) {
+      for (const path of ["diners/d1", "clubMembers/tA_d1", "clubCoupons/c1", "clubSecrets/tA"]) {
+        await assertFails(getDoc(doc(db, path)));
+        await assertFails(setDoc(doc(db, path), { x: 1 }));
+      }
+    }
+  });
   it("el dueño no cambia su rol ni su negocio", async () => {
     const db = owner("uA", "tA");
     await assertFails(updateDoc(doc(db, "users/uA"), { tenantId: "tB" }));

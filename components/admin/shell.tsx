@@ -13,6 +13,7 @@ import { EyeIcon } from "@/components/icons/animated/eye";
 import { HomeIcon } from "@/components/icons/animated/home";
 import { LogoutIcon } from "@/components/icons/animated/logout";
 import { PaletteIcon } from "@/components/icons/animated/palette";
+import { UsersIcon } from "@/components/icons/animated/users";
 import { WalletIcon } from "@/components/icons/animated/wallet";
 import { Working } from "@/components/ui/button";
 import { Wordmark } from "@/components/ui/logo";
@@ -30,6 +31,7 @@ const NAV: { href: string; label: string; icon: AnimIcon }[] = [
   { href: "/admin/carta", label: "Carta", icon: BookTextIcon as AnimIcon },
   { href: "/admin/pagina", label: "Página", icon: PaletteIcon as AnimIcon },
   { href: "/admin/estadisticas", label: "Estadísticas", icon: ChartColumnIncreasingIcon as AnimIcon },
+  { href: "/admin/clientes", label: "Clientes", icon: UsersIcon as AnimIcon },
   { href: "/admin/cuenta", label: "Cuenta", icon: WalletIcon as AnimIcon },
 ];
 
@@ -63,6 +65,7 @@ export function AdminShell({
   userEmail,
   manager = false,
   canEditPage = true,
+  clubOn = false,
   children,
 }: {
   tenant: { name: string; slug: string; status: TenantStatus };
@@ -71,9 +74,12 @@ export function AdminShell({
   /** Gerente invitado: sin "Página" (salvo permiso) y sin la venta del kit. */
   manager?: boolean;
   canEditPage?: boolean;
+  /** Tarjeta de la casa incluida en su plan. Sin ella, "Clientes" se ve en escritorio (como invitación) y no en la barra del celular. */
+  clubOn?: boolean;
   children: React.ReactNode;
 }) {
   const nav = NAV.filter((n) => n.href !== "/admin/pagina" || canEditPage);
+  const tabs = nav.filter((n) => n.href !== "/admin/clientes" || clubOn);
   const path = usePathname();
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
   const live = isPublic(tenant.status);
@@ -169,8 +175,12 @@ export function AdminShell({
       </div>
 
       {/* Barra inferior (móvil) */}
-      <nav className={`fixed inset-x-0 bottom-0 z-30 grid ${nav.length === 5 ? "grid-cols-5" : "grid-cols-4"} border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden`} aria-label="Secciones">
-        {nav.map(({ href, label, icon }) => (
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+        aria-label="Secciones"
+      >
+        {tabs.map(({ href, label, icon }) => (
           <IconLink
             key={href}
             href={href}

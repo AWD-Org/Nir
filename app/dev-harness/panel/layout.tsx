@@ -11,7 +11,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   if (!harnessOn()) notFound();
   const t = fakeTenant();
   return (
-    <AdminShell tenant={{ name: t.name, slug: t.slug, status: t.status }} readOnly={false} userEmail="dueno@ejemplo.mx">
+    <AdminShell tenant={{ name: t.name, slug: t.slug, status: t.status }} readOnly={false} userEmail="dueno@ejemplo.mx" clubOn>
       {children}
       <Toaster />
     </AdminShell>

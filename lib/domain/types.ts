@@ -153,6 +153,10 @@ export interface Tenant {
   announcements?: Announcement[];
   /** Promociones de la carta. */
   promotions?: Promotion[];
+  /** Funciones de planes mayores; solo AMOXTLI® las enciende desde la consola. */
+  features?: TenantFeatures;
+  /** Clientes frecuentes (tarjeta de sellos): lo configura el dueño si la función está encendida. */
+  club?: ClubConfig;
   tables: TableConfig[];
   billing: TenantBilling;
   activatedAt: string | null;
@@ -251,6 +255,8 @@ export interface PublicPage {
   /** Promociones vigentes o por venir; cuáles aplican ahora se decide en el navegador. */
   promotions?: Promotion[];
   menu: { categories: PublicCategory[] };
+  /** Tarjeta de la casa: solo si la función está encendida y el dueño la activó. */
+  club?: PublicClub | null;
   publishedAt: string;
 }
 
@@ -307,4 +313,58 @@ export interface AuditEntry {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   at: string;
+}
+
+// ── Clientes frecuentes (plan "Nir De la Casa") ─────────────────────────────
+
+export interface TenantFeatures {
+  /** Tarjeta de la casa: sellos por visita y premio. */
+  club?: boolean;
+}
+
+export interface ClubConfig {
+  /** El dueño la enciende o la apaga (la función debe estar habilitada por AMOXTLI®). */
+  active: boolean;
+  /** Sellos para el premio (5–12). */
+  goal: number;
+  /** Premio en palabras: "Un mezcal de la casa". */
+  reward: string;
+  /** Al unirse, el comensal ya trae el primer sello. */
+  welcomeStamp: boolean;
+}
+
+export interface PublicClub {
+  goal: number;
+  reward: string;
+  welcomeStamp: boolean;
+}
+
+/** clubMembers/{tenantId}_{uid}: la tarjeta de un comensal en un negocio. */
+export interface ClubMember {
+  id: string;
+  tenantId: string;
+  uid: string;
+  /** Nombre y la inicial del apellido: lo único que ve el negocio. */
+  name: string;
+  /** Código aleatorio de la tarjeta (va firmado en el QR; no es el uid). */
+  code: string;
+  stamps: number;
+  visits: number;
+  rewards: number;
+  redeemed: number;
+  joinedAt: string;
+  lastStampAt: string | null;
+  pinFails?: number;
+  pinLockedUntil?: string | null;
+}
+
+/** clubCoupons/{id}: premio ganado (o cupón) de un comensal, de un solo uso. */
+export interface ClubCoupon {
+  id: string;
+  tenantId: string;
+  uid: string;
+  kind: "reward";
+  title: string;
+  createdAt: string;
+  redeemedAt: string | null;
 }

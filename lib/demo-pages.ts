@@ -38,6 +38,8 @@ type Spec = {
   menu: { id: string; name: string; items: ItemSpec[] }[];
   promotions: PromoSpec[];
   announcements: AnnSpec[];
+  /** Tarjeta de la casa de muestra. */
+  club: { goal: number; reward: string };
 };
 
 type PromoSpec = { id: string; title: string; kind: Promotion["kind"]; value: number; items?: string[]; categories?: string[]; photo?: string };
@@ -54,6 +56,7 @@ const pesos = (n: number) => Math.round(n * 100);
 export const DEMOS: Spec[] = [
   {
     giro: "cantina",
+    club: { goal: 8, reward: "un mezcal espadín" },
     title: "Cantina",
     name: "Cantina La Tertulia",
     tagline: "Cantina · Mezcalería",
@@ -125,6 +128,7 @@ export const DEMOS: Spec[] = [
   },
   {
     giro: "taqueria",
+    club: { goal: 10, reward: "cinco tacos al pastor" },
     title: "Taquería",
     name: "Taquería El Trompo",
     tagline: "Taquería · Pastor y suadero",
@@ -182,6 +186,7 @@ export const DEMOS: Spec[] = [
   },
   {
     giro: "cafeteria",
+    club: { goal: 8, reward: "un café de tu elección" },
     title: "Cafetería",
     name: "Café Aurora",
     tagline: "Café de especialidad · Desayunos",
@@ -254,6 +259,7 @@ export const DEMOS: Spec[] = [
   },
   {
     giro: "mariscos",
+    club: { goal: 8, reward: "una tostada de atún" },
     title: "Mariscos",
     name: "Mariscos La Ola",
     tagline: "Mariscos · Estilo Sinaloa",
@@ -372,6 +378,8 @@ export function demoPublicPage(giro: string): PublicPage | null {
     theme: { templateId: d.template, ...(d.colors ?? TEMPLATES[d.template].defaults), menuStyle: d.style },
     announcements,
     promotions,
+    features: { club: true },
+    club: { active: true, goal: d.club.goal, reward: d.club.reward, welcomeStamp: true },
     tables: [],
     billing: emptyBilling(),
     activatedAt: now,

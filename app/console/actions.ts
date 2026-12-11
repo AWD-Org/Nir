@@ -303,3 +303,18 @@ export async function importTenantMenu(tenantId: string, csv: string, mode: "app
     return result;
   });
 }
+
+/* ---------- Funciones del plan (Nir De la Casa) ---------- */
+
+export async function setFeature(tenantId: string, feature: "club", on: boolean) {
+  return run(async () => {
+    const s = await staffForAction();
+    const t = await tenantOr404(tenantId);
+    const before = !!t.features?.[feature];
+    if (before === on) return;
+    await col.tenants().doc(tenantId).update({ [`features.${feature}`]: on, updatedAt: nowTs() });
+    await logAudit(s, tenantId, `tenant.feature.${feature}`, { on: before }, { on });
+    await publishTenant(tenantId);
+    refresh(tenantId);
+  });
+}

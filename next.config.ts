@@ -56,6 +56,8 @@ const config: NextConfig = {
       // páginas); lo demás queda cerrado: sin scripts de otros dominios, sin objetos, sin marcos ajenos.
       // El ayudante de acceso de Firebase (/__/auth) trae sus propios scripts y queda fuera.
       { source: "/((?!__/).*)", headers: [{ key: "Content-Security-Policy", value: csp() }] },
+      // El escáner de tarjetas es la única página que usa la cámara (va después: esta cabecera gana).
+      { source: "/escaner", headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }] },
     ];
   },
 };

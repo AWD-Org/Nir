@@ -35,6 +35,12 @@ export const col = {
   payments: () => adminDb().collection("payments"),
   stats: () => adminDb().collection("stats"),
   audit: () => adminDb().collection("auditLog"),
+  /** Clientes frecuentes. Solo el servidor los lee y escribe (las reglas niegan todo acceso directo). */
+  diners: () => adminDb().collection("diners"),
+  clubMembers: () => adminDb().collection("clubMembers"),
+  clubCoupons: () => adminDb().collection("clubCoupons"),
+  /** Llave para firmar los QR, enlace del escáner (hash) y variación del PIN, por negocio. */
+  clubSecrets: () => adminDb().collection("clubSecrets"),
 };
 
 export const draftRef = (tenantId: string) => col.tenants().doc(tenantId).collection("menu").doc("draft");

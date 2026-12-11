@@ -19,7 +19,8 @@ import { SITE_URL } from "@/lib/domain/links";
 
 /** La dirección de la tarjeta se arma con el dominio vigente, no con el que había al generarla. */
 const urlOf = (c: Card) => cardUrl(SITE_URL, c.slug, c.table, c.suffix);
-import { changeSlug, disableCard, generateCards, markCardWritten, recordDelivery, recordPayment, releaseSlug, renameTenant, setStatus } from "@/app/console/actions";
+import { changeSlug, disableCard, generateCards, markCardWritten, recordDelivery, recordPayment, releaseSlug, renameTenant, setFeature, setStatus } from "@/app/console/actions";
+import { Switch } from "@/components/ui/switch";
 
 type R = { ok: true; data?: unknown } | { ok: false; error: string };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
@@ -334,5 +335,28 @@ export function RenameForm({ tenantId, name }: { tenantId: string; name: string 
       <button className="btn-secondary min-h-14" disabled={pending || value.trim() === name}>{pending && <Working />} Guardar</button>
       <p className="w-full text-sm text-ink-2">Se ve en la página al instante. No cambia la dirección ni las tarjetas ya grabadas.</p>
     </form>
+  );
+}
+
+/* ---------- Funciones del plan ---------- */
+
+export function FeaturesPanel({ tenantId, club, plan }: { tenantId: string; club: boolean; plan: string }) {
+  const { pending, exec } = useAction();
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <p className="font-medium">Tarjeta de la casa (clientes frecuentes)</p>
+        <p className="mt-0.5 text-[15px] text-ink-2">
+          Parte de {plan}. Encendida, el dueño la configura en su panel. Apagarla la quita de la página pero conserva clientes y sellos.
+        </p>
+      </div>
+      <Switch
+        checked={club}
+        disabled={pending}
+        label="Tarjeta de la casa"
+        tone="brand"
+        onCheckedChange={(v) => exec(() => setFeature(tenantId, "club", v), v ? "Tarjeta de la casa encendida" : "Tarjeta de la casa apagada")}
+      />
+    </div>
   );
 }

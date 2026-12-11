@@ -84,6 +84,13 @@ service cloud.firestore {
       allow read: if staff();
     }
 
+    // Clientes frecuentes (diners, clubMembers, clubCoupons, clubSecrets): datos de comensales y
+    // llaves de firma. Sin acceso directo desde ningún navegador; todo pasa por el servidor.
+    match /diners/{d} { allow read, write: if false; }
+    match /clubMembers/{m} { allow read, write: if false; }
+    match /clubCoupons/{c} { allow read, write: if false; }
+    match /clubSecrets/{s} { allow read, write: if false; }
+
     match /config/{doc} {
       allow read: if true;
     }

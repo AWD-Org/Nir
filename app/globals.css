@@ -272,3 +272,14 @@ details[open] > :not(summary) { animation: rise 0.35s var(--ease-out-soft); }
     animation: none;
   }
 }
+
+/* Tarjeta de la casa: el sello cae como de goma; el canje late para que se note que es en vivo. */
+@keyframes stamp-in {
+  0% { transform: scale(2.2) rotate(-14deg); opacity: 0; }
+  55% { transform: scale(0.92) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes live-glow {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}

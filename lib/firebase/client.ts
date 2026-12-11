@@ -31,7 +31,7 @@ let auth: Auth | null = null;
 /** Solo se usa Firebase Authentication en el navegador; los datos pasan por el servidor. */
 export function clientAuth(): Auth {
   if (auth) return auth;
-  const app = getApps()[0] ?? initializeApp({ ...config, authDomain: authDomain() });
+  const app = getApps().find((a) => a.name === "[DEFAULT]") ?? initializeApp({ ...config, authDomain: authDomain() });
   // Sin el resolvedor de redirección: getAuth() lo trae y carga apis.google.com en cada pantalla.
   // Solo el acceso con Google lo pasa (auth-client.ts).
   auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -40,4 +40,21 @@ export function clientAuth(): Auth {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   }
   return auth;
+}
+
+let dinerAuth: Auth | null = null;
+
+/**
+ * Acceso de comensales (tarjeta de la casa): una app de Firebase aparte, para que su sesión no se
+ * mezcle con la del panel si alguien usa el mismo celular para ambas cosas.
+ */
+export function clientDinerAuth(): Auth {
+  if (dinerAuth) return dinerAuth;
+  const app = getApps().find((a) => a.name === "diner") ?? initializeApp({ ...config, authDomain: authDomain() }, "diner");
+  dinerAuth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+  dinerAuth.languageCode = "es";
+  if (process.env.NEXT_PUBLIC_USE_EMULATORS === "true") {
+    connectAuthEmulator(dinerAuth, "http://127.0.0.1:9099", { disableWarnings: true });
+  }
+  return dinerAuth;
 }

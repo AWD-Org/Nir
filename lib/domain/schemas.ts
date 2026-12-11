@@ -181,3 +181,10 @@ export type LinksInput = z.infer<typeof linksSchema>;
 export function firstIssue(err: z.ZodError): string {
   return err.issues[0]?.message ?? "Revisa los datos.";
 }
+
+export const clubConfigSchema = z.object({
+  active: z.boolean(),
+  goal: z.number().int().min(5, "Mínimo 5 sellos").max(12, "Máximo 12 sellos"),
+  reward: z.string().trim().max(60, "El premio puede tener hasta 60 letras"),
+  welcomeStamp: z.boolean(),
+}).refine((c) => !c.active || c.reward.length >= 3, { message: "Escribe cuál es el premio", path: ["reward"] });
