@@ -43,7 +43,8 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
     menu: categories.length > 0,
     reviews: !!t.links.googleReviewUrl.trim(),
     social: Object.keys(social).length > 0,
-    wifi: t.wifi.enabled && !!t.wifi.ssid.trim(),
+    // El botón de Botones es el único interruptor; basta con que haya red.
+    wifi: !!t.wifi.ssid.trim(),
   };
 
   const buttons = t.buttons.filter((b) => b.enabled && hasContent[b.key]).map((b) => b.key);

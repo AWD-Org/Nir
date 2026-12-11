@@ -7,7 +7,7 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, 
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertTriangle, Check, GripVertical, Plus, Smartphone, Trash2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PublicView } from "@/components/public/public-view";
 import { SocialIcon } from "@/components/public/social-icons";
@@ -16,7 +16,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { BUTTON_LABELS, LIMITS, SOCIAL_LABELS } from "@/lib/domain/constants";
 import { newId } from "@/lib/domain/id";
-import { announcementWhen, DAY_LABELS, DAY_SHORT, emptySchedule, hasSchedule, WEEK_ORDER } from "@/lib/domain/schedule";
+import { announcementWhen, DAY_LABELS, DAY_SHORT, fromRules, hasSchedule, parseHoursText, toMin, toRules, weekSummary, WEEK_ORDER, type ScheduleRule } from "@/lib/domain/schedule";
 import { buildPublicPage } from "@/lib/domain/publish";
 import type { Announcement, ButtonConfig, DayKey, MenuDraft, MenuStyle, SocialKey, Tenant, TenantTheme, TimeRange, WeekSchedule } from "@/lib/domain/types";
 import { MENU_STYLES, resolveTheme, TEMPLATE_LIST, TEMPLATES, themeIssues, type ResolvedTheme } from "@/lib/themes";
@@ -201,104 +201,153 @@ function ProfileSection({ t, setT, readOnly, hasCards }: SectionProps & { hasCar
 
 /* ---------- Horario ---------- */
 
-function ScheduleSection({ t, setT, readOnly }: SectionProps) {
-  const week: WeekSchedule = t.profile.schedule ?? emptySchedule();
-  const d = useDirty(week);
-  const setWeek = (w: WeekSchedule) => setT((x) => ({ ...x, profile: { ...x.profile, schedule: w } }));
-  const setDay = (day: DayKey, ranges: TimeRange[]) => setWeek({ ...week, [day]: ranges });
-  const lastOpen = (day: DayKey): TimeRange => {
-    const i = WEEK_ORDER.indexOf(day);
-    for (let k = 1; k < 7; k++) {
-      const r = week[WEEK_ORDER[(i + 7 - k) % 7]];
-      if (r.length) return r[0];
+const DAY_CHIP: Record<DayKey, string> = { mon: "Lu", tue: "Ma", wed: "Mi", thu: "Ju", fri: "Vi", sat: "Sá", sun: "Do" };
+const spanOf = (r: TimeRange) => {
+  const o = toMin(r.open);
+  const c = toMin(r.close);
+  return [o, c <= o ? c + 1440 : c] as const;
+};
+
+/** Qué impide guardar el horario, en palabras del dueño. */
+function scheduleProblem(rules: ScheduleRule[]): string | null {
+  if (rules.some((r) => !r.days.length)) return "Elige al menos un día en cada horario.";
+  if (rules.some((r) => !r.open || !r.close)) return "Pon la hora de apertura y de cierre.";
+  if (rules.some((r) => r.open === r.close)) return "La apertura y el cierre no pueden ser a la misma hora.";
+  const week = fromRules(rules);
+  for (const d of WEEK_ORDER) {
+    const rs = week[d];
+    if (rs.length > 2) return `El ${DAY_LABELS[d].toLowerCase()} tiene más de dos horarios.`;
+    if (rs.length === 2) {
+      const [a0, a1] = spanOf(rs[0]);
+      const [b0, b1] = spanOf(rs[1]);
+      if (a0 < b1 && b0 < a1) return `Los horarios del ${DAY_LABELS[d].toLowerCase()} se enciman.`;
     }
-    return { open: "13:00", close: "23:00" };
+  }
+  return null;
+}
+
+function ScheduleSection({ t, setT, readOnly }: SectionProps) {
+  // Lo guardado (la vista previa cambia t.profile.schedule mientras se edita, así que se guarda aparte).
+  const [saved, setSaved] = useState(() => (hasSchedule(t.profile.schedule) ? t.profile.schedule : null));
+  // Si todavía no hay horario por día, se propone lo que el dueño ya había escrito.
+  const [fromText] = useState(() => (!saved && t.profile.hours ? parseHoursText(t.profile.hours) : null));
+  const [rules, setRulesState] = useState<ScheduleRule[]>(() => (saved ? toRules(saved) : fromText ? [fromText] : []));
+  const problem = scheduleProblem(rules);
+  const setRules = (next: ScheduleRule[]) => {
+    setRulesState(next);
+    // La vista previa del teléfono se actualiza con lo que ya es válido.
+    if (!scheduleProblem(next)) setT((x) => ({ ...x, profile: { ...x.profile, schedule: next.length ? fromRules(next) : null } }));
   };
-  const first = WEEK_ORDER.find((x) => week[x].length);
+  // Al abrir con el texto anterior, la vista previa también lo muestra.
+  useEffect(() => {
+    if (fromText) setRules([fromText]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const edit = (i: number, patch: Partial<ScheduleRule>) => setRules(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const covered = new Set(rules.flatMap((r) => r.days));
+  const add = () =>
+    setRules([
+      ...rules,
+      rules.length ? { days: WEEK_ORDER.filter((x) => !covered.has(x)), open: "13:00", close: "22:00" } : { days: [...WEEK_ORDER], open: "13:00", close: "22:00" },
+    ]);
+  const canon = (w: WeekSchedule | null) => (w ? JSON.stringify(WEEK_ORDER.map((x) => (w[x] ?? []).map((r) => [r.open, r.close]))) : "null");
+  const isDirty = canon(rules.length ? fromRules(rules) : null) !== canon(saved);
+
   return (
     <Section
       id="horario"
       title="Horario"
-      description="Con el horario por día, tu página dice si estás abierto en este momento."
+      description="Tu página dirá si estás abierto en este momento y a qué hora abres o cierras."
       readOnly={readOnly}
-      dirty={d.dirty}
+      dirty={isDirty}
+      disabledReason={problem}
       onSave={async () => {
-        const r = await saveSchedule(hasSchedule(week) ? week : null);
-        if (r.ok) d.reset();
+        const week = rules.length ? fromRules(rules) : null;
+        const r = await saveSchedule(week);
+        if (r.ok) {
+          setT((x) => ({ ...x, profile: { ...x.profile, schedule: week } }));
+          setSaved(week);
+          setRulesState(week ? toRules(week) : []);
+        }
         return r;
       }}
     >
-      {!hasSchedule(week) && t.profile.hours && (
+      {fromText && !saved && rules.length > 0 ? (
         <p className="rounded-[var(--radius-ctl)] bg-paper px-3 py-2.5 text-[15px] text-ink-2">
-          Hoy tu página muestra «{t.profile.hours}». Marca tus días para que diga si estás abierto.
+          Lo llenamos con lo que tenías escrito («{t.profile.hours}»). Revísalo y guarda.
         </p>
-      )}
-      <ul className="divide-y divide-line">
-        {WEEK_ORDER.map((day) => {
-          const ranges = week[day];
-          const on = ranges.length > 0;
-          return (
-            <li key={day} className="py-2">
-              <div className="flex min-h-11 items-center gap-3">
-                <Switch checked={on} onCheckedChange={(v) => setDay(day, v ? [lastOpen(day)] : [])} label={`Abierto los ${DAY_LABELS[day].toLowerCase()}`} />
-                <span className="w-24 text-[15px] font-medium">{DAY_LABELS[day]}</span>
-                {!on && <span className="text-[15px] text-ink-3">Cerrado</span>}
-              </div>
-              {on && (
-                <div className="mt-1.5 space-y-2 sm:pl-[60px]">
-                  {ranges.map((r, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <Field
-                        className="flex-1"
-                        type="time"
-                        label={i === 0 ? "Abre" : "Abre (2.º turno)"}
-                        value={r.open}
-                        onChange={(e) => setDay(day, ranges.map((x, j) => (j === i ? { ...x, open: e.target.value } : x)))}
-                      />
-                      <Field
-                        className="flex-1"
-                        type="time"
-                        label="Cierra"
-                        value={r.close}
-                        onChange={(e) => setDay(day, ranges.map((x, j) => (j === i ? { ...x, close: e.target.value } : x)))}
-                      />
-                      {i === 1 ? (
-                        <button type="button" className="btn-ghost w-11 shrink-0 px-0" aria-label={`Quitar segundo turno del ${DAY_LABELS[day].toLowerCase()}`} onClick={() => setDay(day, ranges.slice(0, 1))}>
-                          <X className="h-4 w-4" />
-                        </button>
-                      ) : ranges.length < 2 ? (
-                        <button
-                          type="button"
-                          className="btn-ghost w-11 shrink-0 px-0"
-                          aria-label={`Agregar segundo turno el ${DAY_LABELS[day].toLowerCase()}`}
-                          title="Agregar segundo turno"
-                          onClick={() => setDay(day, [...ranges, { open: "19:00", close: "23:00" }])}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      ) : (
-                        <span className="w-11 shrink-0" aria-hidden />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <p className="hint">Si cierras después de medianoche, pon la hora tal cual, por ejemplo 02:00.</p>
-        {first && (
-          <button
-            type="button"
-            className="min-h-11 text-sm font-medium text-brand-strong hover:underline"
-            onClick={() => setWeek(Object.fromEntries(WEEK_ORDER.map((x) => [x, week[x].length ? week[first].map((r) => ({ ...r })) : []])) as WeekSchedule)}
-          >
-            Copiar el horario del {DAY_LABELS[first].toLowerCase()} a los días abiertos
+      ) : !saved && t.profile.hours && rules.length === 0 ? (
+        <p className="rounded-[var(--radius-ctl)] bg-paper px-3 py-2.5 text-[15px] text-ink-2">
+          Hoy tu página muestra «{t.profile.hours}». Agrega tus horarios para que diga si estás abierto.
+        </p>
+      ) : null}
+
+      {rules.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 py-1">
+          <p className="text-[15px] text-ink-2">Todavía no tienes horario por día.</p>
+          <button type="button" className="btn-secondary" onClick={add}>
+            <Plus className="h-4 w-4" /> Agregar horario
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          <ul className="divide-y divide-line border-y border-line">
+            {rules.map((r, i) => {
+              const nextDay = r.open && r.close && toMin(r.close) <= toMin(r.open);
+              return (
+                <li key={i} className="max-w-[480px] space-y-2.5 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="grid flex-1 grid-cols-7 gap-1" role="group" aria-label={`Días del horario ${i + 1}`}>
+                      {WEEK_ORDER.map((day) => {
+                        const on = r.days.includes(day);
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            aria-pressed={on}
+                            aria-label={DAY_LABELS[day]}
+                            title={DAY_LABELS[day]}
+                            onClick={() => edit(i, { days: on ? r.days.filter((x) => x !== day) : WEEK_ORDER.filter((x) => x === day || r.days.includes(x)) })}
+                            className={`h-11 rounded-[var(--radius-ctl)] border text-sm font-medium transition-colors ${
+                              on ? "border-ink bg-ink text-white" : "border-line-2 bg-surface text-ink-2 hover:border-ink"
+                            }`}
+                          >
+                            {DAY_CHIP[day]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button type="button" className="btn-ghost w-11 shrink-0 px-0" aria-label={`Quitar horario ${i + 1}`} onClick={() => setRules(rules.filter((_, j) => j !== i))}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pr-[52px]">
+                    <Field type="time" label="Abre" value={r.open} onChange={(e) => edit(i, { open: e.target.value })} />
+                    <Field
+                      type="time"
+                      label="Cierra"
+                      value={r.close}
+                      onChange={(e) => edit(i, { close: e.target.value })}
+                      hint={nextDay ? "Cierra al día siguiente" : undefined}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex flex-wrap items-center gap-x-3">
+            <button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-strong hover:underline" onClick={add}>
+              <Plus className="h-4 w-4" /> Agregar otro horario
+            </button>
+            <span className="text-[13px] text-ink-2">Para otros días o un segundo turno el mismo día.</span>
+          </div>
+          {!problem && (
+            <div className="rounded-[var(--radius-ctl)] bg-paper px-3 py-2.5">
+              <p className="text-[13px] font-medium text-ink-2">Así se verá en tu página</p>
+              <p className="mt-0.5 text-[15px]">{weekSummary(fromRules(rules))}</p>
+            </div>
+          )}
+        </>
+      )}
     </Section>
   );
 }
@@ -491,21 +540,15 @@ function WifiSection({ t, setT, readOnly }: SectionProps) {
     <Section
       id="wifi"
       title="Wi-Fi"
+      description="Cualquiera que abra tu página verá la red y la contraseña. El botón se prende o se apaga en Botones."
       readOnly={readOnly}
       dirty={d.dirty}
       onSave={async () => {
-        const r = await saveWifi(t.wifi);
+        const r = await saveWifi({ ...t.wifi, enabled: !!t.wifi.ssid.trim() });
         if (r.ok) d.reset();
         return r;
       }}
     >
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-line p-3">
-        <div>
-          <p className="font-medium">Mostrar el botón de Wi-Fi</p>
-          <p className="text-sm text-ink-2">Cualquiera que abra tu página verá la red y la contraseña.</p>
-        </div>
-        <Switch checked={t.wifi.enabled} onCheckedChange={(v) => set({ enabled: v })} label="Mostrar Wi-Fi" />
-      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="w-ssid" label="Nombre de la red" maxLength={32} value={t.wifi.ssid} onChange={(e) => set({ ssid: e.target.value })} />
         <Field id="w-pass" label="Contraseña de la red" inputClassName="num" maxLength={63} value={t.wifi.password} onChange={(e) => set({ password: e.target.value })} autoComplete="off" />
@@ -535,8 +578,8 @@ function ButtonsSection({ t, setT, readOnly, hasMenu }: SectionProps & { hasMenu
       ? "Falta el enlace de reseñas"
       : b.key === "social" && !["instagram", "facebook", "tiktok", "whatsapp"].some((k) => t.links[k as SocialKey])
         ? "Agrega al menos una red"
-        : b.key === "wifi" && !(t.wifi.enabled && t.wifi.ssid)
-          ? "Activa el Wi-Fi arriba"
+        : b.key === "wifi" && !t.wifi.ssid.trim()
+          ? "Escribe el nombre de la red en Wi-Fi"
           : null;
   return (
     <Section

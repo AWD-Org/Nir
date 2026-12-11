@@ -150,3 +150,93 @@ export function weekSummary(s: WeekSchedule): string {
     })
     .join(" · ");
 }
+
+/** Un horario como lo piensa el dueño: unos días con la misma hora ("Vie a dom, 19:00 a 01:00"). */
+export interface ScheduleRule {
+  days: DayKey[];
+  open: string;
+  close: string;
+}
+
+/** Semana → reglas: junta los días que comparten el mismo turno. */
+export function toRules(s: WeekSchedule): ScheduleRule[] {
+  const byRange = new Map<string, ScheduleRule>();
+  for (const d of WEEK_ORDER) {
+    for (const r of s[d] ?? []) {
+      const k = `${r.open}-${r.close}`;
+      const rule = byRange.get(k) ?? { days: [], open: r.open, close: r.close };
+      rule.days.push(d);
+      byRange.set(k, rule);
+    }
+  }
+  return [...byRange.values()];
+}
+
+/** Reglas → semana. Los turnos de cada día quedan ordenados por hora de apertura. */
+export function fromRules(rules: ScheduleRule[]): WeekSchedule {
+  const s = emptySchedule();
+  for (const r of rules) for (const d of r.days) s[d].push({ open: r.open, close: r.close });
+  for (const d of DAY_KEYS) s[d].sort((a, b) => toMin(a.open) - toMin(b.open));
+  return s;
+}
+
+const DAY_TOKENS: [RegExp, DayKey][] = [
+  [/^lun/, "mon"],
+  [/^mar/, "tue"],
+  [/^mie/, "wed"],
+  [/^jue/, "thu"],
+  [/^vie/, "fri"],
+  [/^sab/, "sat"],
+  [/^dom/, "sun"],
+];
+
+/**
+ * Lee un horario escrito a mano del tipo "Viernes a Domingo, 7:00 pm - 1:00 am" o
+ * "Mar a dom, 13:00 a 01:00". Solo entiende un grupo de días con un turno; si el texto
+ * dice algo más complicado devuelve null (mejor no adivinar).
+ */
+export function parseHoursText(text: string): ScheduleRule | null {
+  const t = text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const times = [...t.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|hrs?\b|h\b)?/g)].filter((m) => m[2] || m[3]);
+  if (times.length !== 2) return null;
+  const hhmm = (m: RegExpMatchArray): string | null => {
+    let h = Number(m[1]);
+    const min = Number(m[2] ?? 0);
+    const suf = (m[3] ?? "").replace(/[\s.]/g, "");
+    if (suf === "pm" && h < 12) h += 12;
+    if (suf === "am" && h === 12) h = 0;
+    if (h > 23 || min > 59) return null;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  };
+  const open = hhmm(times[0]);
+  const close = hhmm(times[1]);
+  if (!open || !close || open === close) return null;
+
+  const before = t.slice(0, times[0].index);
+  let days: DayKey[] = [];
+  if (/diario|todos los dias|toda la semana/.test(before)) days = [...WEEK_ORDER];
+  else {
+    const words = [...before.matchAll(/[a-z]+/g)];
+    const found: { key: DayKey; at: number; end: number }[] = [];
+    for (const w of words) {
+      const hit = DAY_TOKENS.find(([re]) => re.test(w[0]));
+      if (hit) found.push({ key: hit[1], at: w.index!, end: w.index! + w[0].length });
+    }
+    if (!found.length) return null;
+    for (let i = 0; i < found.length; i++) {
+      const next = found[i + 1];
+      if (next && /^\s*(a|al|-|–)\s*$/.test(before.slice(found[i].end, next.at))) {
+        // Rango: "vie a dom" (puede dar la vuelta a la semana).
+        const a = WEEK_ORDER.indexOf(found[i].key);
+        const b = WEEK_ORDER.indexOf(next.key);
+        for (let k = a; ; k = (k + 1) % 7) {
+          days.push(WEEK_ORDER[k]);
+          if (k === b) break;
+        }
+        i++;
+      } else days.push(found[i].key);
+    }
+  }
+  days = WEEK_ORDER.filter((d) => days.includes(d));
+  return days.length ? { days, open, close } : null;
+}

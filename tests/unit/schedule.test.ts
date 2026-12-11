@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementLive, announcementWhen, emptySchedule, openStatus, weekSummary, zoned } from "@/lib/domain/schedule";
+import { announcementLive, announcementWhen, emptySchedule, fromRules, openStatus, parseHoursText, toRules, weekSummary, zoned } from "@/lib/domain/schedule";
 import { announcementSchema, itemSchema, scheduleSchema } from "@/lib/domain/schemas";
 import { buildPublicPage } from "@/lib/domain/publish";
 import { fakeDraft, fakeTenant } from "@/lib/dev/fakes";
@@ -123,5 +123,23 @@ describe("opciones del producto", () => {
     expect(guac?.options?.[0].choices).toHaveLength(3);
     const other = page.menu.categories.flatMap((c) => c.items).find((i) => i.id === "i2");
     expect(other && "options" in other).toBe(false);
+  });
+});
+
+describe("horario escrito a mano", () => {
+  it("entiende los formatos comunes", () => {
+    expect(parseHoursText("Viernes a Domingo, 7:00 pm - 1:00 am")).toEqual({ days: ["fri", "sat", "sun"], open: "19:00", close: "01:00" });
+    expect(parseHoursText("Mar a dom, 13:00 a 01:00")).toEqual({ days: ["tue", "wed", "thu", "fri", "sat", "sun"], open: "13:00", close: "01:00" });
+    expect(parseHoursText("Lunes, miércoles y viernes 9 am a 5 pm")).toEqual({ days: ["mon", "wed", "fri"], open: "09:00", close: "17:00" });
+    expect(parseHoursText("Diario 8:00 - 22:00")?.days).toHaveLength(7);
+  });
+  it("no adivina lo complicado", () => {
+    expect(parseHoursText("Lun a vie 9:00 a 17:00, sáb 10:00 a 14:00")).toBeNull();
+    expect(parseHoursText("13:00 a 23:00")).toBeNull();
+    expect(parseHoursText("Abrimos casi siempre")).toBeNull();
+  });
+  it("reglas ↔ semana sin perder turnos", () => {
+    expect(fromRules(toRules(week))).toEqual(week);
+    expect(toRules(week)).toHaveLength(4);
   });
 });
