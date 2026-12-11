@@ -163,7 +163,9 @@ export async function saveLinks(input: { googleReviewUrl: string; instagram: str
 export async function saveWifi(input: { enabled: boolean; ssid: string; password: string }) {
   return run(async () => {
     const ctx = await ownerForAction("page");
-    const p = wifiSchema.safeParse(input);
+    // Se respeta lo que diga el botón de Wi-Fi en Botones, no lo que mande el navegador.
+    const wifiOn = ctx.tenant.buttons.some((b) => b.key === "wifi" && b.enabled);
+    const p = wifiSchema.safeParse({ ...input, enabled: wifiOn && !!String(input?.ssid ?? "").trim() });
     if (!p.success) throw new ActionError(firstIssue(p.error));
     await tenantRef(ctx.tenant.id).update({ wifi: p.data, updatedAt: nowTs() });
     await afterChange(ctx, "wifi");
@@ -196,7 +198,9 @@ export async function saveButtons(input: { key: string; enabled: boolean }[]) {
     const ctx = await ownerForAction("page");
     const p = buttonsSchema.safeParse(input);
     if (!p.success) throw new ActionError("Revisa los botones.");
-    await tenantRef(ctx.tenant.id).update({ buttons: p.data, updatedAt: nowTs() });
+    // El botón de Wi-Fi es el único interruptor: se guarda también en wifi.enabled.
+    const wifiOn = p.data.some((b) => b.key === "wifi" && b.enabled);
+    await tenantRef(ctx.tenant.id).update({ buttons: p.data, "wifi.enabled": wifiOn, updatedAt: nowTs() });
     await afterChange(ctx, "buttons", { buttons: p.data });
   });
 }

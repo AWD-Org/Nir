@@ -534,7 +534,7 @@ function LinksSection({ t, setT, readOnly }: SectionProps) {
 /* ---------- Wi-Fi ---------- */
 
 function WifiSection({ t, setT, readOnly }: SectionProps) {
-  const d = useDirty(t.wifi);
+  const d = useDirty({ ssid: t.wifi.ssid, password: t.wifi.password });
   const set = (patch: Partial<Tenant["wifi"]>) => setT((x) => ({ ...x, wifi: { ...x.wifi, ...patch } }));
   return (
     <Section
@@ -544,7 +544,7 @@ function WifiSection({ t, setT, readOnly }: SectionProps) {
       readOnly={readOnly}
       dirty={d.dirty}
       onSave={async () => {
-        const r = await saveWifi({ ...t.wifi, enabled: !!t.wifi.ssid.trim() });
+        const r = await saveWifi(t.wifi);
         if (r.ok) d.reset();
         return r;
       }}
@@ -580,7 +580,9 @@ function ButtonsSection({ t, setT, readOnly, hasMenu }: SectionProps & { hasMenu
         ? "Agrega al menos una red"
         : b.key === "wifi" && !t.wifi.ssid.trim()
           ? "Escribe el nombre de la red en Wi-Fi"
-          : null;
+          : b.key === "wifi" && !t.wifi.enabled
+            ? "Guarda para que aparezca"
+            : null;
   return (
     <Section
       id="botones"
@@ -603,7 +605,13 @@ function ButtonsSection({ t, setT, readOnly, hasMenu }: SectionProps & { hasMenu
                 b={b}
                 note={b.enabled ? missing(b) : null}
                 readOnly={readOnly}
-                onToggle={(v) => setT((x) => ({ ...x, buttons: x.buttons.map((y) => (y.key === b.key ? { ...y, enabled: v } : y)) }))}
+                onToggle={(v) =>
+                  setT((x) => ({
+                    ...x,
+                    buttons: x.buttons.map((y) => (y.key === b.key ? { ...y, enabled: v } : y)),
+                    wifi: b.key === "wifi" ? { ...x.wifi, enabled: v } : x.wifi,
+                  }))
+                }
               />
             ))}
           </ul>
