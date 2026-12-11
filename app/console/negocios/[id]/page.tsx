@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { AuditTable } from "@/components/console/audit-table";
+import { MenuImport } from "@/components/admin/menu-import";
 import { CardsPanel, DeliveryForm, PaymentForm, RenameForm, SlugForm, StatusActions, type Similar } from "@/components/console/tenant-panels";
 import { similarNames } from "@/lib/domain/similar";
 import { col } from "@/lib/server/db";
@@ -82,6 +83,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </section>
       </div>
 
+
+      <section className="panel p-3.5">
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
+            Cargar carta (CSV)
+            <span className="text-sm font-normal text-ink-2">{Object.keys(draft.items).length} productos hoy</span>
+          </summary>
+          <p className="mb-4 mt-1 text-[15px] text-ink-2">
+            Para dar de alta la carta del negocio a partir de las fotos de su carta impresa. Se publica al guardar y queda en la auditoría.
+          </p>
+          <MenuImport tenantId={id} currentItems={Object.keys(draft.items).length} />
+        </details>
+      </section>
 
       <section className="panel p-3.5">
         <h2 className="mb-4 font-semibold">Tarjetas</h2>

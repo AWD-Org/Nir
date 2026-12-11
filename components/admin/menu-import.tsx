@@ -12,6 +12,7 @@ import { TAGS } from "@/lib/domain/constants";
 import { IMPORT_TEMPLATE, parseMenuCsv, sameCategory } from "@/lib/domain/menu-import";
 import { formatPrice } from "@/lib/domain/money";
 import { importMyMenu } from "@/app/admin/actions";
+import { importTenantMenu } from "@/app/console/actions";
 
 const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label]));
 
@@ -19,9 +20,12 @@ const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label]));
 export function MenuImport({
   currentItems,
   onDone,
+  tenantId,
 }: {
   currentItems: number;
   onDone?: () => void;
+  /** Desde la consola: AMOXTLI® carga la carta de este negocio. */
+  tenantId?: string;
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -47,7 +51,7 @@ export function MenuImport({
 
   function load() {
     return start(async () => {
-      const r = await importMyMenu(text, mode);
+      const r = tenantId ? await importTenantMenu(tenantId, text, mode) : await importMyMenu(text, mode);
       if (!r.ok) return void toast.error(r.error);
       const d = r.data!;
       toast.success(`Carta cargada: ${d.imported} productos. Ahora tiene ${d.items} productos en ${d.categories} categorías.`);

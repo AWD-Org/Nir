@@ -14,6 +14,7 @@ import type { Card, Tenant, TenantStatus } from "@/lib/domain/types";
 import { logAudit } from "@/lib/server/audit";
 import { col, fromFs, getTenant, nowTs, ts } from "@/lib/server/db";
 import { publishTenant } from "@/lib/server/publish";
+import { applyMenuImport } from "@/lib/server/menu-import";
 import { ActionError, getSession, isStaffRole, run, staffForAction } from "@/lib/server/session";
 
 async function tenantOr404(id: string): Promise<Tenant> {
@@ -286,5 +287,19 @@ export async function renameTenant(tenantId: string, raw: string) {
     await publishTenant(tenantId);
     revalidatePath(`/${t.slug}`);
     refresh(tenantId);
+  });
+}
+
+/** AMOXTLI® carga la carta de un negocio desde un CSV (por ejemplo, el que sale de las fotos de su carta impresa). */
+export async function importTenantMenu(tenantId: string, csv: string, mode: "append" | "replace") {
+  return run(async () => {
+    const s = await staffForAction();
+    const t = await tenantOr404(tenantId);
+    if (typeof csv !== "string" || csv.length > 500_000) throw new ActionError("El archivo es demasiado grande.");
+    const result = await applyMenuImport(t.id, csv, mode === "replace" ? "replace" : "append", s.uid);
+    await logAudit(s, t.id, mode === "replace" ? "menu.import.replace" : "menu.import.append", null, { ...result, by: "amoxtli" });
+    await publishTenant(t.id);
+    refresh(tenantId);
+    return result;
   });
 }
