@@ -21,7 +21,7 @@ export function ImagePicker({
 }: {
   /** Ancho / alto de la imagen actual (logo), para que la vista previa conserve su forma. */
   ratio?: number | null;
-  kind: "logo" | "cover" | "item" | "banner";
+  kind: "logo" | "cover" | "item" | "banner" | "promo";
   imageId: string | null;
   /** aspect: ancho / alto de lo publicado (el logo conserva su forma). */
   onChange: (id: string, meta: { aspect: number }) => void;
@@ -35,7 +35,7 @@ export function ImagePicker({
   const [local, setLocal] = useState<string | null>(null);
   // Foto elegida que el dueño está acomodando antes de subirla.
   const [pending, setPending] = useState<File | null>(null);
-  const aspectRatio = kind === "cover" || kind === "banner" ? 16 / 9 : kind === "logo" ? "auto" : 1;
+  const aspectRatio = kind === "cover" || kind === "banner" || kind === "promo" ? 16 / 9 : kind === "logo" ? "auto" : 1;
 
   async function onFile(file: File, crop: CropRect) {
     setBusy(true);

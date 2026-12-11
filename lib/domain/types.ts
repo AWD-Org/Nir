@@ -73,6 +73,8 @@ export interface Promotion {
   itemIds: string[];
   /** Categorías completas (incluye productos que se agreguen después). */
   categoryIds: string[];
+  /** Foto de la promoción: se usa en la carta para los productos que no tienen foto propia. */
+  imageId?: string | null;
   startDate: string | null;
   endDate: string | null;
   days: number[];

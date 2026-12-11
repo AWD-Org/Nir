@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     const t = fromFs<Tenant>({ id: d.id, ...d.data() });
     const draft = (await draftRef(t.id).get()).data() as MenuDraft | undefined;
     const used = new Set<string>(
-      [t.profile.logoImageId, t.profile.coverImageId, ...(t.announcements ?? []).map((a) => a.imageId), ...Object.values(draft?.items ?? {}).map((i) => i.imageId)].filter(Boolean) as string[],
+      [t.profile.logoImageId, t.profile.coverImageId, ...(t.announcements ?? []).map((a) => a.imageId), ...(t.promotions ?? []).map((p) => p.imageId), ...Object.values(draft?.items ?? {}).map((i) => i.imageId)].filter(Boolean) as string[],
     );
     const imgs = await col.images().where("tenantId", "==", t.id).where("createdAt", "<", cutoff).select().get();
     const orphan = imgs.docs.filter((i) => !used.has(i.id));

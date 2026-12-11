@@ -158,5 +158,5 @@ export const MENU_STYLES: MenuStyleDef[] = [
   { id: "lista", name: "Lista", description: "Renglones con foto pequeña a la derecha. Va con todo." },
   { id: "clasica", name: "Clásica", description: "Como carta impresa: nombre, puntos y precio. Para cantinas y fondas." },
   { id: "cuadricula", name: "Cuadrícula", description: "Fotos en dos columnas. Para cafés, postres y antojitos." },
-  { id: "tarjetas", name: "Tarjetas", description: "Tarjetas con foto grande. Luce cuando casi todo tiene foto." },
+  { id: "tarjetas", name: "Tarjetas", description: "Una tarjeta grande por producto, con la foto protagonista. Para cartas con buenas fotos." },
 ];

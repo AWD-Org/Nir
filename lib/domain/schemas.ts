@@ -141,6 +141,7 @@ export const promotionSchema = z
     value: z.number().int().min(0).max(100_000_000),
     itemIds: z.array(z.string().max(60)).max(LIMITS.items),
     categoryIds: z.array(z.string().max(60)).max(LIMITS.categories),
+    imageId: z.string().regex(/^[A-Za-z0-9_-]{8,40}$/).nullable().optional(),
     startDate: ymd.nullable(),
     endDate: ymd.nullable(),
     days: z.array(z.number().int().min(0).max(6)).max(7),

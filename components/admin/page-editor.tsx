@@ -768,12 +768,12 @@ function MenuStyleThumb({ style, r }: { style: MenuStyle; r: ResolvedTheme }) {
           </div>
         ))}
       {style === "tarjetas" && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1.5">
           {[0, 1].map((i) => (
             <div key={i} className="overflow-hidden" style={{ background: r.surface, borderRadius: 5, boxShadow: "0 2px 6px rgba(0,0,0,.18)" }}>
-              <span className="block h-7 w-full" style={{ background: r.text, opacity: 0.14 }} />
-              <div className="space-y-1 p-1.5">
-                {bar("75%")}
+              <span className="block h-6 w-full" style={{ background: r.text, opacity: 0.14 }} />
+              <div className="flex items-center justify-between gap-2 px-1.5 py-1">
+                {bar("55%")}
                 {price}
               </div>
             </div>

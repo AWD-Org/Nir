@@ -245,9 +245,9 @@ export async function saveTheme(input: TenantTheme) {
 export async function uploadImage(form: FormData) {
   return run(async () => {
     const kind = String(form.get("kind"));
-    if (!["logo", "cover", "item", "banner"].includes(kind)) throw new ActionError("Tipo de imagen inválido.");
+    if (!["logo", "cover", "item", "banner", "promo"].includes(kind)) throw new ActionError("Tipo de imagen inválido.");
     // Fotos de productos: carta. Logo, portada y fotos de avisos: página.
-    const ctx = await ownerForAction(kind === "item" ? "menu" : "page");
+    const ctx = await ownerForAction(kind === "item" || kind === "promo" ? "menu" : "page");
     const full = form.get("full");
     const thumb = form.get("thumb");
     if (!(full instanceof Blob) || !(thumb instanceof Blob)) throw new ActionError("Falta la imagen.");

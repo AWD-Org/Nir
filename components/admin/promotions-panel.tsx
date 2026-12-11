@@ -16,6 +16,7 @@ import { announcementWhen } from "@/lib/domain/schedule";
 import type { MenuDraft, PromoKind, Promotion } from "@/lib/domain/types";
 import { savePromotions } from "@/app/admin/actions";
 import { WhenFields } from "./when-fields";
+import { ImagePicker } from "./image-picker";
 
 const KINDS: { id: PromoKind; label: string; hint: string }[] = [
   { id: "percent", label: "% de descuento", hint: "Baja el precio de todos los tamaños" },
@@ -284,6 +285,18 @@ function PromoSheet({
         )}
 
         <Field label="Nombre (opcional)" placeholder="Happy hour, Martes de alitas…" maxLength={40} value={p.title} onChange={(e) => set({ title: e.target.value })} />
+
+        <div>
+          <ImagePicker
+            kind="promo"
+            aspect="wide"
+            label="Foto (opcional)"
+            imageId={p.imageId ?? null}
+            onChange={(id) => set({ imageId: id })}
+            onRemove={() => set({ imageId: null })}
+          />
+          <p className="hint mt-1">Se ve en la sección Promociones de tu carta en los productos que no tienen foto propia.</p>
+        </div>
 
         <div>
           <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 text-left" onClick={() => setPickOpen((v) => !v)} aria-expanded={pickOpen}>

@@ -11,6 +11,8 @@ export interface PromoInfo {
   title: string;
   /** Cuándo termina, si aplica: "Hoy hasta las 22:00", "Hasta el 24 dic". */
   until: string;
+  /** Foto de la promoción (para productos sin foto propia). */
+  imageId: string | null;
 }
 
 export type PromoVariant = Variant & { wasCents?: number };
@@ -46,7 +48,7 @@ const pct = (cents: number, off: number) => Math.round((cents * (100 - off)) / 1
 
 /** Aplica una promoción a un producto; null si no le aplica (por ejemplo, precio especial con varios precios). */
 function applyOne(item: PublicItem, p: Promotion, now: Date | null): PromoItem | null {
-  const info: PromoInfo = { id: p.id, tag: promoTag(p), title: p.title.trim(), until: promoUntil(p, now) };
+  const info: PromoInfo = { id: p.id, tag: promoTag(p), title: p.title.trim(), until: promoUntil(p, now), imageId: p.imageId ?? null };
   if (p.kind === "2x1") return { ...item, promo: info };
   if (p.kind === "percent") {
     if (item.variants.length) {

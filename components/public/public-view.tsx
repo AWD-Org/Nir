@@ -983,7 +983,8 @@ function PromoStrip({ cat, displayClass, img, onOpen }: { cat: PublicCategory; d
   const single = cat.items.length === 1;
   // Si alguna tiene foto, las que no tienen llevan un bloque del mismo alto con la etiqueta en grande;
   // si ninguna tiene, todas son tarjetas compactas de texto.
-  const anyPhoto = cat.items.some((i) => i.imageId);
+  const photoOf = (i: PublicItem) => i.imageId ?? promoOf(i)?.imageId ?? null;
+  const anyPhoto = cat.items.some((i) => photoOf(i));
   return (
     <section id={`cat-${cat.id}`} className="pt-6" aria-label="Promociones">
       <h2 className={`px-2 text-[22px] ${displayClass}`} style={displayStyle(displayClass)}>
@@ -1014,9 +1015,9 @@ function PromoStrip({ cat, displayClass, img, onOpen }: { cat: PublicCategory; d
                 "--i": Math.min(n, 6),
               } as CSSProperties}
             >
-              {item.imageId ? (
+              {photoOf(item) ? (
                 <div className="relative">
-                  <img src={img(item.imageId, "thumb")} alt={item.name} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" style={{ background: "var(--surface)" }} />
+                  <img src={img(photoOf(item)!, item.imageId ? "thumb" : "full")} alt={item.name} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" style={{ background: "var(--surface)" }} />
                   <span className="absolute left-2.5 top-2.5 shadow-sm">{badge}</span>
                 </div>
               ) : anyPhoto ? (
@@ -1089,9 +1090,9 @@ function CategoryBlock({ cat, style, displayClass, img, onOpen }: { cat: PublicC
         <h2 className={`px-1 text-[22px] ${displayClass}`} style={displayStyle(displayClass)}>
           {cat.name}
         </h2>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-3 space-y-4">
           {cat.items.map((i, n) => (
-            <CardItem key={i.id} item={i} index={n} img={img} noPhotos={noPhotos} onOpen={() => onOpen(i)} />
+            <CardItem key={i.id} item={i} index={n} img={img} noPhotos={noPhotos} displayClass={displayClass} onOpen={() => onOpen(i)} />
           ))}
         </div>
       </section>
@@ -1221,56 +1222,89 @@ function PhotoOrInitial({ item, img, size, className, flat }: { item: PublicItem
   );
 }
 
-/** Estilo Tarjetas: tarjeta elevada con foto grande, nombre, descripción corta y precio al pie. */
-function CardItem({ item, index, img, noPhotos, onOpen }: { item: PublicItem; index: number; img: Img; noPhotos: boolean; onOpen: () => void }) {
+/**
+ * Estilo Tarjetas: una tarjeta a todo lo ancho por producto, con la foto grande arriba (como una
+ * publicación), nombre y precio en la misma línea y la promoción en una cinta sobre la foto.
+ */
+function CardItem({ item, index, img, noPhotos, displayClass, onOpen }: { item: PublicItem; index: number; img: Img; noPhotos: boolean; displayClass: string; onOpen: () => void }) {
   const off = !item.available;
   const p = promoOf(item);
+  // Sin foto, la tarjeta es compacta: un hueco con cubiertos de este tamaño se vería vacío.
+  const showPhoto = !!item.imageId;
+  void noPhotos;
   return (
     <div
       {...tap(onOpen)}
-      className="anim-rise flex min-w-0 cursor-pointer flex-col overflow-hidden border"
+      className="anim-rise cursor-pointer overflow-hidden border"
       style={{
         background: "var(--surface)",
         borderColor: "var(--line)",
-        borderRadius: PHOTO_RADIUS,
-        boxShadow: "0 1px 2px rgba(0,0,0,.05), 0 10px 24px -14px rgba(0,0,0,.35)",
+        borderRadius: "clamp(12px, var(--radius), 22px)",
+        boxShadow: "0 1px 2px rgba(0,0,0,.05), 0 14px 30px -18px rgba(0,0,0,.45)",
         opacity: off ? 0.65 : 1,
         "--i": Math.min(index, 8),
       } as CSSProperties}
     >
-      {!noPhotos && (
+      {showPhoto && (
         <div className="relative">
-          <PhotoOrInitial item={item} img={img} size="thumb" className="aspect-[4/3] w-full" flat />
+          {item.imageId ? (
+            <img
+              src={img(item.imageId, "full")}
+              alt={item.name}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[16/10] w-full object-cover"
+              style={{ filter: off ? "grayscale(1)" : undefined, backgroundImage: `url(${img(item.imageId, "thumb")})`, backgroundSize: "cover", backgroundColor: "var(--surface)" }}
+            />
+          ) : (
+            <PhotoOrInitial item={item} img={img} size="thumb" className="aspect-[16/10] w-full" flat />
+          )}
           {p && !off && (
-            // Cinta en diagonal en la esquina: la promoción se ve aunque el comensal solo mire fotos.
-            <span className="pointer-events-none absolute right-0 top-0 h-[68px] w-[68px] overflow-hidden" aria-hidden>
-              <span
-                className="absolute right-[-30px] top-[14px] w-[110px] rotate-45 py-0.5 text-center text-[11px] font-bold uppercase tracking-wide shadow-sm"
-                style={{ background: "var(--accent)", color: "var(--bg)" }}
-              >
-                {p.tag === "Precio especial" ? "Especial" : p.tag}
-              </span>
+            <span
+              className={`absolute left-3 top-3 px-2.5 py-1 text-[15px] leading-none shadow-sm ${displayClass}`}
+              style={{ ...displayStyle(displayClass), background: "var(--accent)", color: "var(--bg)", borderRadius: "min(var(--radius), 10px)" }}
+            >
+              {p.tag}
+            </span>
+          )}
+          {off && (
+            <span className="absolute left-3 top-3 px-2 py-0.5 text-[12px] font-semibold" style={{ background: "var(--bg)", color: "var(--text)", borderRadius: "var(--radius)" }}>
+              Agotado
             </span>
           )}
         </div>
       )}
-      <div className="flex flex-1 flex-col p-3">
-        {p && (noPhotos || off) && <PromoChip item={item} className="mb-1.5 self-start" />}
-        {p && !noPhotos && !off && <span className="sr-only">{p.tag}</span>}
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">
-          <Name item={item} />
-        </h3>
-        {item.description && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{item.description}</p>}
-        <p className="mt-auto pt-2.5 text-[16px] font-semibold tabular-nums" style={priceColor(off)}>
-          {off ? (
-            <span className="text-[13px] uppercase tracking-wide">Agotado</span>
-          ) : (
-            <>
-              {item.variants.length > 0 && <span className="text-[13px] font-normal text-[var(--muted)]">desde </span>}
-              <Price cents={fromPrice(item)} was={fromWas(item)} />
-            </>
+      <div className="p-4">
+        {p && !showPhoto && <PromoChip item={item} className="mb-2" />}
+        <div className="flex items-start justify-between gap-3">
+          <h3 className={`min-w-0 text-[19px] leading-snug ${displayClass}`} style={displayStyle(displayClass)}>
+            <Name item={item} />
+          </h3>
+          {item.variants.length === 0 && (
+            <span className="shrink-0 text-[18px] font-semibold tabular-nums" style={priceColor(off)}>
+              <Price cents={item.priceCents} was={(item as PromoItem).wasCents} />
+            </span>
           )}
-        </p>
+        </div>
+        {p?.title && (
+          <p className="mt-0.5 text-[13px] font-semibold" style={{ color: "color-mix(in srgb, var(--accent) 78%, var(--text))" }}>
+            {[p.title, p.until].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {item.description && <p className="mt-1 line-clamp-2 text-[15px] leading-snug text-[var(--muted)]">{item.description}</p>}
+        {item.variants.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
+            {item.variants.map((v) => (
+              <span key={v.name}>
+                <span className="text-[var(--muted)]">{v.name}</span>{" "}
+                <span className="font-semibold tabular-nums" style={priceColor(off)}>
+                  <Price cents={v.priceCents} was={(v as PromoItem["variants"][number]).wasCents} />
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
+        {off && !showPhoto && <p className="mt-2 text-[13px] font-semibold uppercase tracking-wide text-[var(--muted)]">Agotado</p>}
       </div>
     </div>
   );
