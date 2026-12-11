@@ -75,7 +75,7 @@ export function ImagePicker({
     return (
       <div className={aspect === "wide" ? "w-full" : "w-full sm:w-[300px]"}>
         <span className="label">{label}</span>
-        <ImageCropper file={pending} aspect={aspectRatio} busy={busy} onCancel={() => setPending(null)} onConfirm={(crop) => onFile(pending, crop)} />
+        <ImageCropper file={pending} aspect={aspectRatio} circle={kind === "logo"} busy={busy} onCancel={() => setPending(null)} onConfirm={(crop) => onFile(pending, crop)} />
       </div>
     );
   }
@@ -84,7 +84,7 @@ export function ImagePicker({
   return (
     <div>
       <span className="label">{label}</span>
-      <div className="flex items-end gap-3">
+      <div className={aspect === "wide" ? "flex flex-col items-start gap-2" : "flex flex-wrap items-end gap-x-3 gap-y-2"}>
         <button
           type="button"
           disabled={disabled || busy}

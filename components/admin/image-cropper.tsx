@@ -14,8 +14,11 @@ export function ImageCropper({
   onCancel,
   onConfirm,
   busy,
+  circle,
 }: {
   file: File;
+  /** Logo: muestra el círculo con el que se recorta en las plantillas redondas. */
+  circle?: boolean;
   /** Ancho / alto del marco: 1 para productos y logo, 16/9 para la portada. */
   aspect: number;
   onCancel: () => void;
@@ -153,6 +156,13 @@ export function ImageCropper({
             style={{ width: iw || undefined, height: ih || undefined, transform: `translate(${pos.x}px, ${pos.y}px)`, opacity: nat ? 1 : 0 }}
           />
         )}
+        {circle && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-full"
+            style={{ boxShadow: "0 0 0 999px rgba(0,0,0,.45)", outline: "1.5px solid rgba(255,255,255,.8)" }}
+          />
+        )}
         {/* Tercios: ayudan a centrar el producto. */}
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="absolute inset-y-0 left-1/3 w-px bg-white/35" />
@@ -189,7 +199,11 @@ export function ImageCropper({
           <RotateCcw className="h-4 w-4" />
         </button>
       </div>
-      <p className="text-[13px] text-ink-2">Arrastra la foto para acomodarla y acerca con la barra. Lo que queda en el cuadro es lo que verá el comensal.</p>
+      <p className="text-[13px] text-ink-2">
+        {circle
+          ? "Arrastra para acomodar y acerca con la barra. En las plantillas redondas se ve solo lo que queda dentro del círculo."
+          : "Arrastra la foto para acomodarla y acerca con la barra. Lo que queda en el cuadro es lo que verá el comensal."}
+      </p>
       <div className="flex gap-2">
         <button type="button" className="btn-primary" onClick={confirm} disabled={!nat || busy}>
           {busy ? "Subiendo…" : "Usar esta foto"}

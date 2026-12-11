@@ -683,7 +683,8 @@ type Img = (id: string, s: "thumb" | "full") => string;
 
 const displayStyle = (displayClass: string): CSSProperties => ({ fontFamily: "var(--display)", fontWeight: displayClass ? 800 : 400 });
 /** Las fotos no heredan el radio de píldora de algunas plantillas. */
-const PHOTO_RADIUS = "min(var(--radius), 18px)";
+/** Las fotos siempre llevan esquinas suaves (también en Noche, cuyos botones son rectos) y nunca son píldora. */
+const PHOTO_RADIUS = "clamp(10px, var(--radius), 18px)";
 const priceColor = (off: boolean) => ({ color: off ? "var(--muted)" : "var(--accent)" });
 const fromPrice = (i: PublicItem) => (i.variants.length ? Math.min(...i.variants.map((v) => v.priceCents)) : i.priceCents);
 
@@ -1094,7 +1095,7 @@ function ItemRow({ item, img, index, onOpen }: { item: PublicItem; img: Img; ind
           width={88}
           height={88}
           className="h-[88px] w-[88px] shrink-0 object-cover"
-          style={{ borderRadius: "calc(var(--radius) / 2)", filter: off ? "grayscale(1)" : undefined, background: "var(--surface)" }}
+          style={{ borderRadius: "clamp(10px, calc(var(--radius) / 2), 16px)", filter: off ? "grayscale(1)" : undefined, background: "var(--surface)" }}
         />
       )}
     </li>
