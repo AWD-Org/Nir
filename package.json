@@ -13,7 +13,8 @@
     "emulators": "firebase emulators:start --project demo-nir",
     "seed": "tsx scripts/seed-demo.mts",
     "set-role": "tsx scripts/set-role.mts",
-    "backup": "tsx scripts/backup.mts"
+    "backup": "tsx scripts/backup.mts",
+    "warm-images": "tsx scripts/warm-images.mts"
   },
   "engines": {
     "node": ">=20"
