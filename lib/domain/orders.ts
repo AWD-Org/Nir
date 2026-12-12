@@ -13,11 +13,15 @@ export const ORDERS = {
   tableTtlHours: 5,
 } as const;
 
-export const DEFAULT_ORDERING: OrderingConfig = { active: false, mode: "inperson", approval: false, askName: true, paused: false };
+export const DEFAULT_ORDERING: OrderingConfig = { active: false, mode: "tab", approval: false, askName: false, paused: false };
 
+/**
+ * Por ahora solo se pide desde una mesa: todo lo de la mesa se junta en su cuenta y se paga al final.
+ * "inperson" (versión anterior) funciona igual que "tab". Para llevar y mostrador llegan con pagar al pedir.
+ */
 export const MODE_LABEL: Record<OrderMode, string> = {
-  inperson: "Pedir y pagar en persona",
-  tab: "Cuenta abierta por mesa",
+  inperson: "Cuenta por mesa",
+  tab: "Cuenta por mesa",
   prepay: "Pagar al pedir",
 };
 
@@ -133,4 +137,56 @@ export function canMove(from: OrderStatus, to: OrderStatus): boolean {
   if (to === "rejected") return from === "pending" || from === "new";
   if (to === "cancelled") return ACTIVE.includes(from);
   return NEXT_STATUS[from] === to;
+}
+
+/** Una línea de la cuenta de la mesa: lo mismo pedido en varias rondas se suma. */
+export interface BillLine {
+  name: string;
+  detail: string;
+  qty: number;
+  lineCents: number;
+}
+
+/** Junta las líneas de todos los pedidos de la mesa (sin rechazados ni cancelados). */
+export function groupBill(orders: { status: string; lines: OrderLine[] }[]): { lines: BillLine[]; totalCents: number } {
+  const map = new Map<string, BillLine>();
+  for (const o of orders) {
+    if (o.status === "rejected" || o.status === "cancelled") continue;
+    for (const l of o.lines) {
+      const detail = [l.variant, ...l.options.map((x) => x.split(": ")[1] ?? x)].filter(Boolean).join(", ");
+      const key = JSON.stringify([l.name, detail, l.unitCents, l.promo]);
+      const cur = map.get(key);
+      if (cur) {
+        cur.qty += l.qty;
+        cur.lineCents += l.lineCents;
+      } else map.set(key, { name: l.name, detail, qty: l.qty, lineCents: l.lineCents });
+    }
+  }
+  const lines = [...map.values()];
+  return { lines, totalCents: lines.reduce((a, l) => a + l.lineCents, 0) };
+}
+
+/** Propinas sugeridas que se imprimen en la cuenta (no se cobran solas). */
+export const TIP_SUGGESTIONS = [10, 15, 20];
+export const tipOf = (cents: number, pct: number) => Math.round((cents * pct) / 100 / 100) * 100;
+
+/** Línea que agrega el mesero a mano (algo que no está en la carta o un ajuste). */
+export interface CustomLineInput {
+  name: string;
+  priceCents: number;
+  qty: number;
+}
+
+export function customLines(input: unknown): OrderLine[] {
+  if (!Array.isArray(input)) return [];
+  if (input.length > ORDERS.maxLines) throw new OrderProblem("Son demasiadas líneas.");
+  return input.map((raw: Partial<CustomLineInput>) => {
+    const name = clean(raw?.name, 60);
+    const price = Math.round(Number(raw?.priceCents));
+    const qty = Math.floor(Number(raw?.qty));
+    if (!name) throw new OrderProblem("Escribe qué se agrega.");
+    if (!Number.isFinite(price) || price < 0 || price > 10_000_000) throw new OrderProblem(`Revisa el precio de ${name}.`);
+    if (!Number.isFinite(qty) || qty < 1 || qty > ORDERS.maxQty) throw new OrderProblem(`Revisa la cantidad de ${name}.`);
+    return { itemId: "", name, variant: null, options: [], qty, unitCents: price, lineCents: price * qty, note: "", promo: null };
+  });
 }

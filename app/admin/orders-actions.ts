@@ -19,6 +19,8 @@ export async function saveOrdering(input: unknown) {
     const ctx = await ordersCtx("page");
     const p = orderingConfigSchema.safeParse({ ...DEFAULT_ORDERING, ...(input as object) });
     if (!p.success) throw new ActionError(firstIssue(p.error));
+    // "Solo pedir" y "cuenta por mesa" ahora son lo mismo: todo pedido de mesa va a su cuenta.
+    if (p.data.mode === "inperson") p.data.mode = "tab";
     if (p.data.active && p.data.mode === "prepay") throw new ActionError("Pagar al pedir necesita conectar Mercado Pago (muy pronto).");
     await col.tenants().doc(ctx.tenant.id).update({ ordering: p.data, updatedAt: nowTs() });
     await publishTenant(ctx.tenant.id);

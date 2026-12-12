@@ -73,13 +73,51 @@ test("pedir en la mesa, cocina, cuenta y defensas", async ({ browser, request })
   await tablet.screenshot({ path: `${SHOTS}/comandas-1280.png` });
   await tablet.close();
 
-  // Pide la cuenta; la cocina la cierra y los pedidos quedan pagados.
-  expect((await page.request.post("/api/orders/bill", { data: { id: created.id, k: created.key } })).ok()).toBeTruthy();
+  // Otro celular de la misma mesa ve la cuenta completa; un celular sin tarjeta no ve nada.
+  const friend = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const fp = await friend.newPage();
+  expect((await (await fp.request.get(`/api/orders/table?t=${TENANT}`)).json())).toMatchObject({ table: null, bill: null });
+  await fp.goto("/bar-de-prueba/1-k7m2");
+  const fsend = await fp.request.post("/api/orders", { data: { t: TENANT, lines: [{ itemId: "i_3", qty: 1 }] } });
+  expect(fsend.status()).toBe(201);
+
+  // El mesero agrega a mano algo que ya sirvió (no va a cocina) y una línea libre.
+  expect((await kitchen({ action: "add", table: 1, lines: [{ itemId: "i_1", variant: "Copa", qty: 1 }], custom: [{ name: "Descorche", priceCents: 15000, qty: 1 }], toKitchen: false })).status()).toBe(201);
+  expect((await kitchen({ action: "add", table: 1, custom: [{ name: "Gratis", priceCents: -100, qty: 1 }] })).status()).toBe(400);
+
+  // La cuenta se agrupa: 3 guacamoles, 2 copas de mezcal (una con nota) y el descorche.
+  const tb = await (await fp.request.get(`/api/orders/table?t=${TENANT}`)).json();
+  expect(tb.table).toBe(1);
+  expect(tb.bill.totalCents).toBe(3 * 9500 + 2 * 9000 + 15000);
+  expect(tb.bill.orders).toBe(3);
+  expect(tb.bill.lines.find((l: { name: string }) => l.name === "Guacamole").qty).toBe(3);
+  const detail = await (await kitchen({ action: "tab", table: 1 })).json();
+  expect(detail.bill.totalCents).toBe(tb.bill.totalCents);
+  const menu = await (await kitchen({ action: "menu" })).json();
+  expect(menu.items.some((i: { id: string }) => i.id === "i_3")).toBe(true);
+
+  // La pantalla de comandas muestra la cuenta de la mesa.
+  const tablet2 = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await tablet2.goto(`/comandas#${board}`);
+  await tablet2.getByRole("button", { name: /Cuentas/ }).click();
+  await tablet2.getByRole("button", { name: "Ver cuenta" }).first().click();
+  await expect(tablet2.getByRole("dialog", { name: "Cuenta · Mesa 1" })).toBeVisible();
+  await expect(tablet2.getByText("Descorche")).toBeVisible();
+  await tablet2.screenshot({ path: `${SHOTS}/comandas-cuenta-1280.png` });
+  await tablet2.close();
+
+  // El amigo pide la cuenta desde su celular; la cocina la cierra.
+  expect((await fp.request.post("/api/orders/bill", { data: { t: TENANT } })).ok()).toBeTruthy();
   v = await view();
   expect(v.tab.status).toBe("bill");
   expect((await kitchen({ action: "closeTab", table: 1 })).ok()).toBeTruthy();
   v = await view();
   expect(v.tab.status).toBe("closed");
+
+  // Ya cerrada, la tarjeta vieja no sirve para pedir (broma desde la calle): hay que volver a tocarla.
+  expect((await fp.request.post("/api/orders", { data: { t: TENANT, lines: [{ itemId: "i_3", qty: 1 }] } })).status()).toBe(409);
+  expect((await (await fp.request.get(`/api/orders/table?t=${TENANT}`)).json()).stale).toBe(true);
+  await friend.close();
 
   // La carta pública ya trae el botón para agregar.
   await page.goto("/bar-de-prueba#carta");

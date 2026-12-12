@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { formatPrice } from "@/lib/domain/money";
-import { lineKey, MODE_LABEL, ORDERS, orderTotal, priceLines, STATUS_LABEL, type CartLineInput } from "@/lib/domain/orders";
+import { groupBill, lineKey, ORDERS, orderTotal, priceLines, STATUS_LABEL, tipOf, TIP_SUGGESTIONS, type BillLine, type CartLineInput } from "@/lib/domain/orders";
 import type { OrderLine, OrderStatus, PublicItem, PublicPage } from "@/lib/domain/types";
 import { ThemeVars } from "./theme-vars";
 
@@ -21,11 +21,18 @@ type View = {
   tab: { status: "open" | "bill" | "closed"; totalCents: number; orders: number } | null;
 };
 
+type Bill = { table: number; status: "open" | "bill" | "closed"; orders: number; lines: BillLine[]; totalCents: number };
+
 interface Ctx {
   page: PublicPage;
   sample: boolean;
   cart: CartLineInput[];
+  /** Mesa de este celular (de la tarjeta que tocó); sin mesa no se puede pedir. */
   table: number | null;
+  /** La tarjeta se tocó antes de que se cerrara la cuenta: hay que volver a tocarla. */
+  stale: boolean;
+  /** Cuenta abierta de la mesa (todo lo pedido, de cualquier celular). */
+  tableBill: Bill | null;
   add: (l: CartLineInput) => void;
   setQty: (i: number, qty: number) => void;
   clear: () => void;
@@ -69,16 +76,25 @@ export function OrderProvider({ page, sample, children }: { page: PublicPage; sa
   const [views, setViews] = useState<Record<string, View>>({});
   const [sheet, open] = useState<"cart" | "status" | null>(null);
   const [table, setTable] = useState<number | null>(sample ? 4 : null);
+  const [stale, setStale] = useState(false);
+  const [serverBill, setServerBill] = useState<Bill | null>(null);
+
+  const loadTable = useCallback(async () => {
+    if (sample) return;
+    const r = await fetch(`/api/orders/table?t=${encodeURIComponent(page.tenantId)}`, { cache: "no-store" }).catch(() => null);
+    if (!r?.ok) return;
+    const d = (await r.json()) as { table: number | null; bill: Bill | null; stale?: boolean };
+    setTable(d.table);
+    setStale(!!d.stale);
+    setServerBill(d.bill);
+  }, [sample, page.tenantId]);
 
   useEffect(() => {
     if (sample) return;
     setCart(store.get(cartKey, []));
     setMine(store.get<Mine[]>(mineKey, []).filter((m) => Date.now() - m.at < RECENT_MS));
-    fetch(`/api/orders/context?t=${encodeURIComponent(page.tenantId)}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d: { table: number | null }) => setTable(d.table))
-      .catch(() => {});
-  }, [sample, cartKey, mineKey, page.tenantId]);
+    void loadTable();
+  }, [sample, cartKey, mineKey, loadTable]);
 
   const saveCart = useCallback(
     (next: CartLineInput[]) => {
@@ -115,6 +131,7 @@ export function OrderProvider({ page, sample, children }: { page: PublicPage; sa
   // Estado de los pedidos: se consulta mientras haya alguno en curso.
   const refresh = useCallback(async () => {
     if (sample) return;
+    void loadTable();
     const pending = mine.filter((m) => {
       const v = views[m.id];
       return !v || !ENDED.includes(v.status) || (v.tab && v.tab.status !== "closed");
@@ -130,16 +147,17 @@ export function OrderProvider({ page, sample, children }: { page: PublicPage; sa
         });
       }
     }
-  }, [mine, views, sample]);
+  }, [mine, views, sample, loadTable]);
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   const activeCount = mine.filter((m) => !ENDED.includes(views[m.id]?.status ?? "new")).length;
+  const billOpen = !!serverBill && serverBill.status !== "closed";
   useEffect(() => {
-    if (sample || !mine.length) return;
+    if (sample || (!mine.length && !billOpen)) return;
     void refreshRef.current();
-    const id = window.setInterval(() => !document.hidden && void refreshRef.current(), activeCount || sheet === "status" ? 6000 : 30000);
+    const id = window.setInterval(() => !document.hidden && void refreshRef.current(), activeCount || sheet === "status" ? 6000 : 20000);
     return () => window.clearInterval(id);
-  }, [sample, mine.length, activeCount, sheet]);
+  }, [sample, mine.length, activeCount, sheet, billOpen]);
 
   const send = useCallback(
     async (name: string): Promise<string | null> => {
@@ -148,7 +166,7 @@ export function OrderProvider({ page, sample, children }: { page: PublicPage; sa
         const id = `ej${Date.now()}`;
         const est = estimate(cart);
         const number = 23;
-        const base: View = { id, number, status: "new", table, label: name, lines: est.lines ?? [], totalCents: est.total, tab: page.ordering?.mode === "tab" ? { status: "open", totalCents: est.total, orders: 1 } : null };
+        const base: View = { id, number, status: "new", table, label: name, lines: est.lines ?? [], totalCents: est.total, tab: { status: "open", totalCents: est.total, orders: 1 } };
         setMine((m) => [...m, { id, k: "", number, at: Date.now() }]);
         setViews((v) => ({ ...v, [id]: base }));
         clear();
@@ -172,28 +190,38 @@ export function OrderProvider({ page, sample, children }: { page: PublicPage; sa
       clear();
       open("status");
       navigator.vibrate?.(60);
+      void loadTable();
       return null;
     },
-    [sample, cart, page, mine, mineKey, clear, estimate, table],
+    [sample, cart, page, mine, mineKey, clear, estimate, table, loadTable],
   );
 
+  // Ejemplo: la cuenta se arma con los pedidos de muestra.
+  const sampleBill = useMemo<Bill | null>(() => {
+    if (!sample) return null;
+    const vs = mine.map((m) => views[m.id]).filter(Boolean);
+    if (!vs.length) return null;
+    const g = groupBill(vs);
+    return { table: 4, status: vs.some((v) => v.tab?.status === "bill") ? "bill" : "open", orders: vs.length, lines: g.lines, totalCents: g.totalCents };
+  }, [sample, mine, views]);
+  const tableBill = sample ? sampleBill : serverBill && serverBill.status !== "closed" ? serverBill : null;
+
   const bill = useCallback(async (): Promise<string | null> => {
-    const last = [...mine].reverse().find((m) => views[m.id]?.tab && views[m.id]!.tab!.status !== "closed");
-    if (!last) return "No encontramos la cuenta de tu mesa.";
     if (sample) {
-      setViews((v) => ({ ...v, [last.id]: { ...v[last.id], tab: { ...v[last.id].tab!, status: "bill" } } }));
+      const last = mine[mine.length - 1];
+      if (last) setViews((v) => ({ ...v, [last.id]: { ...v[last.id], tab: { ...(v[last.id].tab ?? { totalCents: 0, orders: 1 }), status: "bill" } } }));
       return null;
     }
-    const r = await fetch("/api/orders/bill", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: last.id, k: last.k }) }).catch(() => null);
+    const r = await fetch("/api/orders/bill", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: page.tenantId }) }).catch(() => null);
     const d = (await r?.json().catch(() => ({}))) as { error?: string } | undefined;
     if (!r?.ok) return d?.error ?? "No se pudo pedir la cuenta.";
-    await refreshRef.current();
+    await loadTable();
     return null;
-  }, [mine, views, sample]);
+  }, [mine, sample, page.tenantId, loadTable]);
 
   const value = useMemo<Ctx>(
-    () => ({ page, sample, cart, table, add, setQty, clear, estimate, sheet, open, mine, views, send, bill }),
-    [page, sample, cart, table, add, setQty, clear, estimate, sheet, mine, views, send, bill],
+    () => ({ page, sample, cart, table, stale, tableBill, add, setQty, clear, estimate, sheet, open, mine, views, send, bill }),
+    [page, sample, cart, table, stale, tableBill, add, setQty, clear, estimate, sheet, mine, views, send, bill],
   );
   return (
     <OrderCtx.Provider value={value}>
@@ -213,6 +241,18 @@ export function OrderPicker({ item, onAdded }: { item: PublicItem; onAdded: () =
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState("");
   if (!o?.page.ordering || !item.available) return null;
+  if (o.table === null || o.stale) {
+    return (
+      <p className="mt-6 flex items-start gap-3 rounded-xl p-3.5 text-[15px] leading-snug" style={{ background: "var(--surface)" }}>
+        <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <path d="M5 9.5a10 10 0 0 1 14 0M8 12.5a6 6 0 0 1 8 0M11 15.5a2 2 0 0 1 2 0" />
+        </svg>
+        {o.stale
+          ? "La cuenta de tu mesa ya se cerró. Si sigues aquí, vuelve a acercar tu celular a la tarjeta de la mesa para pedir."
+          : "Para pedir desde aquí, acerca tu celular a la tarjeta de tu mesa (o escanea su QR)."}
+      </p>
+    );
+  }
   if (o.page.ordering.paused) {
     return <p className="mt-6 rounded-xl p-3 text-[15px]" style={{ background: "var(--surface)" }}>La cocina pausó los pedidos por un momento. Pídele a tu mesero.</p>;
   }
@@ -317,12 +357,12 @@ function Choices({ title, hint, items, selected, onPick, multi }: { title: strin
   );
 }
 
-function Stepper({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+function Stepper({ value, onChange, label, allowZero }: { value: number; onChange: (n: number) => void; label: string; allowZero?: boolean }) {
   const btn = "flex h-12 w-11 items-center justify-center text-[22px] disabled:opacity-40";
   return (
     <div className="flex shrink-0 items-center border-[1.5px]" style={{ borderColor: "var(--line)", borderRadius: "var(--radius)" }}>
-      <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={value <= 1} aria-label={`Una menos de ${label}`}>
-        −
+      <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={value <= (allowZero ? 0 : 1)} aria-label={value === 1 && allowZero ? `Quitar ${label}` : `Una menos de ${label}`}>
+        {value === 1 && allowZero ? "×" : "−"}
       </button>
       <span className="w-7 text-center text-[17px] font-semibold tabular-nums" aria-live="polite">
         {value}
@@ -334,7 +374,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (n: numb
   );
 }
 
-/* ---------- Barra fija: tu pedido ---------- */
+/* ---------- Barra fija: tu pedido y la cuenta de la mesa ---------- */
 
 export function OrderBar() {
   const o = useOrdering();
@@ -342,9 +382,8 @@ export function OrderBar() {
   const count = o.cart.reduce((a, l) => a + l.qty, 0);
   const latest = [...o.mine].reverse().find((m) => o.views[m.id]);
   const view = latest ? o.views[latest.id] : null;
-  const tabOpen = view?.tab && view.tab.status !== "closed";
-  const live = view && (!ENDED.includes(view.status) || tabOpen);
-  if (!count && !live) return null;
+  const live = view && !ENDED.includes(view.status);
+  if (!count && !live && !o.tableBill) return null;
   const est = count ? o.estimate(o.cart) : null;
   return (
     <div className="sticky bottom-0 z-30 mt-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2" style={{ background: "linear-gradient(to top, var(--bg) 70%, transparent)" }}>
@@ -366,16 +405,26 @@ export function OrderBar() {
           type="button"
           onClick={() => o.open("status")}
           className="flex min-h-14 w-full items-center gap-3 border-[1.5px] px-5 text-left text-[16px] shadow-lg"
-          style={{ background: "var(--surface)", borderColor: "var(--line)", borderRadius: "var(--radius)" }}
+          style={{ background: "var(--surface)", borderColor: o.tableBill?.status === "bill" ? "var(--accent)" : "var(--line)", borderRadius: "var(--radius)" }}
         >
-          <span className="relative flex h-3 w-3 shrink-0" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ background: "var(--accent)" }} />
-            <span className="relative inline-flex h-3 w-3 rounded-full" style={{ background: "var(--accent)" }} />
+          {live && (
+            <span className="relative flex h-3 w-3 shrink-0" aria-hidden>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ background: "var(--accent)" }} />
+              <span className="relative inline-flex h-3 w-3 rounded-full" style={{ background: "var(--accent)" }} />
+            </span>
+          )}
+          <span className="min-w-0 flex-1 truncate">
+            {live ? (
+              <>
+                <b className="font-semibold">#{view!.number}</b> · {STATUS_LABEL[view!.status]}
+              </>
+            ) : o.tableBill?.status === "bill" ? (
+              <b className="font-semibold">Cuenta pedida · ya te la llevan</b>
+            ) : (
+              <b className="font-semibold">Cuenta de la mesa {o.tableBill?.table}</b>
+            )}
           </span>
-          <span className="flex-1">
-            <b className="font-semibold">Pedido #{view!.number}</b> · {STATUS_LABEL[view!.status]}
-          </span>
-          {tabOpen && <span className="shrink-0 text-[15px] tabular-nums text-[var(--muted)]">Cuenta {formatPrice(view!.tab!.totalCents)}</span>}
+          {o.tableBill && <span className="shrink-0 font-semibold tabular-nums">{formatPrice(o.tableBill.totalCents)}</span>}
         </button>
       )}
     </div>
@@ -432,20 +481,15 @@ const primary: CSSProperties = { background: "var(--btn-bg)", color: "var(--btn-
 
 function CartSheet({ onClose }: { onClose: () => void }) {
   const o = useOrdering()!;
-  const mode = o.page.ordering!.mode;
-  const [name, setName] = useState(() => (o.sample ? "" : store.get("nir:nombre", "")));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const est = o.estimate(o.cart);
-  const needsName = o.table === null && o.page.ordering!.askName;
-  const needsTable = mode === "tab" && o.table === null;
+  const noTable = o.table === null || o.stale;
 
   const submit = async () => {
-    if (needsName && !name.trim()) return setError("Escribe tu nombre para llamarte cuando esté listo.");
     setBusy(true);
     setError(null);
-    if (!o.sample) store.set("nir:nombre", name.trim());
-    const e = await o.send(name.trim());
+    const e = await o.send("");
     setBusy(false);
     if (e) setError(e);
   };
@@ -467,40 +511,28 @@ function CartSheet({ onClose }: { onClose: () => void }) {
                     {l.note && <p className="text-[14px] italic text-[var(--muted)]">“{l.note}”</p>}
                     {p && <p className="mt-1 text-[15px] font-semibold tabular-nums">{formatPrice(p.lineCents)}</p>}
                   </div>
-                  <Stepper value={l.qty} onChange={(n) => o.setQty(i, n)} label={p?.name ?? "producto"} />
+                  <Stepper value={l.qty} onChange={(n) => o.setQty(i, n)} label={p?.name ?? "producto"} allowZero />
                 </li>
               );
             })}
           </ul>
 
           <div className="mt-2 flex items-baseline justify-between border-t pt-3 text-[18px] font-semibold" style={{ borderColor: "var(--line)" }}>
-            <span>Total</span>
+            <span>Total de este pedido</span>
             <span className="tabular-nums">{est.problem ? "—" : formatPrice(est.total)}</span>
           </div>
           {est.problem && <p className="mt-2 text-[15px]" style={{ color: "var(--accent)" }}>{est.problem}</p>}
 
           <div className="mt-5 rounded-xl p-3.5 text-[15px] leading-snug" style={{ background: "var(--surface)" }}>
-            {o.table !== null ? <p className="font-semibold">Mesa {o.table}</p> : null}
-            <p className="text-[var(--muted)]">
-              {mode === "tab" ? "Se suma a la cuenta de tu mesa. Pides la cuenta cuando quieras." : mode === "inperson" ? "Pagas en persona, como siempre." : MODE_LABEL[mode]}
-            </p>
+            {noTable ? (
+              <p style={{ color: "var(--accent)" }}>Para enviarlo, acerca tu celular a la tarjeta de tu mesa (o escanea su QR).</p>
+            ) : (
+              <>
+                <p className="font-semibold">Mesa {o.table}</p>
+                <p className="text-[var(--muted)]">Se suma a la cuenta de tu mesa. Pagas al final, cuando pidas la cuenta.</p>
+              </>
+            )}
           </div>
-
-          {needsTable && <p className="mt-3 text-[15px]" style={{ color: "var(--accent)" }}>Para pedir a la cuenta de tu mesa, acerca tu celular a la tarjeta de la mesa o escanea su QR.</p>}
-
-          {needsName && (
-            <label className="mt-4 block text-[15px] font-medium">
-              ¿A nombre de quién?
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={ORDERS.nameMax}
-                autoComplete="given-name"
-                className="mt-1.5 h-12 w-full border-[1.5px] bg-transparent px-3.5 text-[16px] outline-none focus:border-[var(--text)]"
-                style={{ borderColor: "var(--line)", borderRadius: "min(var(--radius), 12px)" }}
-              />
-            </label>
-          )}
 
           {error && (
             <p className="mt-3 text-[15px]" style={{ color: "var(--accent)" }} role="alert">
@@ -510,7 +542,7 @@ function CartSheet({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={submit}
-            disabled={busy || !!est.problem || needsTable}
+            disabled={busy || !!est.problem || noTable}
             className="mt-5 flex min-h-14 w-full items-center justify-center border-[1.5px] text-[17px] font-semibold disabled:opacity-50"
             style={primary}
           >
@@ -528,68 +560,89 @@ const STEPS: OrderStatus[] = ["new", "preparing", "ready"];
 function StatusSheet({ onClose }: { onClose: () => void }) {
   const o = useOrdering()!;
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const list = [...o.mine].reverse().map((m) => o.views[m.id]).filter(Boolean) as View[];
-  const tab = list.find((v) => v.tab && v.tab.status !== "closed")?.tab ?? null;
+  const active = list.filter((v) => !ENDED.includes(v.status));
+  const bill = o.tableBill;
   return (
-    <Sheet title="Tus pedidos" onClose={onClose}>
-      {list.length === 0 && <p className="py-8 text-center text-[16px] text-[var(--muted)]">Cargando…</p>}
-      {tab && (
-        <div className="mb-4 rounded-xl p-4" style={{ background: "var(--surface)" }}>
-          <div className="flex items-baseline justify-between">
-            <p className="text-[15px] text-[var(--muted)]">Cuenta de tu mesa</p>
-            <p className="text-[22px] font-semibold tabular-nums">{formatPrice(tab.totalCents)}</p>
-          </div>
-          {tab.status === "bill" ? (
-            <p className="mt-2 text-[15px] font-semibold">Ya pediste la cuenta: en un momento te la llevan.</p>
-          ) : (
-            <button
-              type="button"
-              onClick={async () => setMsg(await o.bill())}
-              className="mt-3 flex min-h-12 w-full items-center justify-center border-[1.5px] text-[16px] font-semibold"
-              style={primary}
-            >
-              Pedir la cuenta
-            </button>
-          )}
-          {msg && <p className="mt-2 text-[14px]" style={{ color: "var(--accent)" }}>{msg}</p>}
-        </div>
-      )}
-      <ul className="space-y-3">
-        {list.map((v) => {
-          const off = v.status === "rejected" || v.status === "cancelled";
-          const at = STEPS.indexOf(v.status === "pending" ? "new" : v.status === "delivered" ? "ready" : v.status);
-          return (
-            <li key={v.id} className="rounded-xl border-[1.5px] p-4" style={{ borderColor: v.status === "ready" ? "var(--accent)" : "var(--line)" }}>
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[20px] font-semibold">#{v.number}</p>
-                <p className="text-[15px] font-semibold" style={{ color: v.status === "ready" ? "var(--accent)" : undefined }}>
-                  {v.status === "ready" ? (v.table !== null ? "¡Listo! Ya va a tu mesa" : "¡Listo! Pasa por él") : STATUS_LABEL[v.status]}
-                </p>
-              </div>
-              {!off && (
+    <Sheet title={bill ? `Mesa ${bill.table}` : "Tus pedidos"} onClose={onClose}>
+      {active.length > 0 && (
+        <ul className="mb-4 space-y-3" aria-label="Tus pedidos en curso">
+          {active.map((v) => {
+            const at = STEPS.indexOf(v.status === "pending" ? "new" : v.status);
+            return (
+              <li key={v.id} className="rounded-xl border-[1.5px] p-4" style={{ borderColor: v.status === "ready" ? "var(--accent)" : "var(--line)" }}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-[20px] font-semibold">Tu pedido #{v.number}</p>
+                  <p className="text-[15px] font-semibold" style={{ color: v.status === "ready" ? "var(--accent)" : undefined }}>
+                    {v.status === "ready" ? "¡Listo! Ya va a tu mesa" : STATUS_LABEL[v.status]}
+                  </p>
+                </div>
                 <div className="mt-3 grid grid-cols-3 gap-1.5" aria-hidden>
                   {STEPS.map((s, i) => (
                     <span key={s} className="h-1.5 rounded-full transition-colors" style={{ background: i <= at ? "var(--accent)" : "var(--line)" }} />
                   ))}
                 </div>
-              )}
-              {v.status === "pending" && <p className="mt-2 text-[14px] text-[var(--muted)]">El equipo lo revisa y lo manda a cocina.</p>}
-              {off && <p className="mt-2 text-[14px] text-[var(--muted)]">El negocio no pudo aceptarlo. Pregúntale a tu mesero.</p>}
-              <ul className="mt-3 space-y-0.5 text-[15px]">
-                {v.lines.map((l, i) => (
-                  <li key={i} className="flex justify-between gap-3">
-                    <span>
-                      {l.qty} × {l.name}
-                      {l.variant ? ` (${l.variant})` : ""}
-                    </span>
-                    <span className="tabular-nums text-[var(--muted)]">{formatPrice(l.lineCents)}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
+                {v.status === "pending" && <p className="mt-2 text-[14px] text-[var(--muted)]">El equipo lo revisa y lo manda a cocina.</p>}
+                <p className="mt-2 text-[14px] text-[var(--muted)]">{v.lines.map((l) => `${l.qty} × ${l.name}`).join(" · ")}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {list.some((v) => v.status === "rejected" || v.status === "cancelled") && (
+        <p className="mb-4 rounded-xl p-3 text-[14px]" style={{ background: "var(--surface)" }}>
+          El negocio no pudo aceptar uno de tus pedidos y no se cobra. Pregúntale a tu mesero.
+        </p>
+      )}
+
+      {bill ? (
+        <section aria-label="Cuenta de la mesa">
+          <h3 className="text-[17px] font-semibold">Cuenta de la mesa</h3>
+          <p className="text-[14px] text-[var(--muted)]">Todo lo que se ha pedido en tu mesa, desde cualquier celular.</p>
+          <ul className="mt-3 divide-y border-y text-[16px]" style={{ borderColor: "var(--line)" }}>
+            {bill.lines.map((l, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-2.5" style={{ borderColor: "var(--line)" }}>
+                <span className="min-w-0">
+                  {l.qty} × {l.name}
+                  {l.detail && <span className="block text-[14px] text-[var(--muted)]">{l.detail}</span>}
+                </span>
+                <span className="shrink-0 tabular-nums">{formatPrice(l.lineCents)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex items-baseline justify-between text-[20px] font-semibold">
+            <span>Total</span>
+            <span className="tabular-nums">{formatPrice(bill.totalCents)}</span>
+          </div>
+          <p className="mt-1 text-[14px] text-[var(--muted)]">
+            Propina no incluida. Sugerida: {TIP_SUGGESTIONS.map((p) => `${p} % (${formatPrice(tipOf(bill.totalCents, p))})`).join(" · ")}
+          </p>
+          {bill.status === "bill" ? (
+            <p className="mt-4 rounded-xl p-3.5 text-[16px] font-semibold" style={{ background: "var(--surface)" }}>
+              Ya pidieron la cuenta: en un momento se la llevan a la mesa.
+            </p>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setMsg(await o.bill());
+                setBusy(false);
+              }}
+              className="mt-4 flex min-h-14 w-full items-center justify-center border-[1.5px] text-[17px] font-semibold disabled:opacity-50"
+              style={primary}
+            >
+              {busy ? "Pidiendo…" : "Pedir la cuenta"}
+            </button>
+          )}
+          {msg && <p className="mt-2 text-[14px]" style={{ color: "var(--accent)" }}>{msg}</p>}
+        </section>
+      ) : (
+        !active.length && <p className="py-6 text-center text-[16px] text-[var(--muted)]">Tu mesa todavía no tiene pedidos.</p>
+      )}
+
       <button type="button" onClick={() => o.open(null)} className="mt-5 flex min-h-12 w-full items-center justify-center text-[16px] underline underline-offset-4">
         Seguir viendo la carta
       </button>

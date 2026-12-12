@@ -13,9 +13,8 @@ import { MODE_LABEL, STATUS_LABEL } from "@/lib/domain/orders";
 import type { Order, OrderMode, OrderingConfig } from "@/lib/domain/types";
 
 const MODES: { id: OrderMode; body: string; soon?: boolean }[] = [
-  { id: "inperson", body: "Piden desde la mesa o el mostrador y pagan como siempre. Ideal para empezar." },
-  { id: "tab", body: "Cada mesa abre su cuenta: piden varias rondas y al final piden la cuenta desde el celular." },
-  { id: "prepay", body: "Pagan con tarjeta al pedir. Para mostrador, cafés y barras.", soon: true },
+  { id: "tab", body: "Piden desde su mesa (la tarjeta NFC o el QR de la mesa) las rondas que quieran. Todo se suma a la cuenta de la mesa; al final la piden desde el celular y pagan como siempre." },
+  { id: "prepay", body: "Para llevar y mostrador: pagan con tarjeta al pedir y les avisas cuando está listo. Llega con Mercado Pago.", soon: true },
 ];
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
@@ -128,9 +127,9 @@ export function OrdersPanel({
 
         <fieldset disabled={!canEdit} className="mt-5 min-w-0">
           <legend className="text-[15px] font-medium">Modo</legend>
-          <div className="mt-2 grid gap-2 md:grid-cols-3">
+          <div className="mt-2 grid gap-2 md:grid-cols-2">
             {MODES.map((m) => {
-              const on = cfg.mode === m.id;
+              const on = (cfg.mode === "inperson" ? "tab" : cfg.mode) === m.id;
               return (
                 <button
                   key={m.id}
@@ -153,7 +152,6 @@ export function OrdersPanel({
 
           <div className="mt-4 space-y-2">
             <Row title="Aprobar cada pedido" body="Tu equipo lo revisa antes de que pase a cocina. Útil si temes pedidos de broma." checked={cfg.approval} onChange={(v) => set({ approval: v })} />
-            <Row title="Pedir nombre si no hay mesa" body="Para mostrador o para llevar: así los llaman cuando su pedido está listo." checked={cfg.askName} onChange={(v) => set({ askName: v })} />
           </div>
         </fieldset>
 

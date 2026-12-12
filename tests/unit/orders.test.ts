@@ -80,3 +80,28 @@ describe("estados y publicación", () => {
     expect(publicOrdering({ ...base, features: {} })).toBeNull();
   });
 });
+
+describe("cuenta de la mesa", () => {
+  it("junta lo mismo de varias rondas y deja fuera lo rechazado", async () => {
+    const { groupBill } = await import("@/lib/domain/orders");
+    const line = (name: string, qty: number, unit: number, extra: Partial<import("@/lib/domain/types").OrderLine> = {}) => ({ itemId: name, name, variant: null, options: [], qty, unitCents: unit, lineCents: unit * qty, note: "", promo: null, ...extra });
+    const b = groupBill([
+      { status: "delivered", lines: [line("Cerveza", 2, 4500), line("Alitas", 1, 13600, { options: ["Salsa: BBQ"] })] },
+      { status: "new", lines: [line("Cerveza", 1, 4500), line("Alitas", 1, 13600, { options: ["Salsa: Búfalo"] })] },
+      { status: "rejected", lines: [line("Cerveza", 5, 4500)] },
+    ]);
+    expect(b.lines).toEqual([
+      { name: "Cerveza", detail: "", qty: 3, lineCents: 13500 },
+      { name: "Alitas", detail: "BBQ", qty: 1, lineCents: 13600 },
+      { name: "Alitas", detail: "Búfalo", qty: 1, lineCents: 13600 },
+    ]);
+    expect(b.totalCents).toBe(13500 + 27200);
+  });
+
+  it("valida lo que agrega el mesero a mano", async () => {
+    const { customLines } = await import("@/lib/domain/orders");
+    expect(customLines([{ name: "Descorche", priceCents: 15000, qty: 1 }])[0]).toMatchObject({ name: "Descorche", lineCents: 15000 });
+    expect(() => customLines([{ name: "", priceCents: 100, qty: 1 }])).toThrow();
+    expect(() => customLines([{ name: "X", priceCents: -1, qty: 1 }])).toThrow();
+  });
+});

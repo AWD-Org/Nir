@@ -1,13 +1,13 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 import { cookies } from "next/headers";
 import { adminDb } from "@/lib/firebase/admin";
 import { businessDay } from "@/lib/domain/club";
 import { isPublic } from "@/lib/domain/constants";
-import { ACTIVE, canMove, cleanName, ORDERS, orderTotal, OrderProblem, ordersEnabled, priceLines, type CartLineInput } from "@/lib/domain/orders";
+import { ACTIVE, canMove, customLines, groupBill, ORDERS, orderTotal, OrderProblem, ordersEnabled, priceLines, type CartLineInput } from "@/lib/domain/orders";
 import { openStatus } from "@/lib/domain/schedule";
-import type { Order, OrderStatus, Tab } from "@/lib/domain/types";
+import type { Order, OrderLine, OrderStatus, Tab } from "@/lib/domain/types";
 import { col, fromFs, getPage, getTenant, nowTs } from "./db";
 
 export class OrderError extends Error {
@@ -48,8 +48,8 @@ export function tableCookieValue(tenantId: string, table: number, now = new Date
   return { value: `${payload}.${tableSig(payload)}`, maxAge: ORDERS.tableTtlHours * 3600 };
 }
 
-/** Mesa de este comensal en este negocio (de la tarjeta que tocó), o null. */
-export async function readTable(tenantId: string, now = new Date()): Promise<number | null> {
+/** Mesa de este celular en este negocio (de la tarjeta que tocó) y cuándo la tocó; null si no hay. */
+export async function readSeat(tenantId: string, now = new Date()): Promise<{ table: number; tappedAt: number } | null> {
   const raw = (await cookies()).get(TABLE_COOKIE)?.value;
   if (!raw) return null;
   const parts = raw.split(".");
@@ -57,7 +57,24 @@ export async function readTable(tenantId: string, now = new Date()): Promise<num
   const [t, table, exp, sig] = parts;
   if (t !== tenantId || !/^\d{1,3}$/.test(table) || !/^\d{6,12}$/.test(exp)) return null;
   if (Number(exp) < now.getTime() / 1000) return null;
-  return same(sig, tableSig(`${t}.${table}.${exp}`)) ? Number(table) : null;
+  if (!same(sig, tableSig(`${t}.${table}.${exp}`))) return null;
+  return { table: Number(table), tappedAt: (Number(exp) - ORDERS.tableTtlHours * 3600) * 1000 };
+}
+
+export async function readTable(tenantId: string, now = new Date()): Promise<number | null> {
+  return (await readSeat(tenantId, now))?.table ?? null;
+}
+
+/** Cada cambio sube el número de versión: la pantalla de comandas solo baja todo cuando algo cambió. */
+const bump = (tx: FirebaseFirestore.Transaction, tenantId: string) => tx.set(col.ordersSecrets().doc(tenantId), { tenantId, rev: FieldValue.increment(1) }, { merge: true });
+
+/**
+ * Quien tocó la tarjeta antes de que se cerrara la cuenta de esa mesa ya no pide ahí (se fue o ya pagó):
+ * tiene que volver a tocar la tarjeta. Evita pedidos "desde la casa" a una mesa que ya es de otros.
+ */
+function staleSeat(tab: FirebaseFirestore.DocumentData | undefined, tappedAt: number) {
+  const closedAt = tab?.closedAt?.toDate?.() as Date | undefined;
+  return tab?.status === "closed" && !!closedAt && closedAt.getTime() > tappedAt;
 }
 
 // ── Pedidos ──────────────────────────────────────────────────────────────────
@@ -81,12 +98,9 @@ export async function createOrder(tenantId: string, input: CreateInput, now = ne
     throw new OrderError("El negocio está cerrado ahora; no se pueden hacer pedidos.", 409);
   }
 
-  const table = await readTable(tenantId, now);
-  if (cfg.mode === "tab" && table === null) {
-    throw new OrderError("Para pedir a la cuenta de tu mesa, acerca tu celular a la tarjeta de la mesa (o escanea su QR).", 400);
-  }
-  const label = cleanName(input.name);
-  if (table === null && cfg.askName && !label) throw new OrderError("Escribe tu nombre para llamarte cuando esté listo.", 400);
+  // Por ahora solo se pide desde una mesa: todo va a la cuenta de esa mesa.
+  const seat = await readSeat(tenantId, now);
+  if (!seat) throw new OrderError("Para pedir, acerca tu celular a la tarjeta de tu mesa (o escanea su QR).", 400);
 
   let lines;
   try {
@@ -95,52 +109,126 @@ export async function createOrder(tenantId: string, input: CreateInput, now = ne
     if (e instanceof OrderProblem) throw new OrderError(e.message, 400);
     throw e;
   }
+  return placeOrder(tenantId, seat.table, lines, cfg.approval ? "pending" : "new", { tappedAt: seat.tappedAt, source: "guest" }, now);
+}
+
+/** Guarda el pedido en la cuenta de la mesa (la abre si no hay una abierta). */
+async function placeOrder(
+  tenantId: string,
+  table: number,
+  lines: OrderLine[],
+  status: OrderStatus,
+  opts: { tappedAt?: number; source: "guest" | "staff" },
+  now = new Date(),
+) {
   const total = orderTotal(lines);
   const day = businessDay(now);
   const key = randomBytes(18).toString("base64url");
   const ref = col.orders().doc();
-  const status: OrderStatus = cfg.approval ? "pending" : "new";
-
   const number = await adminDb().runTransaction(async (tx) => {
     const counter = col.orderCounters().doc(`${tenantId}_${day}`);
-    const c = await tx.get(counter);
-    const tab = cfg.mode === "tab" && table !== null ? await tx.get(tabRef(tenantId, table)) : null;
+    const [c, tab] = await Promise.all([tx.get(counter), tx.get(tabRef(tenantId, table))]);
+    const t = tab.data();
+    if (opts.tappedAt !== undefined && staleSeat(t, opts.tappedAt)) {
+      throw new OrderError("La cuenta de esta mesa ya se cerró. Si sigues aquí, vuelve a acercar tu celular a la tarjeta de la mesa.", 409);
+    }
     const n = ((c.data()?.n as number) ?? 0) + 1;
     tx.set(counter, { tenantId, day, n }, { merge: true });
-
-    let tabId: string | null = null;
-    if (tab && table !== null) {
-      const t = tab.data();
-      // Cuenta cerrada (o primera vez): empieza una nueva sesión de la mesa.
-      const fresh = !t || t.status === "closed";
-      tabId = fresh ? `${tenantId}_${table}_${now.getTime()}` : (t!.sessionId as string);
-      tx.set(
-        tab.ref,
-        fresh
-          ? { tenantId, table, sessionId: tabId, status: "open", totalCents: total, orders: 1, openedAt: nowTs(), closedAt: null, billAt: null }
-          : { totalCents: FieldValue.increment(total), orders: FieldValue.increment(1), updatedAt: nowTs() },
-        { merge: true },
-      );
-    }
+    // Cuenta cerrada (o primera vez): empieza una nueva cuenta de la mesa.
+    const fresh = !t || t.status === "closed";
+    const tabId = fresh ? `${tenantId}_${table}_${now.getTime()}` : (t!.sessionId as string);
+    tx.set(
+      tab.ref,
+      fresh
+        ? { tenantId, table, sessionId: tabId, status: "open", totalCents: total, orders: 1, openedAt: nowTs(), closedAt: null, billAt: null, updatedAt: nowTs() }
+        : { totalCents: FieldValue.increment(total), orders: FieldValue.increment(1), updatedAt: nowTs() },
+      { merge: true },
+    );
     tx.set(ref, {
       tenantId,
       number: n,
       day,
       table,
-      label,
+      label: "",
       lines,
       totalCents: total,
       status,
-      mode: cfg.mode,
+      mode: "tab",
       tabId,
       paid: false,
+      source: opts.source,
       keyHash: sha256(key),
       createdAt: nowTs(),
       updatedAt: nowTs(),
     });
+    bump(tx, tenantId);
     return n;
   });
   return { id: ref.id, key, number, status };
+}
+
+/** El mesero agrega a la cuenta de una mesa (de la carta o a mano). Va a cocina o queda como ya servido. */
+export async function addToTab(tenantId: string, table: number, input: { lines?: unknown; custom?: unknown; toKitchen?: boolean }, now = new Date()) {
+  if (!Number.isInteger(table) || table < 1 || table > 999) throw new OrderError("Revisa el número de mesa.");
+  const page = await getPage(tenantId);
+  if (!page) throw new OrderError("Este negocio no tiene página publicada.", 404);
+  let lines: OrderLine[];
+  try {
+    const fromMenu = Array.isArray(input.lines) && input.lines.length ? priceLines(page, input.lines as CartLineInput[], now) : [];
+    lines = [...fromMenu, ...customLines(input.custom)];
+  } catch (e) {
+    if (e instanceof OrderProblem) throw new OrderError(e.message, 400);
+    throw e;
+  }
+  if (!lines.length) throw new OrderError("No hay nada que agregar.");
+  return placeOrder(tenantId, table, lines, input.toKitchen ? "new" : "delivered", { source: "staff" }, now);
+}
+
+/** Pedidos (no rechazados) de la cuenta abierta de una mesa, agrupados. */
+async function billOf(tenantId: string, table: number) {
+  const t = await tabRef(tenantId, table).get();
+  const d = t.data();
+  if (!d || d.status === "closed") return null;
+  const q = await col.orders().where("tabId", "==", d.sessionId).get();
+  const orders = q.docs.map((x) => x.data() as { status: OrderStatus; lines: OrderLine[]; number: number; createdAt: FirebaseFirestore.Timestamp });
+  const g = groupBill(orders);
+  return {
+    table,
+    status: d.status as Tab["status"],
+    openedAt: fromFs<string>(d.openedAt),
+    orders: orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled").length,
+    lines: g.lines,
+    totalCents: g.totalCents,
+  };
+}
+
+/** La cuenta de la mesa de este celular (cualquiera que haya tocado la tarjeta de esa mesa la ve). */
+export async function tableBill(tenantId: string, now = new Date()) {
+  const seat = await readSeat(tenantId, now);
+  if (!seat) return { table: null, bill: null };
+  const t = (await tabRef(tenantId, seat.table).get()).data();
+  if (staleSeat(t, seat.tappedAt)) return { table: seat.table, bill: null, stale: true };
+  return { table: seat.table, bill: await billOf(tenantId, seat.table) };
+}
+
+/** Pedir la cuenta desde cualquier celular de la mesa. */
+export async function requestTableBill(tenantId: string, now = new Date()) {
+  const seat = await readSeat(tenantId, now);
+  if (!seat) throw new OrderError("Acerca tu celular a la tarjeta de tu mesa para pedir la cuenta.", 400);
+  const ref = tabRef(tenantId, seat.table);
+  await adminDb().runTransaction(async (tx) => {
+    const t = await tx.get(ref);
+    const d = t.data();
+    if (!d || d.status === "closed" || staleSeat(d, seat.tappedAt)) throw new OrderError("Tu mesa no tiene una cuenta abierta.", 409);
+    tx.update(ref, { status: "bill", billAt: nowTs() });
+    bump(tx, tenantId);
+  });
+}
+
+export async function tabDetail(tenantId: string, table: number) {
+  const b = await billOf(tenantId, table);
+  if (!b) throw new OrderError("Esa mesa no tiene cuenta abierta.", 404);
+  return b;
 }
 
 async function orderWithKey(id: string, key: string) {
@@ -173,6 +261,7 @@ export async function requestBill(id: string, key: string) {
     const t = await tx.get(ref);
     if (!t.exists || t.data()!.sessionId !== o.tabId || t.data()!.status === "closed") throw new OrderError("La cuenta de esta mesa ya se cerró.", 409);
     tx.update(ref, { status: "bill", billAt: nowTs() });
+    bump(tx, o.tenantId);
   });
 }
 
@@ -194,9 +283,14 @@ export async function boardInfo(tenantId: string) {
 }
 
 export async function boardTenant(token: string | null | undefined): Promise<string | null> {
+  return (await boardAuth(token))?.tenantId ?? null;
+}
+
+/** Negocio de la pantalla y su versión actual (con 1 lectura). */
+export async function boardAuth(token: string | null | undefined): Promise<{ tenantId: string; rev: number } | null> {
   if (!token || token.length < 20 || token.length > 64) return null;
   const q = await col.ordersSecrets().where("boardHash", "==", sha256(token)).limit(1).get();
-  return q.empty ? null : q.docs[0].id;
+  return q.empty ? null : { tenantId: q.docs[0].id, rev: (q.docs[0].data().rev as number) ?? 0 };
 }
 
 /** Pedidos del día (activos y recientes) y cuentas abiertas, para la cocina o la barra. */
@@ -236,6 +330,7 @@ export async function moveOrder(tenantId: string, orderId: string, to: OrderStat
       }
     }
     tx.update(ref, { status: to, updatedAt: nowTs() });
+    bump(tx, tenantId);
   });
 }
 
@@ -246,6 +341,7 @@ export async function closeTab(tenantId: string, table: number) {
     const t = await tx.get(ref);
     if (!t.exists || t.data()!.tenantId !== tenantId || t.data()!.status === "closed") throw new OrderError("Esa cuenta ya está cerrada.", 409);
     tx.update(ref, { status: "closed", closedAt: nowTs() });
+    bump(tx, tenantId);
     return t.data()!.sessionId as string;
   });
   const q = await col.orders().where("tabId", "==", sessionId).get();
@@ -260,4 +356,3 @@ export async function ordersToday(tenantId: string, now = new Date()) {
   return { totals: b.totals, recent: [...b.active].reverse().concat(b.done).slice(0, 20), openTabs: b.tabs.length };
 }
 
-export const tsOf = (d: Date) => Timestamp.fromDate(d);
