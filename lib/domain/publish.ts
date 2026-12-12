@@ -1,4 +1,5 @@
 import { publicClub } from "./club";
+import { publicOrdering } from "./orders";
 import { announcementExpired, hasSchedule } from "./schedule";
 import type { ButtonKey, MenuDraft, PublicPage, SocialKey, Tenant } from "./types";
 
@@ -86,6 +87,8 @@ export function buildPublicPage(t: Tenant, draft: MenuDraft, now = new Date()): 
     promotions,
     menu: { categories: buttons.includes("menu") ? categories : [] },
     club: publicClub(t),
+    // Pedir solo tiene sentido con la carta visible.
+    ordering: buttons.includes("menu") ? publicOrdering(t) : null,
     publishedAt: now.toISOString(),
   };
 }

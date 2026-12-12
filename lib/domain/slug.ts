@@ -5,7 +5,7 @@ export const RESERVED_SLUGS = new Set([
   "admin", "console", "api", "img", "entrar", "registro", "recuperar", "salir",
   "no-disponible", "terminos", "privacidad", "guia", "ayuda", "precios", "kit",
   "nir", "amoxtli", "www", "app", "static", "_next", "robots.txt", "sitemap.xml",
-  "manifest.webmanifest", "favicon.ico", "opengraph-image", "twitter-image", "icon", "demo", "ejemplos", "tarjeta", "escaner", "clientes",
+  "manifest.webmanifest", "favicon.ico", "opengraph-image", "twitter-image", "icon", "demo", "ejemplos", "tarjeta", "escaner", "clientes", "comandas", "pedidos",
 ]);
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/;

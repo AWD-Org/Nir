@@ -3,6 +3,7 @@ import { parseCardCode } from "@/lib/cards/suffix";
 import { isPublic } from "@/lib/domain/constants";
 import { getCardIndex, getPublicPage, resolveSlug } from "@/lib/server/public-data";
 import { recordHit } from "@/lib/server/stats";
+import { TABLE_COOKIE, tableCookieValue } from "@/lib/server/orders";
 import { clientIp, isBot, overLimit } from "@/lib/server/traffic";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   const counts = !isBot(req.headers.get("user-agent")) && !overLimit(clientIp(req.headers), slug);
   if (counts) after(() => recordHit({ tenantId: info.tenantId, visit: { source, table: code.table } }).catch((e) => console.error("hit", e)));
 
-  return noStore(NextResponse.redirect(new URL(`/${slug}#t`, req.url), 302));
+  const res = noStore(NextResponse.redirect(new URL(`/${slug}#t`, req.url), 302));
+  // Con pedidos activos, la mesa queda firmada en el celular para que el pedido llegue a esta mesa.
+  if (page.ordering) {
+    const c = tableCookieValue(info.tenantId, code.table);
+    res.cookies.set(TABLE_COOKIE, c.value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: c.maxAge });
+  }
+  return res;
 }
 
 function noStore(res: NextResponse) {

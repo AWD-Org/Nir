@@ -10,6 +10,7 @@ import { resolveTheme } from "@/lib/themes";
 import { SocialIcon } from "./social-icons";
 import { ThemeVars } from "./theme-vars";
 import { ClubCard } from "./club-card";
+import { OrderBar, OrderPicker, OrderProvider, useOrdering } from "./ordering";
 import { Announcements, OpenNow, useNow } from "./home-extras";
 import { applyPromotions, type PromoItem } from "@/lib/domain/promotions";
 import { SITE_URL } from "@/lib/domain/links";
@@ -134,6 +135,7 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
         // El navegador del celular pinta su barra superior, la inferior y el rebote del scroll con el fondo del documento.
         <style>{`html,body{background:${theme.bg};color-scheme:${isDark(theme.bg) ? "dark" : "light"}}`}</style>
       )}
+      <MaybeOrders page={page} sample={clubSample || mode !== "live"}>
       <div key={view} className={`mx-auto flex min-h-dvh w-full max-w-[480px] flex-col ${anim}`}>
         {view === "home" && (
           <Home page={page} displayClass={displayClass} img={img} go={go} openItem={openItem} tracker={tracker} template={theme.template.id} live={mode === "live"} highlight={highlight} clubSample={clubSample || mode !== "live"} />
@@ -143,12 +145,25 @@ export function PublicView({ page, mode = "live", resolveImage, forceView, highl
         )}
         {view === "social" && <SocialSection page={page} displayClass={displayClass} back={() => go("home")} tracker={tracker} />}
         {view === "wifi" && <WifiSection page={page} displayClass={displayClass} back={() => go("home")} />}
+        {(view === "home" || view === "menu") && page.ordering && <OrderBar />}
       </div>
+      </MaybeOrders>
     </div>
     </LiveCtx.Provider>
     </TrackCtx.Provider>
     </External.Provider>
     </ThemeVars.Provider>
+  );
+}
+
+/** Con pedidos activos, la carta lleva carrito y estado del pedido. */
+function MaybeOrders({ page, sample, children }: { page: PublicPage; sample: boolean; children: React.ReactNode }) {
+  return page.ordering ? (
+    <OrderProvider page={page} sample={sample}>
+      {children}
+    </OrderProvider>
+  ) : (
+    <>{children}</>
   );
 }
 
@@ -873,6 +888,7 @@ function FavStar({ className = "-mt-0.5 mr-1 inline-block h-[0.85em] w-[0.85em] 
 /** Ficha del producto: foto grande, descripción, variantes y etiquetas. Dentro del teléfono de la vista previa
  *  se dibuja en el teléfono; en la página real, sobre toda la pantalla. */
 function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: PublicItem; img: Img; displayClass: string; anchor: React.RefObject<HTMLElement | null>; onClose: () => void }) {
+  const ordering = useOrdering();
   const { backgroundColor: _bg, ...vars } = useContext(ThemeVars);
   void _bg;
   const [host, setHost] = useState<{ el: HTMLElement; inPhone: boolean } | null>(null);
@@ -899,6 +915,7 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
 
   if (!host) return null;
   const off = !item.available;
+  const picking = !!ordering?.page.ordering && item.available && !ordering.page.ordering.paused;
   return createPortal(
     <div className={`${host.inPhone ? "absolute" : "fixed"} inset-0 z-[80] flex flex-col justify-end`} style={vars} role="dialog" aria-modal="true" aria-label={item.name}>
       <div className="anim-fade absolute inset-0 bg-black/55" onClick={onClose} aria-hidden />
@@ -973,7 +990,8 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
           )}
           {item.description && <p className="mt-4 text-[16px] leading-relaxed text-[var(--muted)]">{item.description}</p>}
 
-          {item.variants.length > 0 && (
+          {/* Con pedidos, las variantes y opciones se eligen abajo (OrderPicker): no se repiten aquí. */}
+          {item.variants.length > 0 && !picking && (
             <ul className="mt-4 border-t" style={{ borderColor: "var(--line)" }}>
               {item.variants.map((v) => (
                 <li key={v.name} className="flex items-baseline justify-between gap-4 border-b py-3 text-[16px]" style={{ borderColor: "var(--line)" }}>
@@ -986,7 +1004,7 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
             </ul>
           )}
           {promoOf(item) && <PromoNote item={item} displayClass={displayClass} />}
-          {item.options?.map((g, gi) => (
+          {!picking && item.options?.map((g, gi) => (
             <section key={gi} className="mt-6" aria-label={g.name}>
               <div className="flex items-baseline justify-between gap-4">
                 <h3 className="text-[17px] font-semibold">{g.name}</h3>
@@ -1007,6 +1025,7 @@ function ItemDetail({ item, img, displayClass, anchor, onClose }: { item: Public
             </section>
           ))}
           <Badges item={item} showOff={false} />
+          <OrderPicker item={item} onAdded={onClose} />
         </div>
       </div>
     </div>,

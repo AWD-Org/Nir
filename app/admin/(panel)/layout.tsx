@@ -14,6 +14,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       manager={role === "manager"}
       canEditPage={canEditPage}
       clubOn={!!tenant.features?.club}
+      ordersOn={!!tenant.features?.orders}
     >
       {children}
       <Toaster />

@@ -41,6 +41,14 @@ export const col = {
   clubCoupons: () => adminDb().collection("clubCoupons"),
   /** Llave para firmar los QR, enlace del escáner (hash) y variación del PIN, por negocio. */
   clubSecrets: () => adminDb().collection("clubSecrets"),
+  /** Pedidos desde la mesa. Solo el servidor (las reglas niegan acceso directo). */
+  orders: () => adminDb().collection("orders"),
+  /** Cuenta abierta por mesa: tabs/{tenantId}_{mesa}. */
+  tabs: () => adminDb().collection("tabs"),
+  /** Consecutivo del día: orderCounters/{tenantId}_{día}. */
+  orderCounters: () => adminDb().collection("orderCounters"),
+  /** Enlace de la pantalla de comandas (hash), por negocio. */
+  ordersSecrets: () => adminDb().collection("ordersSecrets"),
 };
 
 export const draftRef = (tenantId: string) => col.tenants().doc(tenantId).collection("menu").doc("draft");

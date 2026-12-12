@@ -157,6 +157,8 @@ export interface Tenant {
   features?: TenantFeatures;
   /** Clientes frecuentes (tarjeta de sellos): lo configura el dueño si la función está encendida. */
   club?: ClubConfig;
+  /** Pedidos desde la mesa: lo configura el dueño si la función está encendida. */
+  ordering?: OrderingConfig;
   tables: TableConfig[];
   billing: TenantBilling;
   activatedAt: string | null;
@@ -257,6 +259,8 @@ export interface PublicPage {
   menu: { categories: PublicCategory[] };
   /** Tarjeta de la casa: solo si la función está encendida y el dueño la activó. */
   club?: PublicClub | null;
+  /** Pedidos: solo si la función está encendida y el dueño los activó. */
+  ordering?: PublicOrdering | null;
   publishedAt: string;
 }
 
@@ -325,6 +329,8 @@ export interface AuditEntry {
 export interface TenantFeatures {
   /** Tarjeta de la casa: sellos por visita y premio. */
   club?: boolean;
+  /** Pedir (y pagar) desde la mesa. */
+  orders?: boolean;
 }
 
 export interface ClubConfig {
@@ -372,4 +378,76 @@ export interface ClubCoupon {
   title: string;
   createdAt: string;
   redeemedAt: string | null;
+}
+
+// ── Pedidos (plan "Nir Sobremesa") ──────────────────────────────────────────
+
+/**
+ * inperson: se pide desde el celular y se paga como siempre.
+ * tab: cuenta abierta por mesa; se piden varias rondas y se pide la cuenta al final.
+ * prepay: se paga al pedir (mostrador); requiere pagos en línea.
+ */
+export type OrderMode = "inperson" | "tab" | "prepay";
+
+export interface OrderingConfig {
+  active: boolean;
+  mode: OrderMode;
+  /** El equipo aprueba cada pedido antes de que pase a cocina. */
+  approval: boolean;
+  /** Sin mesa (mostrador o para llevar), se pide un nombre para llamar al cliente. */
+  askName: boolean;
+  /** Pausa temporal (cocina saturada): la carta se ve, pero no se puede pedir. */
+  paused: boolean;
+}
+
+export interface PublicOrdering {
+  mode: OrderMode;
+  askName: boolean;
+  paused: boolean;
+}
+
+export interface OrderLine {
+  itemId: string;
+  name: string;
+  variant: string | null;
+  options: string[];
+  qty: number;
+  /** Precio por pieza ya con variante, extras y descuento. */
+  unitCents: number;
+  /** Total de la línea (con 2×1 si aplica). */
+  lineCents: number;
+  note: string;
+  promo: string | null;
+}
+
+export type OrderStatus = "pending" | "new" | "preparing" | "ready" | "delivered" | "rejected" | "cancelled";
+
+export interface Order {
+  id: string;
+  tenantId: string;
+  /** Número del día (#1, #2…), para llamar y para la cocina. */
+  number: number;
+  day: string;
+  table: number | null;
+  /** Nombre para llamar (mostrador) o vacío. */
+  label: string;
+  lines: OrderLine[];
+  totalCents: number;
+  status: OrderStatus;
+  mode: OrderMode;
+  tabId: string | null;
+  paid: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Tab {
+  id: string;
+  tenantId: string;
+  table: number;
+  status: "open" | "bill" | "closed";
+  totalCents: number;
+  orders: number;
+  openedAt: string;
+  closedAt: string | null;
 }

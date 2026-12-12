@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { ClubError } from "./club";
+import { OrderError } from "./orders";
 import { clientIp, overLimit } from "./traffic";
 
 export const noStore = { "cache-control": "no-store" };
@@ -29,11 +30,12 @@ export async function readJson<T>(req: Request): Promise<T | null> {
 /** Ejecuta un manejador con límite por minuto y errores legibles. */
 export async function handle(req: Request, key: string, max: number, fn: () => Promise<Response>): Promise<Response> {
   if (!sameOrigin(req)) return json({ error: "Origen no permitido." }, 403);
-  if (overLimit(clientIp(req.headers), `club:${key}`, max)) return json({ error: "Demasiadas solicitudes. Espera un minuto." }, 429);
+  if (overLimit(clientIp(req.headers), key.includes(":") ? key : `club:${key}`, max)) return json({ error: "Demasiadas solicitudes. Espera un minuto." }, 429);
   try {
     return await fn();
   } catch (e) {
-    if (e instanceof ClubError) return json({ error: e.message }, e.status);
+    // Errores esperados (tarjeta, pedidos): llevan su mensaje y su código.
+    if (e instanceof ClubError || e instanceof OrderError) return json({ error: e.message }, e.status);
     console.error("club", key, e);
     return json({ error: "Algo salió mal. Intenta de nuevo." }, 500);
   }

@@ -6,6 +6,7 @@ import { MenuImport } from "@/components/admin/menu-import";
 import { CardsPanel, DeliveryForm, FeaturesPanel, PaymentForm, RenameForm, SlugForm, StatusActions, type Similar } from "@/components/console/tenant-panels";
 import { similarNames } from "@/lib/domain/similar";
 import { CLUB } from "@/lib/domain/club";
+import { ORDERS } from "@/lib/domain/orders";
 import { col } from "@/lib/server/db";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CONCEPT_LABELS } from "@/lib/domain/billing";
@@ -87,7 +88,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
       <section className="panel p-3.5">
         <h2 className="mb-4 font-semibold">Funciones del plan</h2>
-        <FeaturesPanel tenantId={id} club={!!tenant.features?.club} plan={CLUB.planName} />
+        <FeaturesPanel tenantId={id} club={!!tenant.features?.club} plan={CLUB.planName} orders={!!tenant.features?.orders} ordersPlan={ORDERS.planName} />
       </section>
 
       <section className="panel p-3.5">

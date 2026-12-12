@@ -188,3 +188,11 @@ export const clubConfigSchema = z.object({
   reward: z.string().trim().max(60, "El premio puede tener hasta 60 letras"),
   welcomeStamp: z.boolean(),
 }).refine((c) => !c.active || c.reward.length >= 3, { message: "Escribe cuál es el premio", path: ["reward"] });
+
+export const orderingConfigSchema = z.object({
+  active: z.boolean(),
+  mode: z.enum(["inperson", "tab", "prepay"]),
+  approval: z.boolean(),
+  askName: z.boolean(),
+  paused: z.boolean(),
+});

@@ -14,6 +14,7 @@ import { HomeIcon } from "@/components/icons/animated/home";
 import { LogoutIcon } from "@/components/icons/animated/logout";
 import { PaletteIcon } from "@/components/icons/animated/palette";
 import { UsersIcon } from "@/components/icons/animated/users";
+import { BellIcon } from "@/components/icons/animated/bell";
 import { WalletIcon } from "@/components/icons/animated/wallet";
 import { Working } from "@/components/ui/button";
 import { Wordmark } from "@/components/ui/logo";
@@ -26,11 +27,12 @@ type AnimIcon = React.ForwardRefExoticComponent<
   { size?: number; className?: string } & React.RefAttributes<{ startAnimation: () => void; stopAnimation: () => void }>
 >;
 
-const NAV: { href: string; label: string; icon: AnimIcon }[] = [
+const NAV: { href: string; label: string; short?: string; icon: AnimIcon }[] = [
   { href: "/admin", label: "Inicio", icon: HomeIcon as AnimIcon },
   { href: "/admin/carta", label: "Carta", icon: BookTextIcon as AnimIcon },
   { href: "/admin/pagina", label: "Página", icon: PaletteIcon as AnimIcon },
-  { href: "/admin/estadisticas", label: "Estadísticas", icon: ChartColumnIncreasingIcon as AnimIcon },
+  { href: "/admin/pedidos", label: "Pedidos", icon: BellIcon as AnimIcon },
+  { href: "/admin/estadisticas", label: "Estadísticas", short: "Datos", icon: ChartColumnIncreasingIcon as AnimIcon },
   { href: "/admin/clientes", label: "Clientes", icon: UsersIcon as AnimIcon },
   { href: "/admin/cuenta", label: "Cuenta", icon: WalletIcon as AnimIcon },
 ];
@@ -66,6 +68,7 @@ export function AdminShell({
   manager = false,
   canEditPage = true,
   clubOn = false,
+  ordersOn = false,
   children,
 }: {
   tenant: { name: string; slug: string; status: TenantStatus };
@@ -76,10 +79,12 @@ export function AdminShell({
   canEditPage?: boolean;
   /** Tarjeta de la casa incluida en su plan. Sin ella, "Clientes" se ve en escritorio (como invitación) y no en la barra del celular. */
   clubOn?: boolean;
+  /** Pedidos desde la mesa incluidos en su plan (misma regla que Clientes). */
+  ordersOn?: boolean;
   children: React.ReactNode;
 }) {
   const nav = NAV.filter((n) => n.href !== "/admin/pagina" || canEditPage);
-  const tabs = nav.filter((n) => n.href !== "/admin/clientes" || clubOn);
+  const tabs = nav.filter((n) => (n.href !== "/admin/clientes" || clubOn) && (n.href !== "/admin/pedidos" || ordersOn));
   const path = usePathname();
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
   const live = isPublic(tenant.status);
@@ -180,7 +185,7 @@ export function AdminShell({
         style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
         aria-label="Secciones"
       >
-        {tabs.map(({ href, label, icon }) => (
+        {tabs.map(({ href, label, short, icon }) => (
           <IconLink
             key={href}
             href={href}
@@ -192,7 +197,7 @@ export function AdminShell({
             {active(href) && (
               <motion.span layoutId="tab-active" className="absolute inset-x-5 top-0 z-0 h-[3px] rounded-b-full bg-brand" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
             )}
-            {label}
+            {tabs.length > 5 && short ? short : label}
           </IconLink>
         ))}
       </nav>

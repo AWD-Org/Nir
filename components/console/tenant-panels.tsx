@@ -340,10 +340,24 @@ export function RenameForm({ tenantId, name }: { tenantId: string; name: string 
 
 /* ---------- Funciones del plan ---------- */
 
-export function FeaturesPanel({ tenantId, club, plan }: { tenantId: string; club: boolean; plan: string }) {
+export function FeaturesPanel({ tenantId, club, plan, orders, ordersPlan }: { tenantId: string; club: boolean; plan: string; orders: boolean; ordersPlan: string }) {
   const { pending, exec } = useAction();
   return (
+    <div className="space-y-4">
     <div className="flex items-start justify-between gap-4">
+      <div>
+        <p className="font-medium">Pedidos desde la mesa</p>
+        <p className="mt-0.5 text-[15px] text-ink-2">Parte de {ordersPlan}. Encendido, el dueño elige el modo y abre su pantalla de comandas. Apagarlo quita el botón de pedir de la carta.</p>
+      </div>
+      <Switch
+        checked={orders}
+        disabled={pending}
+        label="Pedidos desde la mesa"
+        tone="brand"
+        onCheckedChange={(v) => exec(() => setFeature(tenantId, "orders", v), v ? "Pedidos encendidos" : "Pedidos apagados")}
+      />
+    </div>
+    <div className="flex items-start justify-between gap-4 border-t border-line pt-4">
       <div>
         <p className="font-medium">Tarjeta de la casa (clientes frecuentes)</p>
         <p className="mt-0.5 text-[15px] text-ink-2">
@@ -357,6 +371,7 @@ export function FeaturesPanel({ tenantId, club, plan }: { tenantId: string; club
         tone="brand"
         onCheckedChange={(v) => exec(() => setFeature(tenantId, "club", v), v ? "Tarjeta de la casa encendida" : "Tarjeta de la casa apagada")}
       />
+    </div>
     </div>
   );
 }

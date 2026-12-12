@@ -53,7 +53,8 @@ await db.collection("tenants").doc(tenantId).set({
   theme: { templateId: "noche", primaryColor: "#14161A", accentColor: "#E8B83A" },
   tables: Array.from({ length: 6 }, (_, i) => ({ number: i + 1, label: `Mesa ${i + 1}` })),
   // Plan con tarjeta de la casa (prueba de clientes frecuentes).
-  features: { club: true },
+  features: { club: true, orders: true },
+  ordering: { active: true, mode: "tab", approval: false, askName: true, paused: false },
   club: { active: true, goal: 8, reward: "Un mezcal de la casa", welcomeStamp: true },
   billing: { cycle: "monthly", setupPaidAt: Timestamp.fromDate(delivered), cardsDeliveredAt: Timestamp.fromDate(delivered), nextPaymentAt: Timestamp.fromDate(paidUntil), paidUntil: Timestamp.fromDate(paidUntil), includedCards: 10, prepaidMonths: 0 },
   activatedAt: now,

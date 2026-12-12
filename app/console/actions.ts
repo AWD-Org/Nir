@@ -306,7 +306,7 @@ export async function importTenantMenu(tenantId: string, csv: string, mode: "app
 
 /* ---------- Funciones del plan (Nir De la Casa) ---------- */
 
-export async function setFeature(tenantId: string, feature: "club", on: boolean) {
+export async function setFeature(tenantId: string, feature: "club" | "orders", on: boolean) {
   return run(async () => {
     const s = await staffForAction();
     const t = await tenantOr404(tenantId);

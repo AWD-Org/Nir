@@ -433,8 +433,10 @@ export function demoPublicPage(giro: string): PublicPage | null {
     theme: { templateId: d.template, ...(d.colors ?? TEMPLATES[d.template].defaults), menuStyle: d.style },
     announcements,
     promotions,
-    features: { club: true },
+    features: { club: true, orders: true },
     club: { active: true, goal: d.club.goal, reward: d.club.reward, welcomeStamp: true },
+    // Pedidos de muestra: la cafetería es de mostrador (pide nombre); las demás, cuenta abierta por mesa.
+    ordering: { active: true, mode: d.giro === "cafeteria" ? "inperson" : "tab", approval: false, askName: true, paused: false },
     tables: [],
     billing: emptyBilling(),
     activatedAt: now,
